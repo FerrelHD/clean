@@ -191,17 +191,19 @@
     translate: 0 calc((1 - var(--v)) * 60px);
   }
   /* Each of these has its own `--p`, from 0 to 1, see Arrive in desktop.tsx. */
-  .from-left,
-  .from-right,
   .dock-in,
   .dock-icon {
     opacity: clamp(0, var(--p) * 2, 1);
   }
-  .from-left {
-    transform: translateX(calc((1 - var(--p)) * -70px)) scale(calc(0.86 + var(--p) * 0.14));
+  /* The widgets wait right behind the window, which covers them, and slide out from there. */
+  .from-left,
+  .from-right {
+    --way: calc((1 - var(--p)) * (100% + 2rem));
+    opacity: clamp(0, var(--p) * 12, 1);
+    transform: translateX(var(--way)) scale(calc(0.9 + var(--p) * 0.1));
   }
   .from-right {
-    transform: translateX(calc((1 - var(--p)) * 70px)) scale(calc(0.86 + var(--p) * 0.14));
+    --way: calc((var(--p) - 1) * (100% + 2rem));
   }
   .dock-in {
     transform: translateY(calc((1 - var(--p)) * 140px));

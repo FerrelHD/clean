@@ -58,7 +58,7 @@ export function Desktop({ beat }: { beat: MotionValue<number> }) {
         </div>
         <div
           data-slot="window"
-          className="desk-window relative max-lg:order-last lg:min-h-0">
+          className="desk-window relative max-lg:order-last lg:z-1 lg:min-h-0">
           <div inert={app !== "work"} className="h-full">
             <Work />
           </div>
