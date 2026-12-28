@@ -733,14 +733,9 @@
   }
 }
 .sticker {
-  overflow: visible;
-  filter: drop-shadow(0 5px 7px rgb(0 0 0 / 0.24));
-}
-.sticker-edge * {
-  fill: #fff;
-  stroke: #fff;
-  stroke-width: 15px;
-  stroke-linejoin: round;
+  width: 100%;
+  user-select: none;
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.16)) drop-shadow(0 4px 6px rgb(0 0 0 / 0.14));
 }
 
 /* Drawn once ahead of time, too faint for the eye. See use-rehearsal.ts. */
