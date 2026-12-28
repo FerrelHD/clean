@@ -125,6 +125,21 @@
   transform: scaleX(-1);
 }
 
+/* A project whose picture is still flying in, see flying-tiles.tsx. Its words follow it. */
+.project-item :is(h3, p) {
+  transition: opacity 0.3s ease-out;
+}
+.project-item[data-waiting] img {
+  visibility: hidden;
+}
+.project-item[data-waiting] a > :first-child {
+  background: none;
+  box-shadow: none;
+}
+.project-item[data-waiting="all"] :is(h3, p) {
+  opacity: 0;
+}
+
 /* Older messages fade out under the portrait instead of being cut off. */
 .chat-log {
   scrollbar-width: none;

@@ -76,7 +76,7 @@ export function Work() {
         </div>
         <ul className="grid grid-cols-2 gap-x-3 gap-y-5 p-4 lg:min-h-0 lg:flex-1 lg:grid-cols-3 lg:content-start lg:gap-x-5 lg:overflow-y-auto lg:pt-1">
           {shown.map((p, i) => (
-            <li key={p.slug}>
+            <li key={p.slug} data-project={p.slug} className="project-item">
               <Link href={`/${lang}/work/${p.slug}`} scroll={false} data-cursor={t.cursor.view} className="group block rounded-2xl">
                 <span className="block overflow-hidden rounded-2xl bg-side shadow-[0_0_0_1px_var(--line)]">
                   <Image

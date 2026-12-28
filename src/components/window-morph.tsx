@@ -14,6 +14,7 @@ import { slotRect, useBox, useSkipped, type Box } from "@/lib/use-box";
 import { useCue } from "@/lib/use-cue";
 import { useWide } from "@/lib/use-wide";
 import { Clock, useOpenSky } from "./clock";
+import { FlyingTile, readCards, readWindow, TILES, type Slot, type Tile } from "./flying-tiles";
 import { FolderArt, FRONT } from "./folder";
 import { TrafficLights } from "./icons";
 import { useOS } from "./os-provider";
@@ -38,7 +39,7 @@ const placeAt = (b: number, wide: boolean): Place => {
 /** Seconds before it sets off, so what surrounds it can clear out of the way first. */
 const delayTo = (to: Spot, from: Spot) => {
   if (to === "folder") return from === "window" ? 0.16 : 0.04;
-  if (to === "window") return from === "bubble" ? 0.12 : 0.26;
+  if (to === "window") return from === "bubble" ? 0.12 : 0.04;
   if (to === "bubble") return 0.4; // the project images gather first
   if (from === "clock") return PULL + 0.04; // the paragraph falls in first
   return from === "folder" ? 0.14 : 0;
@@ -47,7 +48,7 @@ const delayTo = (to: Spot, from: Spot) => {
 /** Seconds before its look changes. */
 const fadeTo = (to: Spot, from: Spot) => {
   if (to === "folder") return from === "window" ? 0.16 : 0.08;
-  if (to === "window") return from === "bubble" ? 0.12 : 0.18;
+  if (to === "window") return 0.12;
   if (to === "bubble") return 0.44;
   if (from === "clock") return PULL + 0.1;
   return from === "folder" ? 0.2 : 0;
@@ -69,42 +70,13 @@ function measure(layer: HTMLElement, spot: Spot): Box | null {
   return { ...slot, r, turn: 0 };
 }
 
-const TILES = 6;
+/** Seconds between one project picture setting off and the next. */
+const STEP = 0.05;
 
-/**
- * The flying window carries copies of the project images, laid exactly over the real ones, so it
- * is never empty. `spread` lets them out from the middle, otherwise they gather there.
- */
-function moveTiles(root: HTMLElement, spread: boolean, delay: number) {
-  const tiles = [...root.querySelectorAll<HTMLImageElement>("[data-tile]")];
-  const win = document.querySelector<HTMLElement>("[data-slot=window]");
-  const from = win?.getBoundingClientRect();
-  // Another app may be open on top of the projects.
-  const real = win?.querySelector("[inert]") ? [] : [...(win?.querySelectorAll<HTMLImageElement>("li img") ?? [])];
-  return tiles.flatMap((tile, i) => {
-    const to = real[i]?.parentElement?.getBoundingClientRect();
-    const seen = from && to && to.bottom > from.top + 60 && to.top < from.bottom;
-    tile.style.visibility = seen ? "visible" : "hidden";
-    if (!seen) return [];
-    const src = real[i].currentSrc;
-    if (src && tile.src !== src) tile.src = src;
-    const part = { left: (to.x - from.x) / from.width, top: (to.y - from.y) / from.height, width: to.width / from.width, height: to.height / from.height };
-    for (const [k, v] of Object.entries(part)) tile.style.setProperty(k, `${v * 100}%`);
-    const away = {
-      x: `${((0.5 - part.left - part.width / 2) / part.width) * 100}%`,
-      y: `${((0.5 - part.top - part.height / 2) / part.height) * 100}%`,
-      scale: 0.12,
-      opacity: 0,
-    };
-    const home = { x: "0%", y: "0%", scale: 1, opacity: 1 };
-    const [a, b] = spread ? [away, home] : [home, away];
-    const wait = delay + i * 0.025;
-    return [
-      animate(tile, { x: [a.x, b.x], y: [a.y, b.y], scale: [a.scale, b.scale] }, { type: "spring", duration: spread ? 0.5 : 0.42, bounce: spread ? 0.12 : 0, delay: wait }),
-      animate(tile, { opacity: [a.opacity, b.opacity] }, { duration: 0.14, delay: wait + (spread ? 0 : 0.22) }),
-    ];
-  });
-}
+/** What a project in the window still leaves out while its picture is on its way there. */
+const waitFor = (slot: Slot, what: "all" | "picture") => slot.item.setAttribute("data-waiting", what);
+const waitForNone = () =>
+  document.querySelectorAll("[data-waiting]").forEach((item) => item.removeAttribute("data-waiting"));
 
 /**
  * One object is the clock card, the typing dots, the answer, the folder, the window and the last chat bubble.
@@ -131,6 +103,7 @@ export function WindowMorph({ beat }: { beat: MotionValue<number> }) {
   const [place, setPlace] = useState<Place>("away");
   const last = useRef<Place | null>(null);
   const flying = useRef(false);
+  const tiles = useRef<(Tile | null)[]>([]);
   const sky = useOpenSky(beat);
 
   useEffect(() => {
@@ -149,6 +122,59 @@ export function WindowMorph({ beat }: { beat: MotionValue<number> }) {
     const shell = layer.current?.parentElement;
     spots.forEach((s) => shell?.style.setProperty(`--show-${s}`, s === at ? "1" : "0"));
   }, []);
+  const showCards = (on: boolean) => layer.current?.parentElement?.style.setProperty("--show-cards", on ? "1" : "0");
+
+  /**
+   * The project pictures travel on their own, over the window: from around the folder into the
+   * window and back, and to its middle before it becomes the last bubble.
+   */
+  const moveTiles = useCallback((root: HTMLElement, to: Spot, from: Spot, open: boolean, delay: number): { stop: () => void }[] => {
+    const { slots, middle } = readWindow(root);
+    const cards = readCards(root);
+    const all = tiles.current.filter((tile) => tile !== null);
+    const spring = (i: number) => ({ type: "spring", duration: 0.62, bounce: 0.14, delay: delay + i * STEP }) as const;
+
+    if (to === "window") {
+      showCards(false);
+      return all.flatMap((tile, i) => {
+        const slot = from === "bubble" ? slots[i] : slots.find((s) => s.item.dataset.project === cards[i].slug);
+        if (!tile.busy()) {
+          if (from === "bubble" && !slot) return [];
+          tile.show(slot?.src || cards[i].src);
+          tile.jump(from === "bubble" ? middle : cards[i].now);
+        }
+        if (slot) waitFor(slot, "all");
+        // Its words come in as it is about to land.
+        const words = setTimeout(() => slot && waitFor(slot, "picture"), (delay + i * STEP + 0.3) * 1000);
+        const runs = tile.fly(slot?.pose ?? middle, spring(i), { duration: 0.14, delay: tile.busy() ? 0 : delay + i * STEP });
+        let current = true;
+        Promise.all(runs).then(() => {
+          if (!current) return;
+          tile.hide();
+          slot?.item.removeAttribute("data-waiting");
+        });
+        const forget = (): void => {
+          current = false;
+          clearTimeout(words);
+        };
+        return [...runs, { stop: forget }];
+      });
+    }
+
+    // Back out to the cards, if the folder is still open. Everything else ends in the middle.
+    const spill = to === "folder" && open;
+    return all.flatMap((tile, i) => {
+      const slot = spill ? slots.find((s) => s.item.dataset.project === cards[i].slug) : slots[i];
+      if (!tile.busy()) {
+        if (!spill && !slot) return [];
+        tile.show(slot?.src || cards[i].src);
+        tile.jump(slot?.pose ?? middle);
+      }
+      return spill
+        ? tile.fly(cards[i].rest, { ...spring(i), delay: delay + i * 0.03 })
+        : tile.fly(middle, { type: "spring", duration: 0.42, bounce: 0, delay: delay + i * 0.025 }, { duration: 0.14, delay: delay + i * 0.025 + 0.22 });
+    });
+  }, []);
 
   useLayoutEffect(() => {
     const root = layer.current;
@@ -158,6 +184,11 @@ export function WindowMorph({ beat }: { beat: MotionValue<number> }) {
     const land = () => {
       flying.current = false;
       show(spot);
+      if (spot !== "window") {
+        tiles.current.forEach((tile) => tile?.hide());
+        showCards(spot !== "bubble");
+        waitForNone();
+      }
       // The empty window dissolves into the real one, so its contents fade in.
       if (spot === "window" && !calm) animate(opacity, 0, { duration: 0.25 });
       else opacity.jump(0);
@@ -169,6 +200,8 @@ export function WindowMorph({ beat }: { beat: MotionValue<number> }) {
       if (to) box.jump(to);
       shut.jump(spot === "window" || spot === "bubble" ? 1 : 0);
       stand.jump(shut.get() ? 0 : 1);
+      tiles.current.forEach((tile) => tile?.hide());
+      waitForNone();
       return land();
     }
 
@@ -182,12 +215,19 @@ export function WindowMorph({ beat }: { beat: MotionValue<number> }) {
     const cover = start === "window" ? 0.14 : 0;
     if (cover) animate(opacity, 1, { duration: cover });
     else opacity.jump(1);
-    const hide = setTimeout(() => show(null), cover * 1000);
+    const hide = setTimeout(() => {
+      show(null);
+      if (spot !== "window") waitForNone();
+    }, cover * 1000);
     const delay = delayTo(spot, start);
     const spring = { type: "spring", duration: 0.66, bounce: 0.16, delay } as const;
-    const runs = [...box.fly(to, spring), animate(stand, spot === "window" || spot === "bubble" ? 0 : 1, spring)];
-    if (spot === "window") runs.push(...moveTiles(root, true, delay - 0.02));
-    if (start === "window") runs.push(...moveTiles(root, false, cover));
+    const runs: { stop: () => void }[] = [
+      ...box.fly(to, spring),
+      animate(stand, spot === "window" || spot === "bubble" ? 0 : 1, spring),
+    ];
+    // The pictures follow once there is a window to fly into.
+    if (spot === "window") runs.push(...moveTiles(root, spot, start, true, delay + 0.2));
+    else if (start === "window") runs.push(...moveTiles(root, spot, start, beat.get() >= cues.open, cover));
     if (spot === "window") animate(shut, 1, { duration: 0.3, delay: 0.06 });
     if (spot === "folder") animate(shut, 0, { duration: 0.3, delay: 0.4 });
     let current = true;
@@ -200,12 +240,15 @@ export function WindowMorph({ beat }: { beat: MotionValue<number> }) {
       clearTimeout(sooner);
       runs.forEach((run) => run.stop());
     };
-  }, [place, spot, calm, box, shut, stand, opacity, show]);
+  }, [place, spot, calm, box, shut, stand, opacity, show, moveTiles, beat]);
 
   // It moves to another parent when the screen changes size. Leave nothing hidden behind.
   useEffect(() => {
     const shell = layer.current?.parentElement;
-    return () => spots.forEach((s) => shell?.style.removeProperty(`--show-${s}`));
+    return () => {
+      [...spots, "cards"].forEach((s) => shell?.style.removeProperty(`--show-${s}`));
+      waitForNone();
+    };
   }, []);
 
   // The words leave before the shape changes much, and the new ones wait until it has.
@@ -272,10 +315,6 @@ export function WindowMorph({ beat }: { beat: MotionValue<number> }) {
             >
               <TrafficLights />
             </span>
-            {Array.from({ length: TILES }, (_, i) => (
-              // eslint-disable-next-line @next/next/no-img-element -- a copy of an image already on the page
-              <img key={i} data-tile alt="" className="invisible absolute rounded-2xl object-cover shadow-[0_0_0_1px_var(--line)]" />
-            ))}
           </span>
         </span>
         <span {...look("bubble")}>
@@ -284,6 +323,15 @@ export function WindowMorph({ beat }: { beat: MotionValue<number> }) {
           </span>
         </span>
       </motion.div>
+      {wide &&
+        Array.from({ length: TILES }, (_, i) => (
+          <FlyingTile
+            key={i}
+            ref={(tile) => {
+              tiles.current[i] = tile;
+            }}
+          />
+        ))}
     </div>
   );
 }

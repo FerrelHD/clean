@@ -1,0 +1,125 @@
+import { animate, motion, useMotionValue, useTransform, type ValueAnimationTransition } from "motion/react";
+import { useImperativeHandle, useRef } from "react";
+import { cardFlights } from "./folder";
+import { useBox, useSkipped, type Box } from "@/lib/use-box";
+
+/** A picture's place and look. `edge` is its white border, `cut` what the window hides below. */
+type Pose = Box & { opacity: number; edge: number; cut: number };
+type Run = ReturnType<typeof animate>;
+
+export type Tile = {
+  /** Whether it is the one showing the picture right now. */
+  busy: () => boolean;
+  jump: (to: Pose) => void;
+  fly: (to: Pose, spring: ValueAnimationTransition<number>, fade?: ValueAnimationTransition<number>) => Run[];
+  show: (src: string) => void;
+  hide: () => void;
+};
+
+export const TILES = cardFlights.length;
+const RADIUS = { card: 12, slot: 16 };
+
+/** One project picture on its way between the folder, the window and the closing chat. */
+export function FlyingTile({ ref }: { ref: React.Ref<Tile> }) {
+  const box = useBox();
+  const opacity = useMotionValue(0);
+  const edge = useMotionValue(0);
+  const cut = useMotionValue(0);
+  const visibility = useSkipped(opacity);
+  // Room around it for the shadow, except where the window ends.
+  const clipPath = useTransform(cut, (c) => (c > 0 ? `inset(-40px -40px ${c}px -40px)` : "none"));
+  const img = useRef<HTMLImageElement>(null);
+  useImperativeHandle(
+    ref,
+    () => ({
+      busy: () => opacity.get() > 0,
+      jump: (to) => {
+        box.jump(to);
+        opacity.jump(to.opacity);
+        edge.jump(to.edge);
+        cut.jump(to.cut);
+      },
+      fly: (to, spring, fade = { duration: 0.12 }) => [
+        ...box.fly(to, spring),
+        animate(edge, to.edge, { duration: 0.25, delay: spring.delay }),
+        animate(cut, to.cut, spring),
+        animate(opacity, to.opacity, fade),
+      ],
+      show: (src) => {
+        if (img.current && src && img.current.src !== src) img.current.src = src;
+      },
+      hide: () => opacity.jump(0),
+    }),
+    [box, opacity, edge, cut],
+  );
+  return (
+    <motion.span
+      style={{ ...box.style, opacity, visibility, clipPath, borderWidth: edge }}
+      className="absolute top-0 left-0 block overflow-hidden border-solid border-white bg-side shadow-xl"
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element -- a copy of an image already on the page */}
+      <img ref={img} alt="" decoding="sync" className="size-full object-cover" />
+    </motion.span>
+  );
+}
+
+export type Slot = { item: HTMLElement; src: string; pose: Pose };
+
+/** The project pictures that can be seen in the open window, and its middle. */
+export function readWindow(layer: HTMLElement) {
+  const win = document.querySelector<HTMLElement>("[data-slot=window]");
+  const o = layer.getBoundingClientRect();
+  const frame = win?.getBoundingClientRect() ?? o;
+  // Another app may be open on top of the projects.
+  const items = win?.querySelector("[inert]") ? [] : [...(win?.querySelectorAll<HTMLElement>("[data-project]") ?? [])];
+  const slots = items.flatMap((item): Slot[] => {
+    const img = item.querySelector("img");
+    const at = img?.parentElement?.getBoundingClientRect();
+    if (!img || !at || at.bottom < frame.top + 60 || at.top > frame.bottom) return [];
+    const pose = { x: at.x - o.x, y: at.y - o.y, w: at.width, h: at.height, r: RADIUS.slot, turn: 0 };
+    return [{ item, src: img.currentSrc, pose: { ...pose, opacity: 1, edge: 0, cut: Math.max(0, at.bottom - frame.bottom) } }];
+  });
+  const w = 26;
+  const h = 13;
+  const middle: Pose = {
+    x: frame.x - o.x + (frame.width - w) / 2,
+    y: frame.y - o.y + (frame.height - h) / 2,
+    w,
+    h,
+    r: 4,
+    turn: 0,
+    opacity: 0,
+    edge: 0,
+    cut: 0,
+  };
+  return { slots, middle };
+}
+
+/** The cards around the open folder: which project, where each is now, and where it rests. */
+export function readCards(layer: HTMLElement) {
+  const o = layer.getBoundingClientRect();
+  return [...document.querySelectorAll<HTMLElement>("[data-card]")].map((card, i) => {
+    const style = getComputedStyle(card);
+    const m = new DOMMatrix(style.transform);
+    const at = card.getBoundingClientRect();
+    const scene = card.parentElement!.getBoundingClientRect();
+    const pose = (cx: number, cy: number, scale: number, turn: number, opacity: number): Pose => {
+      const w = card.offsetWidth * scale;
+      const h = card.offsetHeight * scale;
+      return { x: cx - o.x - w / 2, y: cy - o.y - h / 2, w, h, r: RADIUS.card, turn, opacity, edge: 4, cut: 0 };
+    };
+    const { x, y, r } = cardFlights[i];
+    return {
+      slug: card.dataset.card,
+      src: card.querySelector("img")?.currentSrc ?? "",
+      now: pose(
+        at.x + at.width / 2,
+        at.y + at.height / 2,
+        Math.hypot(m.a, m.b),
+        (Math.atan2(m.b, m.a) * 180) / Math.PI,
+        +style.opacity,
+      ),
+      rest: pose(scene.x + scene.width * (0.5 + x), scene.y + scene.height * (0.5 + y), 1, r, 1),
+    };
+  });
+}

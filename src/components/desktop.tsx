@@ -94,8 +94,8 @@ export function Desktop({ beat }: { beat: MotionValue<number> }) {
   );
 }
 
-/** The window lands about 0.7s after the cue, see window-morph.tsx. The rest follows it. */
-const AFTER_WINDOW = 0.66;
+/** The window is there about 0.5s after the cue and full by 1s, see window-morph.tsx. The rest follows it. */
+const AFTER_WINDOW = 0.78;
 
 /**
  * Brings one piece of the desktop in on large screens: the widgets, then the dock, then its

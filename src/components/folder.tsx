@@ -3,6 +3,16 @@ import { motion, type MotionValue } from "motion/react";
 /** Where the front starts, as a share of the folder's height. */
 export const FRONT = 0.164;
 
+/** Where the project cards rest around the open folder, as shares of the stage, and their tilt. */
+export const cardFlights = [
+  { x: -0.36, y: -0.02, r: 9 },
+  { x: -0.29, y: -0.29, r: -13 },
+  { x: -0.1, y: -0.36, r: 6 },
+  { x: 0.1, y: -0.33, r: -6 },
+  { x: 0.29, y: -0.3, r: 14 },
+  { x: 0.36, y: -0.03, r: -9 },
+];
+
 /** Fills its parent, in percentages, so it can be stretched while it turns into a window. */
 export function FolderArt({ lid }: { lid: MotionValue<number> | number }) {
   return (

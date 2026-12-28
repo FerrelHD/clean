@@ -6,6 +6,7 @@ import {
   motion,
   useScroll,
   useTransform,
+  useMotionTemplate,
   type MotionValue,
 } from "motion/react";
 import Image from "next/image";
@@ -19,7 +20,7 @@ import { useWide } from "@/lib/use-wide";
 import { WindowMorph } from "./window-morph";
 import { Clock, flipSky, useOpenSky } from "./clock";
 import { DeviceStage, useDevice } from "./devices";
-import { FolderArt } from "./folder";
+import { cardFlights, FolderArt } from "./folder";
 import { FlyingFace } from "./flying-face";
 import { Hero } from "./hero";
 import { LogoTile } from "./icons";
@@ -417,25 +418,10 @@ function Ask({ beat }: Scene) {
   );
 }
 
-const flights = [
-  { x: -0.36, y: -0.02, r: 9 },
-  { x: -0.29, y: -0.29, r: -13 },
-  { x: -0.1, y: -0.36, r: 6 },
-  { x: 0.1, y: -0.33, r: -6 },
-  { x: 0.29, y: -0.3, r: 14 },
-  { x: 0.36, y: -0.03, r: -9 },
-];
-
 function OpenFolder({ beat }: Scene) {
   const { t, goTo } = useOS();
   const wide = useWide();
-  // On large screens the cards need a moment to fall back into the folder.
-  const shown = useCue(beat, cues.folder, {
-    to: cues.desk,
-    delay: 0.2,
-    bounce: 0,
-    linger: wide ? 0.22 : 0,
-  });
+  const shown = useCue(beat, cues.folder, { to: cues.desk, delay: 0.2, bounce: 0 });
   const label = useCue(beat, cues.folder, { delay: 0.4 });
   const open = useCue(beat, cues.open, { delay: 0.1 });
   const leave = useCue(beat, cues.desk, { bounce: 0 });
@@ -450,7 +436,7 @@ function OpenFolder({ beat }: Scene) {
       style={{ opacity: shown, scale, visibility }}
       className="absolute inset-0 grid place-items-center"
     >
-      {flights.map((f, i) => (
+      {cardFlights.map((f, i) => (
         <FlyingCard key={i} beat={beat} index={i} {...f} />
       ))}
       <button
@@ -480,21 +466,22 @@ function FlyingCard({
   y,
   r,
 }: Scene & { index: number; x: number; y: number; r: number }) {
-  // On large screens the cards drop back in, one by one, before the folder becomes the window.
+  // On large screens flying-tiles.tsx takes over from here and carries them into the window.
   const go = useCue(beat, cues.open, {
-    to: useWide() ? cues.desk : undefined,
     delay: 0.2 + index * 0.04,
     duration: 0.7,
     bounce: 0.25,
     linger: index * 0.025,
   });
+  const opacity = useMotionTemplate`calc(${go} * var(--show-cards, 1))`;
   const left = useTransform(go, (g) => `${50 + x * 100 * g}%`);
   const top = useTransform(go, (g) => `${mix(58, 50 + y * 100, g)}%`);
   const rotate = useTransform(go, (g) => r * g);
   const scale = useTransform(go, (g) => 0.35 + g * 0.65);
   return (
     <motion.div
-      style={{ left, top, rotate, scale, opacity: go, x: "-50%", y: "-50%" }}
+      data-card={projects[index].slug}
+      style={{ left, top, rotate, scale, opacity, x: "-50%", y: "-50%" }}
       className="absolute w-36 overflow-hidden rounded-xl border-4 border-white bg-white shadow-xl sm:w-64"
     >
       <Image
