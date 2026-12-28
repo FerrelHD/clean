@@ -5,7 +5,7 @@ import type { MotionValue } from "motion/react";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { site } from "@/data/site";
 import { cues } from "@/lib/timeline";
-import { useNow } from "./os-provider";
+import { useNow, useOS } from "./os-provider";
 import { Rolling } from "./rolling";
 
 type Light = "dawn" | "day" | "dusk" | "night";
@@ -13,7 +13,7 @@ const lightAt = (hour: number): Light =>
   hour < 5 || hour >= 19 ? "night" : hour < 7 ? "dawn" : hour < 17 ? "day" : "dusk";
 const icons = { dawn: Sunrise, day: Sun, dusk: Sunset, night: Moon };
 
-const AHEAD = [0, 6, 12]; // the hours next to the time, counted from now
+const AHEAD = [0, 3, 6, 9, 12, 15, 18, 21]; // the hours in the strip, counted from now. Four show at a time.
 
 // The card is drawn in several places as it turns into other things, so they share this.
 let flipped = false;
@@ -41,10 +41,11 @@ export function useOpenSky(beat: MotionValue<number>) {
 
 /**
  * The sky over Depok. Closed, it waits at five in the morning. Opened, it moves on to the real
- * local time: the digits roll, the sun or the moon rises and the hours ahead pop in. With
+ * local time and unfolds like a weather widget, with the hours ahead in a strip. With
  * `plain` only the sky is left, on its way to becoming something else.
  */
 export function Clock({ open, plain, className = "" }: { open: boolean; plain?: boolean; className?: string }) {
+  const { t } = useOS();
   const now = useNow();
   const far = useSyncExternalStore(watch, () => flipped, () => false);
   const local = now
@@ -58,15 +59,24 @@ export function Clock({ open, plain, className = "" }: { open: boolean; plain?: 
   const hour = parseInt(local);
   const shown = open ? (hour + (far ? 12 : 0)) % 24 : 5;
   const time = `${String(shown).padStart(2, "0")}:${open ? local.slice(3) : "00"}`;
+  const light = lightAt(shown);
   return (
-    <span className={`sky ${className}`} data-light={lightAt(shown)} data-open={open} data-far={far} data-plain={plain}>
+    <span className={`sky ${className}`} data-light={light} data-open={open} data-far={far} data-plain={plain}>
       <i className="sky-day" />
       <i className="sky-glow" />
       <i className="sky-stars" />
       <i className="sky-stars" data-late />
       <i className="sky-cloud" />
       <i className="sky-cloud" data-late />
+      <i className="sky-comet" />
       <span className="sky-now">
+        <span className="sky-place">
+          {site.city}
+          <svg viewBox="0 0 24 24">
+            <path d="M21.500 2.500 2.800 10.300c-1 .4-.9 1.800.1 2.100l7.300 1.900 1.900 7.300c.3 1 1.700 1.100 2.100.1z" fill="currentColor" />
+          </svg>
+        </span>
+        <span className="sky-word">{t.light[light]}</span>
         <svg viewBox="0 0 24 24" className="sky-sun">
           <circle cx="12" cy="12" r="5.200" fill="#ffd84d" />
           <path
@@ -86,17 +96,18 @@ export function Clock({ open, plain, className = "" }: { open: boolean; plain?: 
         </span>
       </span>
       <span className="sky-hours">
-        <i className="sky-mark" />
-        {AHEAD.map((ahead, i) => {
-          const h = (hour + ahead) % 24;
-          const Icon = icons[lightAt(h)];
-          return (
-            <span key={ahead} className="sky-hour" style={{ "--n": i } as React.CSSProperties}>
-              <span>{String(h).padStart(2, "0")}</span>
-              <Icon strokeWidth={2.2} />
-            </span>
-          );
-        })}
+        <span className="sky-strip">
+          {AHEAD.map((ahead, i) => {
+            const h = (hour + ahead) % 24;
+            const Icon = icons[lightAt(h)];
+            return (
+              <span key={ahead} className="sky-hour" style={{ "--n": i % 4 } as React.CSSProperties}>
+                <span>{ahead ? String(h).padStart(2, "0") : t.nowShort}</span>
+                <Icon strokeWidth={2.4} />
+              </span>
+            );
+          })}
+        </span>
       </span>
     </span>
   );
