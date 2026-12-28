@@ -124,12 +124,19 @@ const tools: { id: LogoId; wide: [number, number]; narrow: [number, number]; til
 ];
 const TILE = 60;
 
-/** One spring per tile, so each can overshoot on its own. */
-function useTiles(beat: MotionValue<number>) {
-  const a = useCue(beat, cues.gather);
-  const b = useCue(beat, cues.gather, { delay: 0.06 });
-  const c = useCue(beat, cues.gather, { delay: 0.12 });
-  const d = useCue(beat, cues.gather, { delay: 0.18 });
+/** The beat at which the ink reaches what follows a placeholder such as "[tools]". */
+function inkAt(words: string[], token: string) {
+  const count = (list: string[]) => list.filter((w) => w[0] !== "[").join("").replace("~", "").length;
+  return cues.ink + (count(words.slice(0, words.indexOf(token))) / count(words)) * INK;
+}
+
+/** One spring per tile, so they set off in turn and each can overshoot on its own. */
+function useTiles(beat: MotionValue<number>, from: number) {
+  const spring = { duration: 0.78, bounce: 0.18, back: 0.6 };
+  const a = useCue(beat, from, { ...spring, linger: 0.24 });
+  const b = useCue(beat, from, { ...spring, delay: 0.12, linger: 0.16 });
+  const c = useCue(beat, from, { ...spring, delay: 0.26, linger: 0.08 });
+  const d = useCue(beat, from, { ...spring, delay: 0.38 });
   return useMemo(() => [a, b, c, d], [a, b, c, d]);
 }
 
@@ -177,11 +184,11 @@ function Intro({ beat }: Scene) {
   const enter = useCue(beat, cues.intro, { delay: 0.5, duration: 1.1, bounce: 0 });
   const pop = useCue(beat, cues.intro, { delay: 0.95 });
   const grow = useCue(beat, cues.grow);
-  const tiles = useTiles(beat);
   // The question about the work pulls the whole paragraph into the clock card.
   const pull = useCue(beat, cues.ask, { even: true, duration: PULL, back: 0.6, linger: 0.24 });
   const visibility = useTransform([opacity, pull], ([o, p]: number[]) => (o > 0.01 && p < 1 ? "visible" : "hidden"));
   const words = useMemo(() => t.intro.split(" "), [t]);
+  const tiles = useTiles(beat, inkAt(words, "[tools]"));
   const sky = useOpenSky(beat);
 
   // About a hundred letters move at once, so this writes styles directly instead of
@@ -258,11 +265,20 @@ function Intro({ beat }: Scene) {
       const toY = box.top + box.height * (i > 1 ? 0.71 : 0.29);
       // The box is on its way to the card itself, and takes the tiles along at their own pace.
       const g = pulled ? fallen(0.3 + i * 0.14) : 0;
-      const cx = mix(mix((x / 100) * stage.width, toX, go), card.x, g);
-      const cy = mix(mix((y / 100) * stage.height, toY, go), card.y, g) - Math.sin(clamp(go) * Math.PI) * 50;
+      const [fromX, fromY] = [(x / 100) * stage.width, (y / 100) * stage.height];
+      // It bows out to one side on the way, so the four seem to swirl into the box.
+      const bow = Math.sin(clamp(go) * Math.PI) * 0.16;
+      const cx = mix(mix(fromX, toX, go) - (toY - fromY) * bow, card.x, g);
+      const cy = mix(mix(fromY, toY, go) + (toX - fromX) * bow, card.y, g);
       const scale = pop.get() * mix(1, (box.width * 0.38) / TILE, go) * (1 - 0.6 * g);
       const transform = `translate(${cx - TILE / 2}px, ${cy - TILE / 2}px) rotate(${tool.tilt * (1 - go) + g * 60 * (i % 2 ? 1 : -1)}deg) scale(${scale})`;
-      write(node, { opacity: String(clamp((1 - g) / 0.4)), transform });
+      const loose = clamp(1 - go);
+      write(node, {
+        opacity: String(clamp((1 - g) / 0.4)),
+        transform,
+        "--loose": loose.toFixed(2),
+        "--float": loose > 0.01 ? "running" : "paused",
+      });
     });
   }, [beat, enter, pop, grow, tiles, pull]);
   useEffect(() => {
@@ -348,7 +364,9 @@ function Intro({ beat }: Scene) {
       <div aria-hidden className="pointer-events-none absolute inset-0">
         {tools.map(({ id }) => (
           <span key={id} data-tile className="absolute top-0 left-0 [transform:scale(0)]">
-            <LogoTile id={id} className="size-15 shadow-[0_10px_22px_-6px_rgb(0_0_0/.45)]" />
+            <span className="tool-float block">
+              <LogoTile id={id} className="size-15 shadow-[0_10px_22px_-6px_rgb(0_0_0/.45)]" />
+            </span>
           </span>
         ))}
       </div>

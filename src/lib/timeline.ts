@@ -13,7 +13,6 @@ export const cues = {
   intro: 0.32,
   ink: 0.86, // the paragraph starts filling with colour, the only part tied to the scroll
   grow: 0.96,
-  gather: 1.24,
   toggle: 1.94,
   ask: 2.39,
   reply: 2.75,

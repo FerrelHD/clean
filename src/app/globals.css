@@ -855,6 +855,28 @@
   }
 }
 
+/* The tools float in place until they fly into the text. */
+.tool-float {
+  animation: tool-float 5s ease-in-out infinite alternate;
+  animation-play-state: var(--float, running);
+}
+[data-tile]:nth-child(2n) > .tool-float {
+  animation-duration: 6.4s;
+  animation-direction: alternate-reverse;
+}
+@keyframes tool-float {
+  from {
+    transform: translate(calc(var(--loose, 1) * -3px), calc(var(--loose, 1) * 7px)) rotate(calc(var(--loose, 1) * -2deg));
+  }
+  to {
+    transform: translate(calc(var(--loose, 1) * 4px), calc(var(--loose, 1) * -7px)) rotate(calc(var(--loose, 1) * 2deg));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tool-float {
+    animation: none;
+  }
+}
 @keyframes typing {
   30% {
     transform: translateY(-4px);
