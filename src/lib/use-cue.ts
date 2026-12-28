@@ -10,6 +10,10 @@ type Options = {
   bounce?: number;
   /** Seconds to wait before leaving. */
   linger?: number;
+  /** Seconds the way back takes. */
+  back?: number;
+  /** Moves at one pace instead of springing, for scenes that do their own easing. */
+  even?: boolean;
 };
 
 /**
@@ -19,7 +23,7 @@ type Options = {
 export function useCue(
   beat: MotionValue<number>,
   from: number,
-  { to = Infinity, delay = 0, duration = 0.65, bounce = 0.2, linger = 0 }: Options = {},
+  { to = Infinity, delay = 0, duration = 0.65, bounce = 0.2, linger = 0, back = 0.4, even }: Options = {},
 ) {
   const value = useMotionValue(from <= 0 ? 1 : 0);
   const calm = useReducedMotionConfig();
@@ -34,13 +38,15 @@ export function useCue(
         animate(
           value,
           on ? 1 : 0,
-          on
+          even
+            ? { ease: "linear", duration: on ? duration : back, delay: on ? delay : linger }
+            : on
             ? { type: "spring", duration, bounce, delay }
-            : { type: "spring", duration: 0.4, bounce: 0, delay: linger },
+            : { type: "spring", duration: back, bounce: 0, delay: linger },
         );
     };
     check(beat.get());
     return beat.on("change", check);
-  }, [beat, value, calm, from, to, delay, duration, bounce, linger]);
+  }, [beat, value, calm, from, to, delay, duration, bounce, linger, back, even]);
   return value;
 }

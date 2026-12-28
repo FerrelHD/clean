@@ -133,27 +133,75 @@ function useTiles(beat: MotionValue<number>) {
   return useMemo(() => [a, b, c, d], [a, b, c, d]);
 }
 
+/** Where an element rests inside `root`, whatever its transform. Its middle, in pixels. */
+function middle(node: HTMLElement, root: HTMLElement) {
+  let [x, y] = [node.offsetWidth / 2, node.offsetHeight / 2];
+  for (let n: HTMLElement | null = node; n && n !== root; n = n.offsetParent as HTMLElement | null) {
+    x += n.offsetLeft;
+    y += n.offsetTop;
+  }
+  return { x, y };
+}
+
+const PULL = 0.34; // seconds for the card to swallow the paragraph
+const SPREAD = 0.7; // how much later the far letters set off than the near ones
+
 function Intro({ beat }: Scene) {
   const { t } = useOS();
   const root = useRef<HTMLElement>(null);
-  const opacity = useCue(beat, cues.intro, { to: cues.ask, delay: 0.2, bounce: 0 });
+  const opacity = useCue(beat, cues.intro, { delay: 0.2, bounce: 0 });
   const enter = useCue(beat, cues.intro, { delay: 0.5, duration: 1.1, bounce: 0 });
   const pop = useCue(beat, cues.intro, { delay: 0.95 });
   const grow = useCue(beat, cues.grow);
   const tiles = useTiles(beat);
-  const visibility = useVisibility(opacity);
+  // The question about the work pulls the whole paragraph into the clock card.
+  const pull = useCue(beat, cues.ask, { even: true, duration: PULL, back: 0.6, linger: 0.26 });
+  const visibility = useTransform([opacity, pull], ([o, p]: number[]) => (o > 0.01 && p < 1 ? "visible" : "hidden"));
   const words = useMemo(() => t.intro.split(" "), [t]);
   const sky = useOpenSky(beat);
 
   // About a hundred letters move at once, so this writes styles directly instead of
   // giving every letter its own motion value. Entrances are springs, only the ink
   // follows the scroll.
+  const rest = useRef<{ dx: number; dy: number; near: number }[] | null>(null);
+  const bursting = useRef(false);
   const paint = useCallback(() => {
     const el = root.current;
     const b = beat.get();
     if (!el || b > cues.folder + 0.3) return;
     const entered = enter.get();
-    const letters = el.querySelectorAll<HTMLElement>("[data-letter]");
+    const letters = [...el.querySelectorAll<HTMLElement>("[data-letter]")];
+    const extras = [...el.querySelectorAll<HTMLElement>("[data-pulled]")];
+    const pulled = pull.get();
+    // Which way it plays only changes at either end, so turning around halfway never jumps.
+    if (pulled === 0) bursting.current = false;
+    if (pulled === 1) bursting.current = true;
+    if (pulled && !rest.current) {
+      const card = middle(el.querySelector<HTMLElement>("[data-slot=clock]")!, el);
+      const far = Math.hypot(el.offsetWidth, el.offsetHeight) * 0.6;
+      rest.current = [...letters, ...extras].map((node) => {
+        const at = middle(node, el);
+        const [dx, dy] = [card.x - at.x, card.y - at.y];
+        return { dx, dy, near: Math.min(1, Math.hypot(dx, dy) / far) };
+      });
+    }
+    /** How far something has fallen into the card. The nearest go first, in and out. */
+    const fallen = (near: number) => {
+      const t = bursting.current ? 1 - pulled : pulled;
+      const go = clamp(t * (1 + SPREAD) - near * SPREAD);
+      return bursting.current ? (1 - go) ** 2.4 : go ** 1.8;
+    };
+    const fall = (i: number) => {
+      const at = pulled ? rest.current![i] : undefined;
+      if (!at) return { move: "", spin: 0, size: 1, seen: 1 };
+      const g = fallen(at.near);
+      return {
+        move: `translate(${at.dx * g}px, ${at.dy * g}px) `,
+        spin: clamp(g * 1.6) * Math.max(-38, Math.min(38, at.dx * 0.13)),
+        size: 1 - 0.55 * g,
+        seen: clamp((1 - g) / 0.4),
+      };
+    };
     letters.forEach((node, i) => {
       const at = i / letters.length;
       const seen = ramp(at * 0.55, at * 0.55 + 0.4, entered);
@@ -161,41 +209,58 @@ function Intro({ beat }: Scene) {
       const n = Number(node.dataset.wobble ?? 0);
       const wobble = n ? 1 - ink : 0;
       const y = (1 - seen) * 22 + Math.sin(n * 1.7) * 9 * wobble;
-      node.style.opacity = String(seen);
+      const { move, spin, size, seen: left } = fall(i);
+      node.style.opacity = String(seen * left);
       node.style.color = `color-mix(in srgb, var(--ink) ${ink * 100}%, var(--ghost))`;
-      node.style.transform = `translateY(${y}px) rotate(${Math.cos(n * 2.1) * 24 * wobble}deg)`;
+      node.style.transform = `${move}translateY(${y}px) rotate(${Math.cos(n * 2.1) * 24 * wobble + spin}deg) scale(${size})`;
+    });
+    extras.forEach((node, i) => {
+      const { move, spin, size, seen } = fall(letters.length + i);
+      node.style.transform = `${move}rotate(${spin}deg) scale(${size})`;
+      node.style.setProperty("--seen", String(seen));
     });
     el.style.setProperty("--in", String(ramp(0.1, 0.6, entered)));
     el.style.setProperty("--grow", String(grow.get()));
     el.dataset.on = String(b > cues.toggle);
 
-    const box = el.querySelector("[data-box]")?.getBoundingClientRect();
-    if (!box) return;
+    const spot = el.querySelector<HTMLElement>("[data-box]");
+    if (!spot) return;
     const stage = el.getBoundingClientRect();
+    const mid = middle(spot, el);
+    const box = { width: spot.offsetWidth, height: spot.offsetHeight, left: mid.x - spot.offsetWidth / 2, top: mid.y - spot.offsetHeight / 2 };
+    const card = pulled ? middle(el.querySelector<HTMLElement>("[data-slot=clock]")!, el) : null;
     el.querySelectorAll<HTMLElement>("[data-tile]").forEach((node, i) => {
       const tool = tools[i];
       const [x, y] = stage.width < 1024 ? tool.narrow : tool.wide;
       const go = tiles[i].get();
-      const toX = box.left - stage.left + box.width * (i % 2 ? 0.71 : 0.29);
-      const toY = box.top - stage.top + box.height * (i > 1 ? 0.71 : 0.29);
-      const cx = mix((x / 100) * stage.width, toX, go);
-      const cy = mix((y / 100) * stage.height, toY, go) - Math.sin(clamp(go) * Math.PI) * 50;
-      const scale = pop.get() * mix(1, (box.width * 0.38) / TILE, go);
-      node.style.transform = `translate(${cx - TILE / 2}px, ${cy - TILE / 2}px) rotate(${tool.tilt * (1 - go)}deg) scale(${scale})`;
+      const toX = box.left + box.width * (i % 2 ? 0.71 : 0.29);
+      const toY = box.top + box.height * (i > 1 ? 0.71 : 0.29);
+      // The box is on its way to the card itself, and takes the tiles along at their own pace.
+      const g = pulled && card ? fallen(0.3 + i * 0.14) : 0;
+      const cx = mix(mix((x / 100) * stage.width, toX, go), card?.x ?? 0, g);
+      const cy = mix(mix((y / 100) * stage.height, toY, go), card?.y ?? 0, g) - Math.sin(clamp(go) * Math.PI) * 50;
+      const scale = pop.get() * mix(1, (box.width * 0.38) / TILE, go) * (1 - 0.6 * g);
+      node.style.opacity = String(clamp((1 - g) / 0.4));
+      node.style.transform = `translate(${cx - TILE / 2}px, ${cy - TILE / 2}px) rotate(${tool.tilt * (1 - go) + g * 60 * (i % 2 ? 1 : -1)}deg) scale(${scale})`;
     });
-  }, [beat, enter, pop, grow, tiles]);
+  }, [beat, enter, pop, grow, tiles, pull]);
   useEffect(() => {
     // Several springs can move in the same frame; this paints once for all of them.
     const repaint = () => frame.render(paint);
-    repaint();
-    const stops = [beat, enter, pop, grow, ...tiles].map((v) => v.on("change", repaint));
-    window.addEventListener("resize", repaint);
+    const reflow = () => {
+      rest.current = null;
+      repaint();
+    };
+    reflow();
+    const stops = [beat, enter, pop, pull, ...tiles].map((v) => v.on("change", repaint));
+    stops.push(grow.on("change", reflow));
+    window.addEventListener("resize", reflow);
     return () => {
       stops.forEach((stop) => stop());
       cancelFrame(paint);
-      window.removeEventListener("resize", repaint);
+      window.removeEventListener("resize", reflow);
     };
-  }, [beat, enter, pop, grow, tiles, paint, words]);
+  }, [beat, enter, pop, grow, pull, tiles, paint, words]);
 
   return (
     <motion.section
@@ -216,7 +281,7 @@ function Intro({ beat }: Scene) {
                 data-slot="clock"
                 data-cursor={sky ? t.cursor.press : undefined}
                 onClick={sky ? flipSky : undefined}
-                className="relative -top-[.06em] mr-[.24em] inline-block h-[1.2em] align-middle opacity-(--clock,0)"
+                className="relative -top-[.06em] z-1 mr-[.24em] inline-block h-[1.2em] align-middle opacity-(--clock,0)"
                 style={{ width: "calc(1.36em + var(--grow, 0) * 2.62em)" }}
               >
                 <Clock open={sky} className="size-full rounded-[.28em]" />
@@ -227,14 +292,16 @@ function Intro({ beat }: Scene) {
               <span
                 key={w}
                 data-box
-                className="mr-[.24em] inline-block size-[1.16em] rounded-[24%] relative -top-[.06em] bg-ink/12 align-middle opacity-(--in)"
+                data-pulled
+                className="mr-[.24em] inline-block size-[1.16em] rounded-[24%] relative -top-[.06em] bg-ink/12 align-middle opacity-[calc(var(--in)*var(--seen,1))]"
               />
             );
           if (word === "[toggle]")
             return (
               <span
                 key={w}
-                className="mr-[.24em] inline-block h-[.96em] w-[1.6em] rounded-full bg-ink/15 relative -top-[.06em] p-[.07em] align-middle opacity-(--in) transition-colors duration-300 group-data-[on=true]/intro:bg-[#30d158]"
+                data-pulled
+                className="mr-[.24em] inline-block h-[.96em] w-[1.6em] rounded-full bg-ink/15 relative -top-[.06em] p-[.07em] align-middle opacity-[calc(var(--in)*var(--seen,1))] transition-colors duration-300 group-data-[on=true]/intro:bg-[#30d158]"
               >
                 <span className="block aspect-square h-full rounded-full bg-white shadow-md transition-transform duration-300 group-data-[on=true]/intro:translate-x-[.64em]" />
               </span>
