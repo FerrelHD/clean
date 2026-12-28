@@ -4,7 +4,7 @@ import { animate, motion, useMotionValue, useReducedMotionConfig, useTransform, 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { site } from "@/data/site";
 import { bootLeft, cues } from "@/lib/timeline";
-import { slotRect, useBox, type Box } from "@/lib/use-box";
+import { slotRect, useBox, useSkipped, type Box } from "@/lib/use-box";
 import { Clock, useOpenSky } from "./clock";
 import { Avatar } from "./menu-bar";
 import { useOS } from "./os-provider";
@@ -37,6 +37,7 @@ export function Morph({ spot, beat, happy }: { spot: Spot; beat: MotionValue<num
   const scale = useMotionValue(1);
   const sky = useOpenSky(beat);
   const opacity = useMotionValue(0);
+  const contentVisibility = useSkipped(opacity);
   // The typing dots slide out from under the first message, so what is still above this line is cut.
   const line = useMotionValue(-1);
   const clipPath = useTransform(() => {
@@ -182,7 +183,7 @@ export function Morph({ spot, beat, happy }: { spot: Spot; beat: MotionValue<num
       ref={root}
       aria-hidden
       id="morph"
-      style={{ ...style, scale, opacity }}
+      style={{ ...style, scale, opacity, contentVisibility }}
       className="pointer-events-none absolute top-0 left-0 z-10"
     >
       <span {...layer("note")}>

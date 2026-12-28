@@ -28,8 +28,9 @@ export function MenuBar() {
 
   useMotionValueEvent(scrollY, "change", (y) => {
     const beat = y / beatSize();
-    const top = document.getElementById("chat")?.getBoundingClientRect().top ?? Infinity;
-    if (isWide() ? beat >= cues.chat : top < window.innerHeight / 2) setPlace("chat");
+    // Measuring the page on every scroll is slow, so only where the beats don't say it.
+    const reached = () => (document.getElementById("chat")?.getBoundingClientRect().top ?? Infinity) < window.innerHeight / 2;
+    if (isWide() ? beat >= cues.chat : beat > cues.open && reached()) setPlace("chat");
     else setPlace(beat >= cues.ask ? "work" : beat >= cues.intro ? "about" : null);
   });
 

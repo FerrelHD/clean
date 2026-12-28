@@ -668,6 +668,23 @@
   stroke-linejoin: round;
 }
 
+/* Drawn once ahead of time, too faint for the eye. See use-rehearsal.ts. */
+[data-rehearse] {
+  visibility: visible !important;
+  opacity: 0.004 !important;
+  pointer-events: none !important;
+}
+[data-rehearse] * {
+  visibility: visible !important;
+  opacity: 1 !important;
+  content-visibility: visible !important;
+  transition: none !important;
+}
+/* The travelling shapes have no size until they are needed. */
+[data-rehearse] #window-morph {
+  width: 60vw !important;
+  height: 60vh !important;
+}
 .boot {
   animation: boot 1.25s ease-in-out forwards;
 }

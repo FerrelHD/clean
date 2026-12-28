@@ -10,7 +10,7 @@ import {
 } from "motion/react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { cues, PULL } from "@/lib/timeline";
-import { slotRect, useBox, type Box } from "@/lib/use-box";
+import { slotRect, useBox, useSkipped, type Box } from "@/lib/use-box";
 import { useCue } from "@/lib/use-cue";
 import { useWide } from "@/lib/use-wide";
 import { Clock, useOpenSky } from "./clock";
@@ -81,6 +81,7 @@ export function WindowMorph({ beat }: { beat: MotionValue<number> }) {
   const calm = useReducedMotionConfig();
   const box = useBox();
   const opacity = useMotionValue(0);
+  const contentVisibility = useSkipped(opacity);
   const wide = useWide();
   // The front leans as the real one does, and closes as the folder grows. Leaning, a
   // window-sized front would look bent.
@@ -191,8 +192,8 @@ export function WindowMorph({ beat }: { beat: MotionValue<number> }) {
   };
 
   return (
-    <div ref={layer} aria-hidden className="morph-layer pointer-events-none max-lg:absolute max-lg:inset-0">
-      <motion.div id="window-morph" style={{ ...box.style, opacity }} className="absolute top-0 left-0">
+    <div ref={layer} data-scene aria-hidden className="morph-layer pointer-events-none max-lg:absolute max-lg:inset-0">
+      <motion.div id="window-morph" style={{ ...box.style, opacity, contentVisibility }} className="absolute top-0 left-0">
         <span {...look("clock")}>
           <span className="intro-size absolute inset-0 rounded-[inherit]">
             <Clock open={sky} plain={face.spot !== "clock"} className="size-full rounded-[inherit]" />

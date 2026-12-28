@@ -40,7 +40,7 @@ export function DeskWallpaper({ beat }: Scene) {
   const opacity = useCue(beat, cues.open, { bounce: 0 });
   const visibility = useVisibility(opacity); // no weather while nobody can see it
   return (
-    <motion.div className="fixed inset-0 -z-10" style={{ opacity, visibility }}>
+    <motion.div data-scene className="fixed inset-0 -z-10" style={{ opacity, visibility }}>
       <Wallpaper />
     </motion.div>
   );
@@ -143,6 +143,30 @@ function middle(node: HTMLElement, root: HTMLElement) {
   return { x, y };
 }
 
+/** The resting layout of the paragraph, and each piece's way to the clock card. */
+function measureIntro(el: HTMLElement) {
+  const letters = [...el.querySelectorAll<HTMLElement>("[data-letter]")];
+  const extras = [...el.querySelectorAll<HTMLElement>("[data-pulled]")];
+  const spot = el.querySelector<HTMLElement>("[data-box]")!;
+  const card = middle(el.querySelector<HTMLElement>("[data-slot=clock]")!, el);
+  const stage = { width: el.offsetWidth, height: el.offsetHeight };
+  const far = Math.hypot(stage.width, stage.height) * 0.6;
+  const mid = middle(spot, el);
+  const [width, height] = [spot.offsetWidth, spot.offsetHeight];
+  return {
+    letters,
+    extras,
+    card,
+    stage,
+    box: { width, height, left: mid.x - width / 2, top: mid.y - height / 2 },
+    falls: [...letters, ...extras].map((node) => {
+      const at = middle(node, el);
+      const [dx, dy] = [card.x - at.x, card.y - at.y];
+      return { dx, dy, near: Math.min(1, Math.hypot(dx, dy) / far) };
+    }),
+  };
+}
+
 const SPREAD = 0.7; // how much later the far letters set off than the near ones
 
 function Intro({ beat }: Scene) {
@@ -162,28 +186,29 @@ function Intro({ beat }: Scene) {
   // About a hundred letters move at once, so this writes styles directly instead of
   // giving every letter its own motion value. Entrances are springs, only the ink
   // follows the scroll.
-  const rest = useRef<{ dx: number; dy: number; near: number }[] | null>(null);
+  // Where everything rests. It only changes with the layout, so it is measured once per layout.
+  const rest = useRef<ReturnType<typeof measureIntro> | null>(null);
   const bursting = useRef(false);
+  // What was written last, so that letters which stay as they are cost nothing.
+  const written = useRef(new WeakMap<HTMLElement, string>());
   const paint = useCallback(() => {
     const el = root.current;
     const b = beat.get();
     if (!el || b > cues.folder + 0.3) return;
+    const write = (node: HTMLElement, style: Record<string, string>) => {
+      const all = Object.values(style).join();
+      if (written.current.get(node) === all) return;
+      written.current.set(node, all);
+      for (const name in style) node.style.setProperty(name, style[name]);
+    };
     const entered = enter.get();
-    const letters = [...el.querySelectorAll<HTMLElement>("[data-letter]")];
-    const extras = [...el.querySelectorAll<HTMLElement>("[data-pulled]")];
+    write(el, { "--in": String(ramp(0.1, 0.6, entered)), "--grow": String(grow.get()) });
+    rest.current ??= measureIntro(el);
+    const { letters, extras, falls, card, box, stage } = rest.current;
     const pulled = pull.get();
     // Which way it plays only changes at either end, so turning around halfway never jumps.
     if (pulled === 0) bursting.current = false;
     if (pulled === 1) bursting.current = true;
-    if (pulled && !rest.current) {
-      const card = middle(el.querySelector<HTMLElement>("[data-slot=clock]")!, el);
-      const far = Math.hypot(el.offsetWidth, el.offsetHeight) * 0.6;
-      rest.current = [...letters, ...extras].map((node) => {
-        const at = middle(node, el);
-        const [dx, dy] = [card.x - at.x, card.y - at.y];
-        return { dx, dy, near: Math.min(1, Math.hypot(dx, dy) / far) };
-      });
-    }
     /** How far something has fallen into the card. The nearest go first, in and out. */
     const fallen = (near: number) => {
       const t = bursting.current ? 1 - pulled : pulled;
@@ -191,8 +216,8 @@ function Intro({ beat }: Scene) {
       return bursting.current ? (1 - go) ** 2.4 : go ** 1.8;
     };
     const fall = (i: number) => {
-      const at = pulled ? rest.current![i] : undefined;
-      if (!at) return { move: "", spin: 0, size: 1, seen: 1 };
+      const at = falls[i];
+      if (!pulled) return { move: "", spin: 0, size: 1, seen: 1 };
       const g = fallen(at.near);
       return {
         move: `translate(${at.dx * g}px, ${at.dy * g}px) `,
@@ -209,25 +234,19 @@ function Intro({ beat }: Scene) {
       const wobble = n ? 1 - ink : 0;
       const y = (1 - seen) * 22 + Math.sin(n * 1.7) * 9 * wobble;
       const { move, spin, size, seen: left } = fall(i);
-      node.style.opacity = String(seen * left);
-      node.style.color = `color-mix(in srgb, var(--ink) ${ink * 100}%, var(--ghost))`;
-      node.style.transform = `${move}translateY(${y}px) rotate(${Math.cos(n * 2.1) * 24 * wobble + spin}deg) scale(${size})`;
+      write(node, {
+        opacity: String(seen * left),
+        color: ink === 1 ? "" : `color-mix(in srgb, var(--ink) ${(ink * 100).toFixed()}%, var(--ghost))`,
+        transform: `${move}translateY(${y}px) rotate(${Math.cos(n * 2.1) * 24 * wobble + spin}deg) scale(${size})`,
+      });
     });
     extras.forEach((node, i) => {
       const { move, spin, size, seen } = fall(letters.length + i);
-      node.style.transform = `${move}rotate(${spin}deg) scale(${size})`;
-      node.style.setProperty("--seen", String(seen));
+      write(node, { transform: `${move}rotate(${spin}deg) scale(${size})`, "--seen": String(seen) });
     });
-    el.style.setProperty("--in", String(ramp(0.1, 0.6, entered)));
-    el.style.setProperty("--grow", String(grow.get()));
-    el.dataset.on = String(b > cues.toggle);
+    const toggled = String(b > cues.toggle);
+    if (el.dataset.on !== toggled) el.dataset.on = toggled;
 
-    const spot = el.querySelector<HTMLElement>("[data-box]");
-    if (!spot) return;
-    const stage = el.getBoundingClientRect();
-    const mid = middle(spot, el);
-    const box = { width: spot.offsetWidth, height: spot.offsetHeight, left: mid.x - spot.offsetWidth / 2, top: mid.y - spot.offsetHeight / 2 };
-    const card = pulled ? middle(el.querySelector<HTMLElement>("[data-slot=clock]")!, el) : null;
     el.querySelectorAll<HTMLElement>("[data-tile]").forEach((node, i) => {
       const tool = tools[i];
       const [x, y] = stage.width < 1024 ? tool.narrow : tool.wide;
@@ -235,12 +254,12 @@ function Intro({ beat }: Scene) {
       const toX = box.left + box.width * (i % 2 ? 0.71 : 0.29);
       const toY = box.top + box.height * (i > 1 ? 0.71 : 0.29);
       // The box is on its way to the card itself, and takes the tiles along at their own pace.
-      const g = pulled && card ? fallen(0.3 + i * 0.14) : 0;
-      const cx = mix(mix((x / 100) * stage.width, toX, go), card?.x ?? 0, g);
-      const cy = mix(mix((y / 100) * stage.height, toY, go), card?.y ?? 0, g) - Math.sin(clamp(go) * Math.PI) * 50;
+      const g = pulled ? fallen(0.3 + i * 0.14) : 0;
+      const cx = mix(mix((x / 100) * stage.width, toX, go), card.x, g);
+      const cy = mix(mix((y / 100) * stage.height, toY, go), card.y, g) - Math.sin(clamp(go) * Math.PI) * 50;
       const scale = pop.get() * mix(1, (box.width * 0.38) / TILE, go) * (1 - 0.6 * g);
-      node.style.opacity = String(clamp((1 - g) / 0.4));
-      node.style.transform = `translate(${cx - TILE / 2}px, ${cy - TILE / 2}px) rotate(${tool.tilt * (1 - go) + g * 60 * (i % 2 ? 1 : -1)}deg) scale(${scale})`;
+      const transform = `translate(${cx - TILE / 2}px, ${cy - TILE / 2}px) rotate(${tool.tilt * (1 - go) + g * 60 * (i % 2 ? 1 : -1)}deg) scale(${scale})`;
+      write(node, { opacity: String(clamp((1 - g) / 0.4)), transform });
     });
   }, [beat, enter, pop, grow, tiles, pull]);
   useEffect(() => {
@@ -263,6 +282,7 @@ function Intro({ beat }: Scene) {
 
   return (
     <motion.section
+      data-scene
       ref={root}
       style={{ opacity, visibility }}
       className="group/intro absolute inset-0 grid place-items-center px-5 sm:px-10"
@@ -344,6 +364,7 @@ function Ask({ beat }: Scene) {
   const visibility = useTransform([opacity, fade], ([o, f]: number[]) => (o > 0.01 && f < 1 ? "visible" : "hidden"));
   return (
     <motion.section
+      data-scene
       style={{ opacity, visibility }}
       className="absolute inset-0 mx-auto flex max-w-3xl flex-col justify-center gap-4 px-5 text-xl sm:text-2xl"
     >
@@ -404,6 +425,7 @@ function OpenFolder({ beat }: Scene) {
   const backgroundColor = useTransform(open, [0, 1], ["rgb(0 0 0 / 0)", "rgb(0 0 0 / 0.6)"]);
   return (
     <motion.section
+      data-scene
       style={{ opacity: shown, scale, visibility }}
       className="absolute inset-0 grid place-items-center"
     >

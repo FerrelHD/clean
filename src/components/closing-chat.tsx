@@ -84,6 +84,7 @@ export function ClosingChat({ beat }: { beat: MotionValue<number> }) {
   return (
     <section
       id="chat"
+      data-scene
       data-on={on}
       className="closing relative z-10 flex min-h-svh flex-col px-5 pt-24 pb-6"
     >

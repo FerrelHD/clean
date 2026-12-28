@@ -2,6 +2,7 @@
 
 import { MotionConfig } from "motion/react";
 import { shell } from "@/lib/timeline";
+import { useRehearsal } from "@/lib/use-rehearsal";
 import { useWide } from "@/lib/use-wide";
 import { ClosingChat } from "./closing-chat";
 import { Desktop } from "./desktop";
@@ -15,6 +16,7 @@ export function Home() {
   const { t } = useOS();
   const beat = useBeat();
   const wide = useWide();
+  useRehearsal(beat);
   return (
     <MotionConfig reducedMotion="user">
       <DeskWallpaper beat={beat} />

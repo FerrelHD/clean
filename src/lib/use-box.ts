@@ -1,4 +1,4 @@
-import { animate, useMotionValue, type ValueAnimationTransition } from "motion/react";
+import { animate, useMotionValue, useTransform, type MotionValue, type ValueAnimationTransition } from "motion/react";
 import { useMemo } from "react";
 
 export type Box = { x: number; y: number; w: number; h: number; r: number; turn: number };
@@ -22,6 +22,10 @@ export function useBox() {
     };
   }, [x, y, w, h, r, turn]);
 }
+
+/** Skips everything inside while it can't be seen, including animations that would keep running. */
+export const useSkipped = (opacity: MotionValue<number>) =>
+  useTransform(opacity, (o) => (o > 0 ? "visible" : "hidden"));
 
 /**
  * Where a `data-slot` element sits, measured from the top left corner of `origin`. Inside

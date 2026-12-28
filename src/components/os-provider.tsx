@@ -87,6 +87,7 @@ const readSeen = () => {
   return seen;
 };
 const markSeen = () => {
+  if (seen) return;
   seen = true;
   try {
     localStorage.setItem("unlocked", new Date().toDateString());

@@ -43,6 +43,7 @@ export function Desktop({ beat }: { beat: MotionValue<number> }) {
   return (
     <section
       id="desk"
+      data-scene
       data-on={on}
       className="desk relative z-20 px-3 pt-20 pb-4 lg:flex lg:flex-col lg:px-4 lg:pt-22 lg:pb-5"
     >
