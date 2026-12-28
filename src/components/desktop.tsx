@@ -1,0 +1,287 @@
+"use client";
+
+import { Pause, Play } from "lucide-react";
+import {
+  motion,
+  useMotionValue,
+  useMotionValueEvent,
+  useSpring,
+  useTransform,
+  type MotionValue,
+} from "motion/react";
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import { logos } from "@/data/logos";
+import { journey, site, stack } from "@/data/site";
+import { tracks } from "@/lib/synth";
+import { ramp } from "@/lib/timeline";
+import { Music } from "./apps/music";
+import { Notes } from "./apps/notes";
+import { Photos } from "./apps/photos";
+import { Terminal } from "./apps/terminal";
+import { Work } from "./apps/work";
+import { AppIcon, LogoTile, type AppIconId } from "./icons";
+import { Disc } from "./menu-bar";
+import { useOS } from "./os-provider";
+
+const apps = { notes: Notes, music: Music, terminal: Terminal, photos: Photos };
+
+export function Desktop({ beat }: { beat: MotionValue<number> }) {
+  const { app, openApp } = useOS();
+  const p = useTransform(beat, (b) => ramp(3.86, 4.14, b));
+  const [live, setLive] = useState(false);
+  useMotionValueEvent(p, "change", (v) => setLive(v > 0));
+  const App = app === "work" ? null : apps[app];
+
+  useEffect(() => {
+    if (app === "work") return;
+    const close = (e: KeyboardEvent) => e.key === "Escape" && openApp("work");
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [app, openApp]);
+
+  return (
+    <motion.section
+      id="desk"
+      data-live={live}
+      style={{ "--p": p } as React.CSSProperties}
+      className="desk relative z-20 px-3 pt-20 pb-4 lg:flex lg:flex-col lg:px-4 lg:pt-22 lg:pb-5"
+    >
+      <div className="mx-auto grid w-full max-w-[1500px] grid-cols-1 gap-3 lg:min-h-0 lg:flex-1 lg:grid-rows-[minmax(0,1fr)] lg:grid-cols-[13rem_minmax(0,1fr)_13rem] lg:gap-6">
+        <div className="from-left grid grid-cols-2 gap-3 lg:min-h-0 lg:grid-cols-1 lg:grid-rows-2 lg:gap-5 lg:[&>*]:min-h-0">
+          <Journey />
+          <Stack />
+        </div>
+        <div className="from-below relative max-lg:order-last lg:min-h-0">
+          <div inert={app !== "work"} className="h-full">
+            <Work />
+          </div>
+          {App && (
+            <>
+              <div
+                className="fixed inset-0 z-30 bg-black/35 lg:hidden"
+                onClick={() => openApp("work")}
+              />
+              <motion.div
+                key={app}
+                initial={{ opacity: 0, scale: 0.94, y: 24 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                transition={{ type: "spring", bounce: 0.2, duration: 0.45 }}
+                className="fixed inset-x-3 top-18 bottom-26 z-40 lg:absolute lg:inset-0"
+              >
+                <App />
+              </motion.div>
+            </>
+          )}
+        </div>
+        <div className="from-right grid grid-cols-2 gap-3 lg:min-h-0 lg:grid-cols-1 lg:grid-rows-2 lg:gap-5 lg:[&>*]:min-h-0">
+          <NowPlaying />
+          <DepokMap />
+        </div>
+      </div>
+      <Dock />
+    </motion.section>
+  );
+}
+
+const card = "relative h-60 overflow-hidden rounded-3xl bg-panel shadow-window lg:h-auto";
+const fade = "[mask-image:linear-gradient(#000_82%,transparent)]";
+
+function Journey() {
+  const { t, lang } = useOS();
+  return (
+    <section className={`${card} p-4`}>
+      <h2 className="text-xs font-medium text-soft">{t.journey}</h2>
+      <ol className={`relative mt-2.5 h-full space-y-2.5 pl-5 text-[13px] leading-tight ${fade}`}>
+        <span className="absolute top-1.5 bottom-6 left-[5px] w-px bg-linear-to-b from-accent to-transparent" />
+        <li className="relative">
+          <span className="absolute top-0.5 -left-5 size-[11px] rounded-full bg-accent ring-3 ring-accent/20" />
+          <p className="font-semibold">Universitas Indonesia</p>
+          <p className="mt-0.5 text-xs text-soft">{t.journeyNow}</p>
+          <p className="mt-1.5 inline-flex items-center gap-1.5 rounded-full bg-[#30d158]/18 px-2 py-0.5 text-[11px] font-medium text-[#14702d] dark:text-[#6fe38b]">
+            <span className="size-1.5 rounded-full bg-current" /> {t.open}
+          </p>
+        </li>
+        {journey.map((j) => (
+          <li key={j.slug} className="relative">
+            <span className="absolute top-1 -left-[17px] size-[5px] rounded-full bg-ghost" />
+            <Link
+              href={`/${lang}/work/${j.slug}`}
+              scroll={false}
+              className="block after:absolute after:-inset-1 hover:text-accent-ink"
+            >
+              {j.title}
+              <span className="block text-xs text-soft">{j.role[lang]}</span>
+            </Link>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+function Stack() {
+  const { t, lang } = useOS();
+  return (
+    <section className={`${card} flex flex-col`}>
+      <h2 className="flex justify-between p-4 pb-1.5 text-xs font-medium text-soft">
+        {t.stack} <span>{stack.length}</span>
+      </h2>
+      <ul
+        tabIndex={0}
+        aria-label={t.stack}
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-3 [scrollbar-width:none]"
+      >
+        {stack.map((s) => (
+          <li key={s.id} className="flex items-center gap-2.5 border-b border-line py-2 last:border-0">
+            <LogoTile id={s.id} className="size-7" />
+            <span className="text-[13px] leading-tight font-semibold">
+              {logos[s.id].name}
+              <span className="block text-xs font-normal text-soft">{s.use[lang]}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function NowPlaying() {
+  const { t, lang, music } = useOS();
+  const track = tracks[music.index];
+  const Icon = music.playing ? Pause : Play;
+  return (
+    <section className={`${card} p-4`}>
+      <h2 className="text-xs font-medium text-soft">{t.nowPlaying}</h2>
+      <p className="mt-1.5 text-sm font-semibold">{track.title}</p>
+      <p className="text-xs text-soft">{track.mood[lang]}</p>
+      <Disc
+        index={music.index}
+        on={music.playing}
+        className="absolute! -right-4 -bottom-5 size-40 lg:-right-2 lg:-bottom-4 lg:size-44"
+      />
+      <button
+        type="button"
+        onClick={music.toggle}
+        aria-label={`${music.playing ? t.pause : t.play}: ${track.title}`}
+        className="absolute right-3 bottom-3 grid size-11 place-items-center rounded-full bg-panel text-ink shadow-lg transition-transform hover:scale-105 active:scale-95"
+      >
+        <Icon className="size-4.5 fill-current" />
+      </button>
+    </section>
+  );
+}
+
+/** A decorative map, not a survey: one river, a few roads and a pin. */
+function DepokMap() {
+  const roads = "M-10 62 L250 20 M-10 178 L250 128 M48 -10 L86 270 M168 -10 L196 270 M-10 236 L250 196";
+  const blocks = [
+    [8, 78, 40, 26], [12, 116, 44, 40], [96, 60, 60, 30], [102, 100, 28, 34], [188, 48, 44, 40],
+    [190, 96, 40, 24], [22, 14, 24, 28], [90, 10, 34, 28], [134, 4, 30, 24], [104, 176, 40, 26],
+    [152, 168, 34, 24], [204, 152, 30, 34], [20, 190, 44, 22], [110, 220, 56, 26], [210, 212, 30, 30],
+  ];
+  return (
+    <section className={`${card} bg-[#efe9d8]! dark:bg-[#232a36]!`}>
+      <svg viewBox="0 0 240 260" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 size-full" aria-hidden>
+        <g className="fill-[#c4dea2] dark:fill-[#29433a]">
+          <circle cx="120" cy="138" r="46" />
+          <path d="M178 -10h80v50l-60 12z M-10 200l50-10 10 80h-60z" />
+        </g>
+        <path d="M150 -10C120 40 160 70 138 112S60 170 84 270" className="fill-none stroke-[#7fc1ea] stroke-[15] dark:stroke-[#2c5b86]" />
+        <path d={roads} className="fill-none stroke-white stroke-[9] dark:stroke-[#3d4757]" />
+        <path d={roads} className="fill-none stroke-[#e4dcc4] stroke-[1] dark:stroke-[#566175]" strokeDasharray="5 6" />
+        {blocks.map(([x, y, w, h]) => (
+          <g key={`${x}-${y}`} transform={`rotate(-9 ${x + w / 2} ${y + h / 2})`}>
+            <rect x={x} y={y + 4} width={w} height={h} rx="3" className="fill-[#cdbf9d] dark:fill-[#171c26]" />
+            <rect x={x} y={y} width={w} height={h} rx="3" className="fill-[#fbf6e8] dark:fill-[#394354]" />
+          </g>
+        ))}
+        <circle cx="120" cy="138" r="26" fill="#0a84ff" opacity=".2" />
+        <circle cx="120" cy="138" r="10" fill="#fff" />
+        <circle cx="120" cy="138" r="7" fill="#0a84ff" />
+      </svg>
+      <h2 className="glass relative m-3 w-fit rounded-full px-3 py-1 text-xs font-semibold">{site.city}</h2>
+    </section>
+  );
+}
+
+function Dock() {
+  const { t, app, openApp, goTo } = useOS();
+  const mouse = useMotionValue(Infinity);
+  const items: { id: AppIconId; label: string }[] = [
+    { id: "work", label: t.folder },
+    { id: "chat", label: t.nav.chat },
+    { id: "notes", label: t.notes },
+    { id: "music", label: t.music },
+    { id: "terminal", label: t.terminal },
+    { id: "photos", label: t.photos },
+  ];
+  return (
+    <div className="dock-in sticky bottom-3 z-50 mx-auto mt-4 w-fit lg:static lg:mt-5">
+      <nav
+        aria-label="Dock"
+        onPointerMove={(e) => e.pointerType === "mouse" && mouse.set(e.clientX)}
+        onPointerLeave={() => mouse.set(Infinity)}
+        className="flex h-16 items-end gap-0.5 rounded-[1.4rem] border border-white/30 bg-white/60 px-1.5 pb-1.5 shadow-window backdrop-blur-xl backdrop-saturate-150 sm:h-18 lg:bg-white/40 sm:gap-1.5 sm:px-2.5 dark:border-white/10 dark:bg-black/50"
+      >
+        {items.map(({ id, label }) => (
+          <DockIcon key={id} id={id} label={label} mouse={mouse} active={id === app}>
+            <button
+              type="button"
+              aria-label={label}
+              className="absolute inset-0 rounded-2xl"
+              onClick={() => (id === "chat" ? goTo("chat") : openApp(id as "work"))}
+            />
+          </DockIcon>
+        ))}
+        <span className="mx-1 h-11 w-px self-center bg-ink/20" />
+        <DockIcon id="deck" label={t.deck} mouse={mouse}>
+          <a
+            href={site.deck}
+            target="_blank"
+            rel="noopener"
+            aria-label={t.deck}
+            className="absolute inset-0 rounded-2xl"
+          />
+        </DockIcon>
+      </nav>
+    </div>
+  );
+}
+
+function DockIcon({
+  id,
+  label,
+  mouse,
+  active,
+  children,
+}: {
+  id: AppIconId;
+  label: string;
+  mouse: MotionValue<number>;
+  active?: boolean;
+  children: React.ReactNode;
+}) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const target = useTransform(mouse, (x) => {
+    const box = ref.current?.getBoundingClientRect();
+    if (!box || !Number.isFinite(x)) return 1;
+    return 1 + 0.42 * Math.max(0, 1 - Math.abs(x - box.left - box.width / 2) / 130);
+  });
+  const grow = useSpring(target, { stiffness: 320, damping: 26, mass: 0.3 });
+  const width = useTransform(grow, (g) => `calc(var(--size) * ${g})`);
+  return (
+    <motion.span
+      ref={ref}
+      style={{ width }}
+      className="group/dock relative block aspect-square shrink-0 [--size:min(2.75rem,11vw)] active:brightness-90 sm:[--size:3.35rem]"
+    >
+      <AppIcon id={id} className="size-full drop-shadow-md" />
+      <span className="glass pointer-events-none absolute bottom-[112%] left-1/2 hidden lg:block -translate-x-1/2 rounded-lg px-2.5 py-1 text-xs font-medium whitespace-nowrap opacity-0 shadow-md transition-opacity group-hover/dock:opacity-100 group-has-focus-visible/dock:opacity-100">
+        {label}
+      </span>
+      {active && <span className="absolute -bottom-1 left-1/2 size-1 -translate-x-1/2 rounded-full bg-ink" />}
+      {children}
+    </motion.span>
+  );
+}
