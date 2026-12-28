@@ -57,17 +57,18 @@ function useFly(root: React.RefObject<HTMLElement | null>, on: boolean) {
       }
       const near = Math.min(1, Math.hypot(away.x, away.y) / 900);
       if (!on) {
-        // The nearest tumble in first.
-        const delay = near * 0.2;
+        // The nearest tumble in first. The stickers lie all around, so they take turns instead.
+        const sticker = kind === "sticker";
+        const delay = sticker ? i * 0.045 : near * 0.2;
         const rotate = Math.max(-28, Math.min(28, away.x * 0.07));
-        animate(node, { ...away, scale: 0.16, rotate }, { type: "spring", duration: 0.46, bounce: 0, delay });
-        animate(node, { opacity: 0 }, { duration: 0.14, delay: delay + 0.15 });
+        animate(node, { ...away, scale: sticker ? 0.12 : 0.16, rotate }, { type: "spring", duration: 0.46, bounce: 0, delay });
+        animate(node, { opacity: 0 }, { duration: 0.14, delay: delay + (sticker ? 0.19 : 0.15) });
         return;
       }
       const home = { x: 0, y: 0, scale: 1, rotate: 0 };
       const line = lines.findIndex((l) => l.contains(node));
       if (!first) {
-        const delay = 0.1 + near * 0.16;
+        const delay = 0.1 + (kind === "sticker" ? i * 0.045 : near * 0.16);
         animate(node, home, { type: "spring", duration: 0.58, bounce: 0.16, delay });
         animate(node, { opacity: 1 }, { duration: 0.14, delay });
       } else if (kind === "word" && line === 0) {

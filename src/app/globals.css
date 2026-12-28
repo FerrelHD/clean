@@ -722,15 +722,17 @@
   position: absolute;
   top: var(--ny);
   left: var(--nx);
-  width: calc(var(--size) * 74px);
+  /* Centred with a margin, as the flight to the photo measures the layout, not transforms. */
+  --w: calc(var(--size) * 74px);
+  width: var(--w);
   aspect-ratio: 1;
-  translate: -50% -50%;
+  margin: calc(var(--w) / -2);
 }
 @media (min-width: 768px) {
   .sticker-spot {
     top: var(--wy);
     left: var(--wx);
-    width: calc(var(--size) * clamp(76px, 7vw, 108px));
+    --w: calc(var(--size) * clamp(76px, 7vw, 108px));
   }
 }
 .sticker {
