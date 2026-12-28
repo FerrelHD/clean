@@ -1,6 +1,15 @@
 "use client";
 
-import { motion, useMotionValue, useSpring, useTransform, useVelocity } from "motion/react";
+import {
+  animate,
+  motion,
+  useMotionValue,
+  useReducedMotionConfig,
+  useSpring,
+  useTransform,
+  useVelocity,
+} from "motion/react";
+import { useRef } from "react";
 import { useOS } from "./os-provider";
 
 type Art = "tape" | "helmet" | "mountain" | "pad" | "depok";
@@ -37,6 +46,17 @@ export function Stickers({ stage }: { stage: React.RefObject<HTMLElement | null>
   ));
 }
 
+/**
+ * The part of a sticker on one side of a fold, as a clip path. The fold runs across `angle`, at
+ * `d` pixels from the middle of a box of `w` by `h`.
+ */
+function side(w: number, h: number, angle: number, d: number, beyond: boolean) {
+  const [ux, uy] = [Math.cos(angle), Math.sin(angle)];
+  const far = (w + h) * (beyond ? 1 : -1);
+  const at = (u: number, v: number) => `${w / 2 + ux * u - uy * v}px ${h / 2 + uy * u + ux * v}px`;
+  return `polygon(${at(d, w + h)}, ${at(d, -w - h)}, ${at(far, -w - h)}, ${at(far, w + h)})`;
+}
+
 function Sticker({ art, tilt, stage }: { art: Art; tilt: number; stage: React.RefObject<HTMLElement | null> }) {
   const { t } = useOS();
   const x = useMotionValue(0);
@@ -46,6 +66,49 @@ function Sticker({ art, tilt, stage }: { art: Art; tilt: number; stage: React.Re
     damping: 14,
   });
   const rotate = useTransform(lean, (v) => v + tilt);
+
+  // Where it is picked up, it peels off: that part folds over and shows its paper back.
+  const calm = useReducedMotionConfig();
+  const front = useRef<HTMLImageElement>(null);
+  const peel = useMotionValue(0);
+  const fold = useRef({ w: 0, h: 0, angle: 0, reach: 0 });
+  const line = () => fold.current.reach * (1 - peel.get() * 0.68);
+  const lift = (to: number) => {
+    if (calm) peel.jump(to);
+    else animate(peel, to, { type: "spring", duration: to ? 0.45 : 0.35, bounce: to ? 0.25 : 0 });
+  };
+  const pickUp = (e: MouseEvent | TouchEvent | PointerEvent) => {
+    const el = front.current;
+    if (!el || !("clientX" in e)) return;
+    const { offsetWidth: w, offsetHeight: h } = el;
+    const at = el.getBoundingClientRect();
+    const angle =
+      Math.atan2(e.clientY - at.y - at.height / 2, e.clientX - at.x - at.width / 2) - (rotate.get() * Math.PI) / 180;
+    fold.current = { w, h, angle, reach: (Math.abs(Math.cos(angle)) * w + Math.abs(Math.sin(angle)) * h) / 2 };
+    lift(1);
+  };
+  const stuck = useTransform(() => {
+    const { w, h, angle } = fold.current;
+    return peel.get() > 0.01 ? side(w, h, angle, line(), false) : "none";
+  });
+  const loose = useTransform(() => {
+    const { w, h, angle } = fold.current;
+    // A pixel more than its share, or the drawing shines through along the fold.
+    return peel.get() > 0.01 ? side(w, h, angle, line() - 1, true) : "inset(50%)";
+  });
+  // The loose part, mirrored in the fold.
+  const mirror = useTransform(() => {
+    peel.get();
+    const [c, s, d] = [Math.cos(fold.current.angle), Math.sin(fold.current.angle), line()];
+    return `matrix(${1 - 2 * c * c}, ${-2 * c * s}, ${-2 * c * s}, ${1 - 2 * s * s}, ${2 * d * c}, ${2 * d * s})`;
+  });
+  const shade = useTransform(() => {
+    const { w, h, angle } = fold.current;
+    peel.get();
+    const from = Math.abs(Math.cos(angle)) * w + Math.abs(Math.sin(angle)) * h;
+    const start = from / 2 + line();
+    return `linear-gradient(${angle + Math.PI / 2}rad, #b9b9bd ${start}px, #f4f4f5 ${start + from * 0.12}px, #dcdce0 ${from}px)`;
+  });
   return (
     <motion.span
       drag
@@ -54,12 +117,32 @@ function Sticker({ art, tilt, stage }: { art: Art; tilt: number; stage: React.Re
       dragMomentum={false}
       whileHover={{ scale: 1.06 }}
       whileDrag={{ scale: 1.14, zIndex: 5 }}
+      onDragStart={pickUp}
+      onDragEnd={() => lift(0)}
       style={{ x, rotate }}
       data-cursor={t.cursor.drag}
       className="grid size-full place-items-center"
     >
-      {/* eslint-disable-next-line @next/next/no-img-element -- a small drawing, nothing to optimise */}
-      <img src={`/stickers/${art}.svg`} alt="" draggable={false} className="sticker" />
+      <span className="relative block w-full">
+        <motion.img
+          ref={front}
+          src={`/stickers/${art}.svg`}
+          alt=""
+          draggable={false}
+          style={{ clipPath: stuck }}
+          className="sticker"
+        />
+        <span aria-hidden className="sticker-back">
+          <motion.span
+            style={{
+              clipPath: loose,
+              transform: mirror,
+              backgroundImage: shade,
+              maskImage: `url(/stickers/${art}.svg)`,
+            }}
+          />
+        </span>
+      </span>
     </motion.span>
   );
 }

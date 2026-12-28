@@ -797,6 +797,18 @@
   user-select: none;
   filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.16)) drop-shadow(0 4px 6px rgb(0 0 0 / 0.14));
 }
+/* The paper back of a sticker, in the shape of its drawing, see stickers.tsx. */
+.sticker-back {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.28));
+}
+.sticker-back > * {
+  position: absolute;
+  inset: 0;
+  mask-size: 100% 100%;
+}
 
 /* The menu spells its places out in the hero and folds them into icons on the way down. Small
    screens only have room for the icons. */
