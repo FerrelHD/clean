@@ -22,5 +22,4 @@ npm run dev
 To add a project, add an entry to `projects.json`, a line to `projects.ts`, and a screenshot at
 `public/projects/<slug>.webp`.
 
-Layout inspired by [farhanfym.my.id](https://farhanfym.my.id). The code, wallpaper, icons and music
-were made for this site. Tool logos come from [Simple Icons](https://simpleicons.org) (CC0).
+The code, wallpaper, icons and music were made for this site. Tool logos come from [Simple Icons](https://simpleicons.org) (CC0).

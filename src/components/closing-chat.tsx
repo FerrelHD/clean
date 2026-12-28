@@ -136,10 +136,7 @@ export function ClosingChat() {
           </button>
         </form>
         <p className="mt-6 text-center text-sm text-soft">
-          © 2026 {site.fullName}. {t.credit}{" "}
-          <a href="https://farhanfym.my.id" target="_blank" rel="noopener" className="underline underline-offset-3 hover:text-ink">
-            farhanfym.my.id
-          </a>
+          © 2026 {site.fullName}
         </p>
       </div>
     </section>

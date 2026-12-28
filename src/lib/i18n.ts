@@ -66,7 +66,6 @@ const en = {
     openWork: "Open the folder",
     openDeck: "Open the PDF",
   },
-  credit: "Layout inspired by",
   project: {
     live: "Visit",
     code: "Code",
@@ -147,7 +146,6 @@ const id: typeof en = {
     openWork: "Buka foldernya",
     openDeck: "Buka PDF-nya",
   },
-  credit: "Tata letak terinspirasi dari",
   project: {
     live: "Kunjungi",
     code: "Kode",
