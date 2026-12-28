@@ -69,7 +69,7 @@ export function MenuBar() {
       </button>
 
       <div className="relative z-1 flex gap-2 lg:absolute lg:left-1/2 lg:-translate-x-1/2">
-        <nav className={`${pill} p-1`}>
+        <nav data-words={!active} className={`nav ${pill} p-1`}>
           {tabs.map(({ id, label, Icon }) => (
             <button
               key={id}
@@ -78,9 +78,12 @@ export function MenuBar() {
               aria-label={label}
               title={label}
               onClick={() => goTo(id)}
-              className="grid h-9 w-10 place-items-center rounded-full transition-colors hover:bg-ink/5 aria-[current=true]:bg-ink/10 sm:w-12"
+              className="nav-tab grid h-9 place-items-center rounded-full transition-colors hover:bg-ink/5 aria-[current=true]:bg-ink/10"
             >
-              <Icon className="size-[18px]" strokeWidth={1.9} />
+              <span aria-hidden className="nav-word text-sm font-medium">
+                <span>{label}</span>
+              </span>
+              <Icon className="nav-icon size-[18px]" strokeWidth={1.9} />
             </button>
           ))}
         </nav>
