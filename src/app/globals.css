@@ -626,7 +626,7 @@
     padding-left: 15.5vw;
   }
   .headline {
-    font-size: calc(min(6.4vw, 11.4svh) * var(--fit, 1));
+    font-size: calc(min(6.1vw, 12svh) * var(--fit, 1));
   }
 }
 .verb-mono {

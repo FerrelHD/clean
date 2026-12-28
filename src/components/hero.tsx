@@ -8,7 +8,7 @@ import { useOS, type Device } from "./os-provider";
 import { Stickers } from "./stickers";
 import { Verb } from "./verb";
 
-type Kind = "word" | "key" | "sticker";
+type Kind = "word" | "key" | "extra" | "sticker";
 
 /**
  * Everything marked `data-fly` lives around the photo. Leaving the hero, it all falls into
@@ -39,7 +39,7 @@ function useFly(root: React.RefObject<HTMLElement | null>, on: boolean) {
     if (!photo) return;
     const [px, py] = centre(photo);
     const wait = first ? bootLeft() : 0;
-    const count = { word: 0, key: 0, sticker: 0 };
+    const count = { word: 0, key: 0, extra: 0, sticker: 0 };
     el.querySelectorAll<HTMLElement>("[data-fly]").forEach((node) => {
       const kind = node.dataset.fly as Kind;
       const i = count[kind]++;
@@ -68,7 +68,7 @@ function useFly(root: React.RefObject<HTMLElement | null>, on: boolean) {
         animate(node, { scale: [0, 1] }, { type: "spring", duration: 0.6, bounce: 0.45, delay });
         animate(node, { opacity: 1 }, { duration: 0.05, delay });
       } else {
-        const delay = first ? wait + 0.14 + i * 0.03 : { key: 0.1, sticker: 0.16, word: 0.2 }[kind] + near * 0.06;
+        const delay = first ? wait + 0.14 + i * 0.03 : { key: 0.1, sticker: 0.16, word: 0.2, extra: 0.2 }[kind] + near * 0.06;
         if (first) animate(node, { ...away, scale: 0.16 }, { duration: 0 });
         animate(node, home, { type: "spring", duration: first ? 0.65 : 0.55, bounce: 0.14, delay });
         animate(node, { opacity: 1 }, { duration: 0.14, delay });
@@ -109,7 +109,8 @@ export function Hero({
           {t.hero.lines.map((line, l) => (
             <span key={l} className="block whitespace-nowrap">
               {line.split(" ").map((token, i) => {
-                const space = i ? "ml-[.24em]" : "";
+                // On phones the word after [br] starts its line.
+                const space = i ? (line.split(" ")[i - 1] === "[br]" ? "md:ml-[.24em]" : "ml-[.24em]") : "";
                 if (token === "[photo]")
                   return (
                     <span
@@ -124,6 +125,19 @@ export function Hero({
                   return (
                     <span key={i} data-fly="word" className={`${space} ${fly} inline-block`}>
                       <Verb play={on && !device} />
+                    </span>
+                  );
+                if (token === "[br]") return <br key={i} className="md:hidden" />;
+                if (token === "[open]")
+                  return (
+                    <span key={i} data-fly="extra" className={`${fly} ml-2 inline-block align-middle tracking-normal sm:ml-5`}>
+                      <button
+                        type="button"
+                        onClick={() => goTo("chat")}
+                        className="flex h-8 items-center gap-1.5 rounded-full bg-panel px-3 text-xs font-medium sm:h-10 sm:gap-2 sm:px-4 sm:text-sm shadow-[0_0_0_1px_var(--line),0_8px_20px_-10px_rgb(0_0_0/.3)] transition-transform hover:scale-104"
+                      >
+                        <span className="size-2 rounded-full bg-[#2fc552]" /> {t.open}
+                      </button>
                     </span>
                   );
                 const key = keys[token];
@@ -148,22 +162,11 @@ export function Hero({
                   </span>
                 );
               })}
-              {l === t.hero.lines.length - 1 && (
-                <span data-fly="word" className={`${fly} ml-2 inline-block align-middle tracking-normal sm:ml-4`}>
-                  <button
-                    type="button"
-                    onClick={() => goTo("chat")}
-                    className="flex h-8 items-center gap-1.5 rounded-full bg-panel px-3 text-xs font-medium sm:h-10 sm:gap-2 sm:px-4 sm:text-sm shadow-[0_0_0_1px_var(--line),0_8px_20px_-10px_rgb(0_0_0/.3)] transition-transform hover:scale-104"
-                  >
-                    <span className="size-2 rounded-full bg-[#2fc552]" /> {t.open}
-                  </button>
-                </span>
-              )}
             </span>
           ))}
         </div>
         <div className="mt-[4.5svh] flex flex-wrap items-center gap-x-6 gap-y-4">
-          <span data-fly="word" className={`${fly} inline-block`}>
+          <span data-fly="extra" className={`${fly} inline-block`}>
             <button
               type="button"
               onClick={() => goTo("work")}
@@ -172,7 +175,7 @@ export function Hero({
               {t.skip} <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
             </button>
           </span>
-          <p data-fly="word" className={`${fly} max-w-xs text-soft`}>
+          <p data-fly="extra" className={`${fly} max-w-xs text-soft`}>
             {t.hero.role}
           </p>
         </div>

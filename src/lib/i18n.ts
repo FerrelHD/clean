@@ -16,9 +16,10 @@ const en = {
   online: "online",
   // Shown next to the pointer over things worth clicking.
   cursor: { open: "open", view: "view", play: "play", pause: "pause", press: "press", drag: "drag" },
-  // [photo], [verb], [web], [mac] and [game] are the live parts. "_" marks a quieter word.
+  // [photo], [open], [verb], [web], [mac] and [game] are the live parts. "_" marks a quieter
+  // word, and [br] starts a new line on phones.
   hero: {
-    lines: ["Hi, I'm [photo] Ferrel.", "_I [verb] [web] websites,", "[mac] Mac apps _and", "[game] 3D worlds."],
+    lines: ["Hi, I'm [photo] Ferrel. [open]", "_I [verb] [web] websites,", "[mac] apps _and [br] [game] 3D worlds."],
     verbs: ["build", "code", "animate"], // the last one needs an "i" for the ball to land on
     fit: 1, // shrinks the headline when a language needs longer lines
     role: "Full-stack and creative developer. Code with precision, design for people.",
@@ -114,7 +115,7 @@ const id: typeof en = {
   online: "online",
   cursor: { open: "buka", view: "lihat", play: "putar", pause: "jeda", press: "tekan", drag: "geser" },
   hero: {
-    lines: ["Hai, aku [photo] Ferrel.", "_Aku [verb] [web] website,", "[mac] aplikasi Mac, _dan", "[game] dunia 3D."],
+    lines: ["Hai, aku [photo] Ferrel. [open]", "_Aku [verb] [web] website,", "[mac] aplikasi _dan [br] [game] dunia 3D."],
     verbs: ["bikin", "koding", "hidupkan"],
     fit: 0.86,
     role: "Full-stack dan creative developer. Ngoding dengan presisi, mendesain untuk manusia.",
