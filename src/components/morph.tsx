@@ -65,7 +65,7 @@ export function Morph({ spot, beat, happy }: { spot: Spot; beat: MotionValue<num
   );
 
   useLayoutEffect(() => {
-    const page = root.current?.parentElement;
+    const page = root.current?.closest<HTMLElement>("[data-page]");
     const to = page && measure(page, spot);
     if (!to) return;
     const from = last.current;
@@ -135,7 +135,7 @@ export function Morph({ spot, beat, happy }: { spot: Spot; beat: MotionValue<num
 
   // Follow the slot when the layout changes.
   useEffect(() => {
-    const page = root.current?.parentElement;
+    const page = root.current?.closest<HTMLElement>("[data-page]");
     if (!page) return;
     const snap = () => {
       const to = measure(page, spot);

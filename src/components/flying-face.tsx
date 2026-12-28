@@ -35,11 +35,11 @@ export function FlyingFace() {
   const flying = useRef(false);
 
   useLayoutEffect(() => {
-    const page = root.current;
+    const page = root.current?.closest("[data-page]");
     if (!page) return;
     const measure = () => {
-      const lock = locked && page.parentElement?.parentElement?.querySelector(".lock");
-      const slot = slotRect(locked ? "note-face" : "chat-face", lock || page.parentElement!);
+      const lock = locked && page.parentElement?.querySelector(".lock");
+      const slot = slotRect(locked ? "note-face" : "chat-face", lock || page);
       return slot && { ...slot, r: slot.w / 2, turn: 0 };
     };
     const to = measure();

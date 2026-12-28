@@ -14,6 +14,7 @@ import type { LogoId } from "@/data/logos";
 import { projects } from "@/data/projects";
 import { beatSize, clamp, cues, mix, ramp, track } from "@/lib/timeline";
 import { useCue } from "@/lib/use-cue";
+import { useNudge } from "@/lib/use-nudge";
 import { useWide } from "@/lib/use-wide";
 import { WindowMorph } from "./window-morph";
 import { Clock } from "./clock";
@@ -54,6 +55,7 @@ export function Opening({ beat }: Scene) {
   const [happy, setHappy] = useState(false);
   if (phase === "lock" && typing) setTyping(false);
   const { view, open, close, p, q, page } = useDevice(stage, beat);
+  const note = useNudge(phase === "lock");
 
   useEffect(() => {
     const check = (b: number) => {
@@ -75,16 +77,20 @@ export function Opening({ beat }: Scene) {
         <Ask beat={beat} />
         <OpenFolder beat={beat} />
         {!wide && <WindowMorph beat={beat} />}
-        <Lock beat={beat} />
+        <Lock beat={beat} hand={note.hand} />
         {view && <DeviceStage key={view.kind} view={view} p={p} q={q} close={close} />}
         {/* The page that shrinks into a device. It only needs a background while it does. */}
         <motion.div
+          data-page
           style={page}
           className={`pointer-events-none absolute inset-0 z-30 origin-top-left ${view ? "bg-linear-to-b from-(--bg-top) to-bg" : ""}`}
         >
           <Hero on={phase === "hero" && !past} onPhoto={setHappy} onKey={open} />
-          <Morph spot={spot} beat={beat} happy={happy} />
-          <FlyingFace />
+          {/* The notification is made of these two, so they react to the hand as one. */}
+          <motion.div style={note.style} className="note-nudge pointer-events-none absolute inset-0 z-10">
+            <Morph spot={spot} beat={beat} happy={happy} />
+            <FlyingFace />
+          </motion.div>
         </motion.div>
       </div>
     </div>

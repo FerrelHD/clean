@@ -3,6 +3,7 @@
 import { motion, useMotionValueEvent, useReducedMotionConfig, type MotionValue } from "motion/react";
 import { useEffect, useState } from "react";
 import { useGesture } from "@/lib/use-gesture";
+import type { useNudge } from "@/lib/use-nudge";
 import { Note } from "./morph";
 import { Contact } from "./contact";
 import { chatMotion } from "./flying-face";
@@ -11,7 +12,7 @@ import { Wallpaper } from "./wallpaper";
 
 /** The lock screen is a sheet over the page. Scrolling, swiping or tapping lifts it, and going
  * back up from the hero brings it down again. */
-export function Lock({ beat }: { beat: MotionValue<number> }) {
+export function Lock({ beat, hand }: { beat: MotionValue<number>; hand: ReturnType<typeof useNudge>["hand"] }) {
   const { t, lang, phase, setPhase, device, atHome } = useOS();
   const now = useNow();
   const calm = useReducedMotionConfig();
@@ -62,8 +63,9 @@ export function Lock({ beat }: { beat: MotionValue<number> }) {
         type="button"
         data-slot="note"
         data-cursor={t.cursor.open}
+        {...hand}
         onClick={() => setPhase(next)}
-        className="relative mt-auto w-full max-w-[29rem] rounded-[27px]"
+        className="relative mt-auto touch-none w-full max-w-[29rem] rounded-[27px]"
       >
         <span className="invisible">
           <Note t={t} slot="note-face" />
