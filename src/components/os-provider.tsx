@@ -13,6 +13,7 @@ import {
 } from "react";
 import { dict, type Dict, type Lang } from "@/lib/i18n";
 import * as player from "@/lib/music";
+import { scrollPage, startSmoothScroll } from "@/lib/smooth-scroll";
 import { beatSize, scenes } from "@/lib/timeline";
 import { isWide } from "@/lib/use-wide";
 
@@ -97,8 +98,6 @@ const markSeen = () => {
 };
 const never = () => () => {};
 
-const matches = (query: string) => window.matchMedia(query).matches;
-
 export function scrollToPlace(place: Place, smooth: boolean) {
   const topOf = (id: string) =>
     (document.getElementById(id)?.getBoundingClientRect().top ?? 0) + window.scrollY;
@@ -106,8 +105,7 @@ export function scrollToPlace(place: Place, smooth: boolean) {
   if (place === "chat" && !isWide()) top = topOf("chat");
   else if (place === "work" && !isWide()) top = topOf("desk");
   else if (place !== "top") top = scenes[place] * beatSize();
-  const calm = matches("(prefers-reduced-motion: reduce)");
-  window.scrollTo({ top, behavior: smooth && !calm ? "smooth" : "instant" });
+  scrollPage(top, smooth);
 }
 
 export function OSProvider({ lang, children }: { lang: Lang; children: React.ReactNode }) {
@@ -127,6 +125,8 @@ export function OSProvider({ lang, children }: { lang: Lang; children: React.Rea
     else document.documentElement.classList.remove("unlocked");
     choose(next);
   }, []);
+
+  useEffect(startSmoothScroll, []);
 
   // Switching language replaces <html>, which drops the class the inline script added.
   useLayoutEffect(() => {

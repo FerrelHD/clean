@@ -55,6 +55,9 @@
 }
 
 @layer base {
+  html {
+    scrollbar-width: none; /* the bar at the top shows how far along the page is */
+  }
   body {
     background: linear-gradient(var(--bg-top), var(--bg)) fixed;
     color: var(--ink);

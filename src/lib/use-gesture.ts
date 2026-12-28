@@ -71,15 +71,15 @@ export function useGesture({
       e.preventDefault();
       if (!e.repeat) go(direction);
     };
-    const live = { passive: false };
+    const live = { passive: false, capture: true }; // ahead of the smooth scrolling, which then leaves it alone
     window.addEventListener("wheel", wheel, live);
     window.addEventListener("touchstart", start);
     window.addEventListener("touchmove", swipe, live);
     window.addEventListener("keydown", key);
     return () => {
-      window.removeEventListener("wheel", wheel);
+      window.removeEventListener("wheel", wheel, live);
       window.removeEventListener("touchstart", start);
-      window.removeEventListener("touchmove", swipe);
+      window.removeEventListener("touchmove", swipe, live);
       window.removeEventListener("keydown", key);
     };
   }, [active, hold]);

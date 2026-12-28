@@ -1,0 +1,31 @@
+import Lenis from "lenis";
+import { cancelFrame, frame, type FrameData } from "motion/react";
+
+let lenis: Lenis | null = null;
+
+/** Glides the page after the wheel. Touch keeps its own momentum, and so do lists inside the page. */
+export function startSmoothScroll() {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const scroller = new Lenis({
+    allowNestedScroll: true,
+    // The lock screen, the chat and the way back to them take the wheel for themselves.
+    virtualScroll: ({ event }) => !event.defaultPrevented,
+  });
+  lenis = scroller;
+  // On the same clock as every animation, so nothing trails a frame behind the scroll.
+  const tick = ({ timestamp }: FrameData) => scroller.raf(timestamp);
+  frame.update(tick, true);
+  return () => {
+    cancelFrame(tick);
+    scroller.destroy();
+    lenis = null;
+  };
+}
+
+const ease = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2);
+
+export function scrollPage(top: number, smooth: boolean) {
+  if (!lenis) window.scrollTo({ top, behavior: "instant" });
+  else if (smooth) lenis.scrollTo(top, { duration: 1, easing: ease, force: true });
+  else lenis.scrollTo(top, { immediate: true, force: true });
+}
