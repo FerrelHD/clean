@@ -49,9 +49,9 @@ export default async function Page({ params }: Props) {
   const h2 = "text-sm font-medium text-soft";
 
   return (
-    <ProjectWindow title={p.title}>
+    <ProjectWindow slug={p.slug} title={p.title}>
       <div className="mx-auto max-w-5xl px-4 py-4 sm:px-8 sm:py-8">
-        <div className="relative aspect-[16/9] overflow-hidden rounded-2xl bg-side shadow-[0_0_0_1px_var(--line)] sm:rounded-3xl">
+        <div data-picture className="relative aspect-[16/9] overflow-hidden rounded-2xl bg-side shadow-[0_0_0_1px_var(--line)] sm:rounded-3xl">
           {p.video ? (
             <video
               src={p.video}
@@ -75,7 +75,7 @@ export default async function Page({ params }: Props) {
           )}
         </div>
 
-        <div className="mx-auto max-w-3xl">
+        <div className="project-words mx-auto max-w-3xl">
           <h1 className="mt-8 text-4xl font-semibold tracking-tight text-balance sm:mt-10 sm:text-5xl">{p.title}</h1>
           <p className="mt-3 text-xl text-soft">{projectLine(p, lang)}</p>
           <div className="mt-5 flex flex-wrap gap-2">
@@ -156,6 +156,7 @@ export default async function Page({ params }: Props) {
           <Link
             href={`/${lang}/work/${next.slug}`}
             data-cursor={t.cursor.view}
+            data-next={next.slug}
             scroll={false}
             className="group mt-14 mb-4 flex items-center gap-4 rounded-3xl bg-side p-3 pr-6"
           >

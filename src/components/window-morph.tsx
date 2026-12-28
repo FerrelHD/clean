@@ -14,7 +14,7 @@ import { slotRect, useBox, useSkipped, type Box } from "@/lib/use-box";
 import { useCue } from "@/lib/use-cue";
 import { useWide } from "@/lib/use-wide";
 import { Clock, useOpenSky } from "./clock";
-import { FlyingTile, readCards, readWindow, TILES, type Slot, type Tile } from "./flying-tiles";
+import { FlyingTile, readCards, readWindow, TILES, waitFor, type Tile } from "./flying-tiles";
 import { FolderArt, FRONT } from "./folder";
 import { TrafficLights } from "./icons";
 import { useOS } from "./os-provider";
@@ -73,8 +73,6 @@ function measure(layer: HTMLElement, spot: Spot): Box | null {
 /** Seconds between one project picture setting off and the next. */
 const STEP = 0.05;
 
-/** What a project in the window still leaves out while its picture is on its way there. */
-const waitFor = (slot: Slot, what: "all" | "picture") => slot.item.setAttribute("data-waiting", what);
 const waitForNone = () =>
   document.querySelectorAll("[data-waiting]").forEach((item) => item.removeAttribute("data-waiting"));
 
@@ -151,7 +149,7 @@ export function WindowMorph({ beat }: { beat: MotionValue<number> }) {
         Promise.all(runs).then(() => {
           if (!current) return;
           tile.hide();
-          slot?.item.removeAttribute("data-waiting");
+          if (slot) waitFor(slot, null);
         });
         const forget = (): void => {
           current = false;

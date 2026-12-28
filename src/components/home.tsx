@@ -10,6 +10,7 @@ import { Avatar, MenuBar } from "./menu-bar";
 import { DeskWallpaper, Opening, useBeat } from "./opening";
 import { useOS } from "./os-provider";
 import { PointerLabel } from "./pointer-label";
+import { ProjectGhost } from "./project-window";
 import { WindowMorph } from "./window-morph";
 
 export function Home() {
@@ -36,6 +37,7 @@ export function Home() {
       >
         <Avatar className="size-44 rounded-[26%]! shadow-xl" />
       </div>
+      <ProjectGhost />
       <PointerLabel />
     </MotionConfig>
   );

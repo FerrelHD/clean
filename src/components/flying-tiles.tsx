@@ -13,7 +13,8 @@ export type Tile = {
   jump: (to: Pose) => void;
   fly: (to: Pose, spring: ValueAnimationTransition<number>, fade?: ValueAnimationTransition<number>) => Run[];
   show: (src: string) => void;
-  hide: () => void;
+  /** Lets go at once, or dissolves into what is underneath over `seconds`. */
+  hide: (seconds?: number) => void;
 };
 
 export const TILES = cardFlights.length;
@@ -48,7 +49,10 @@ export function FlyingTile({ ref }: { ref: React.Ref<Tile> }) {
       show: (src) => {
         if (img.current && src && img.current.src !== src) img.current.src = src;
       },
-      hide: () => opacity.jump(0),
+      hide: (seconds) => {
+        if (seconds) animate(opacity, 0, { duration: seconds });
+        else opacity.jump(0);
+      },
     }),
     [box, opacity, edge, cut],
   );
@@ -63,7 +67,26 @@ export function FlyingTile({ ref }: { ref: React.Ref<Tile> }) {
   );
 }
 
+/** A picture lying flat at `at`, seen from the top left corner of `o`. */
+export const slotPose = (at: DOMRect, o: DOMRect, r = RADIUS.slot): Pose => ({
+  x: at.x - o.x,
+  y: at.y - o.y,
+  w: at.width,
+  h: at.height,
+  r,
+  turn: 0,
+  opacity: 1,
+  edge: 0,
+  cut: 0,
+});
+
 export type Slot = { item: HTMLElement; src: string; pose: Pose };
+
+/** What a project in the window leaves out while its picture is on its way there. */
+export function waitFor(slot: Slot, what: "all" | "picture" | null) {
+  if (what) slot.item.setAttribute("data-waiting", what);
+  else slot.item.removeAttribute("data-waiting");
+}
 
 /** The project pictures that can be seen in the open window, and its middle. */
 export function readWindow(layer: HTMLElement) {
@@ -76,8 +99,7 @@ export function readWindow(layer: HTMLElement) {
     const img = item.querySelector("img");
     const at = img?.parentElement?.getBoundingClientRect();
     if (!img || !at || at.bottom < frame.top + 60 || at.top > frame.bottom) return [];
-    const pose = { x: at.x - o.x, y: at.y - o.y, w: at.width, h: at.height, r: RADIUS.slot, turn: 0 };
-    return [{ item, src: img.currentSrc, pose: { ...pose, opacity: 1, edge: 0, cut: Math.max(0, at.bottom - frame.bottom) } }];
+    return [{ item, src: img.currentSrc, pose: { ...slotPose(at, o), cut: Math.max(0, at.bottom - frame.bottom) } }];
   });
   const w = 26;
   const h = 13;

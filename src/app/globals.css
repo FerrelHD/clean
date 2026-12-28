@@ -140,6 +140,27 @@
   opacity: 0;
 }
 
+/* While a project opens, its picture is still flying and its words follow, see project-window.tsx. */
+.project-window[data-opening] [data-picture] {
+  visibility: hidden;
+}
+.project-words > * {
+  transition:
+    opacity 0.4s ease-out,
+    translate 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.project-words > :nth-child(2) {
+  transition-delay: 0.05s;
+}
+.project-words > :nth-child(n + 3) {
+  transition-delay: 0.1s;
+}
+.project-window[data-words] .project-words > * {
+  opacity: 0;
+  translate: 0 18px;
+  transition: none;
+}
+
 /* Older messages fade out under the portrait instead of being cut off. */
 .chat-log {
   scrollbar-width: none;
@@ -227,6 +248,19 @@
   }
   .from-right {
     --way: calc((var(--p) - 1) * (100% + 2rem));
+  }
+  /* An open project pushes them off the screen. */
+  :is(.from-left, .from-right, .dock-in) {
+    transition: translate 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  html[data-project] .from-left {
+    translate: calc(-100% - 2rem) 0;
+  }
+  html[data-project] .from-right {
+    translate: calc(100% + 2rem) 0;
+  }
+  html[data-project] .dock-in {
+    translate: 0 140px;
   }
   .dock-in {
     transform: translateY(calc((1 - var(--p)) * 140px));
@@ -1150,6 +1184,12 @@
 @media (prefers-reduced-motion: reduce) {
   .boot {
     display: none;
+  }
+  .from-left,
+  .from-right,
+  .dock-in,
+  .project-words > * {
+    transition: none !important;
   }
   .drift,
   .caret,
