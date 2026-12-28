@@ -56,8 +56,6 @@ export const tracks: Track[] = [
   },
 ];
 
-export const PREVIEW_SECONDS = 30;
-
 let audio: HTMLAudioElement | null = null;
 
 /** Plays a track from `from` seconds. `onFail` runs when it can't, for example offline. */
@@ -75,4 +73,8 @@ export function play(track: Track, from: number, onEnd: () => void, onFail: () =
 
 export const stop = () => audio?.pause();
 export const elapsed = () => audio?.currentTime ?? 0;
-export const length = () => (audio && Number.isFinite(audio.duration) ? audio.duration : PREVIEW_SECONDS);
+/** In seconds, or null until the song has loaded. */
+export const length = () => (audio && Number.isFinite(audio.duration) ? audio.duration : null);
+export const seek = (to: number) => {
+  if (audio) audio.currentTime = to;
+};

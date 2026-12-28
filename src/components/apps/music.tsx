@@ -1,23 +1,15 @@
 "use client";
 
 import { FastForward, Pause, Play, Rewind } from "lucide-react";
-import { useEffect, useState } from "react";
 import { tracks } from "@/lib/music";
 import { Disc } from "../menu-bar";
 import { useOS } from "../os-provider";
+import { Seek } from "../seek";
 import { AppWindow } from "./window";
-
-const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
 export function Music() {
   const { t, music } = useOS();
   const track = tracks[music.index];
-  const [at, setAt] = useState(() => music.elapsed());
-  useEffect(() => {
-    const id = setInterval(() => setAt(music.elapsed()), 250);
-    return () => clearInterval(id);
-  }, [music]);
-  const total = music.length();
   const Icon = music.playing ? Pause : Play;
   const facts = [
     [t.track.artist, track.artist],
@@ -65,7 +57,7 @@ export function Music() {
           ))}
         </div>
 
-        <div className="mx-auto flex w-full max-w-lg items-center gap-1 rounded-full bg-side py-1.5 pr-5 pl-2 text-xs text-soft tabular-nums shadow-[inset_0_0_0_1px_var(--line)]">
+        <div className="mx-auto flex w-full max-w-lg items-center gap-1 rounded-full bg-side py-1.5 pr-2 pl-2 shadow-[inset_0_0_0_1px_var(--line)]">
           <button type="button" aria-label={t.prev} onClick={() => music.skip(-1)} className={control}>
             <Rewind className="size-4 fill-ink text-ink" />
           </button>
@@ -80,14 +72,7 @@ export function Music() {
           <button type="button" aria-label={t.next} onClick={() => music.skip(1)} className={control}>
             <FastForward className="size-4 fill-ink text-ink" />
           </button>
-          <span className="ml-1">{clock(at)}</span>
-          <span className="mx-2 h-1 flex-1 overflow-hidden rounded-full bg-ink/15">
-            <span
-              className="block h-full rounded-full bg-accent"
-              style={{ width: `${Math.min(100, (at / total) * 100)}%` }}
-            />
-          </span>
-          <span>{clock(total)}</span>
+          <Seek className="min-w-0 flex-1" />
         </div>
       </div>
     </AppWindow>

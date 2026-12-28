@@ -46,7 +46,8 @@ type OS = {
     skip: (by: number) => void;
     select: (index: number) => void;
     elapsed: () => number;
-    length: () => number;
+    length: () => number | null;
+    seek: (to: number) => void;
   };
 };
 
@@ -193,6 +194,7 @@ export function OSProvider({ lang, children }: { lang: Lang; children: React.Rea
       },
       elapsed: player.elapsed,
       length: player.length,
+      seek: player.seek,
     }),
     [index, playing, pause, start],
   );

@@ -49,9 +49,9 @@ export function useGesture({
       go(e.deltaY > 0 ? 1 : -1);
     };
     const start = (e: TouchEvent) => {
-      const sticker = (e.target as Element).closest?.("[data-fly=sticker]");
+      const dragged = (e.target as Element).closest?.("[data-fly=sticker], input");
       rest = false;
-      from = e.touches.length > 1 || sticker ? null : e.touches[0].clientY;
+      from = e.touches.length > 1 || dragged ? null : e.touches[0].clientY;
     };
     const swipe = (e: TouchEvent) => {
       if (e.touches.length > 1) return;

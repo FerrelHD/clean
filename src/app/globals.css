@@ -524,6 +524,181 @@
   animation-delay: -0.55s;
 }
 
+/* The music pill, which stretches into a small player. --p goes from 0 (pill) to 1 (card). */
+.island {
+  isolation: isolate;
+  --p: 0;
+  --pill: 102px;
+  --isle: #fff;
+  --rim: 0 0 0 0.5px rgb(0 0 0 / 0.09), 0 6px 20px -8px rgb(0 0 0 / 0.22);
+  --shade: rgb(12 16 32 / 0.2);
+}
+.dark .island {
+  --ink: #fff;
+  --soft: rgb(255 255 255 / 0.62);
+  --isle: #000;
+  --rim: 0 0 0 0.5px rgb(255 255 255 / 0.34);
+  --accent: #5ac8fa;
+  --shade: rgb(6 8 20 / 0.4);
+  color: #fff;
+}
+.island-away {
+  position: absolute;
+  top: -100vh;
+  left: -300vw;
+  width: 600vw;
+  height: 300vh;
+}
+.island-skin {
+  position: absolute;
+  top: 0;
+  left: calc(var(--x) * var(--p));
+  width: calc(100% + (var(--w) - 100%) * var(--p));
+  height: calc(44px + 142px * var(--p));
+  border-radius: calc(22px + 20px * var(--p));
+  background: var(--isle);
+  box-shadow: var(--rim);
+}
+.island-shade {
+  position: absolute;
+  inset: 24px;
+  z-index: -1;
+  border-radius: 24px;
+  box-shadow: 0 22px 60px 26px var(--shade);
+}
+.island-disc,
+.island-bars {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+.island-disc {
+  z-index: 1;
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.12);
+  transform: translate(calc(7px + (var(--x) + 11px) * var(--p)), calc(7px + 11px * var(--p)))
+    scale(calc(0.484 + 0.516 * var(--p)));
+}
+.island-light {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(
+      circle closest-side,
+      var(--isle) 0 11%,
+      rgb(60 64 76 / 0.4) 12% 13%,
+      rgb(236 238 242 / 0.88) 14% 29%,
+      rgb(140 145 156 / 0.5) 30%,
+      transparent 31%
+    ),
+    conic-gradient(
+      from 20deg,
+      transparent 0 3%,
+      rgb(255 255 255 / 0.58) 9%,
+      transparent 16% 31%,
+      rgb(190 215 255 / 0.32) 36%,
+      transparent 42% 53%,
+      rgb(255 255 255 / 0.5) 59%,
+      transparent 66% 80%,
+      rgb(255 205 225 / 0.32) 85%,
+      transparent 91%
+    );
+}
+.island-bars {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 26px;
+  height: 24px;
+  transform: translate(
+      calc(var(--pill) - 34px + (var(--x) + var(--w) - var(--pill) - 16px) * var(--p)),
+      calc(12.6px + 24.4px * var(--p))
+    )
+    scale(calc(0.78 + 0.22 * var(--p)));
+}
+.island-bars i {
+  width: 3.4px;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--accent);
+  scale: 1 0.16;
+}
+@media (width < 40rem) {
+  /* The pill is only the disc here, so the bars fade in with the card. */
+  .island {
+    --pill: 44px;
+  }
+  .island-bars {
+    opacity: var(--p);
+  }
+}
+.island-card {
+  position: absolute;
+  top: 0;
+  left: var(--x);
+  width: var(--w);
+  height: 186px;
+  /* Cut to the outline of the skin while it grows, so nothing shows outside it. */
+  clip-path: inset(
+    0 calc((var(--x) + var(--w) - var(--pill)) * (1 - var(--p))) calc(142px * (1 - var(--p)))
+      calc(var(--x) * (var(--p) - 1)) round calc(22px + 20px * var(--p))
+  );
+}
+
+.seek {
+  appearance: none;
+  margin: 0;
+  background: none;
+}
+.seek::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(var(--ink), var(--ink)) 0 0 / var(--done) 100% no-repeat,
+    color-mix(in srgb, var(--ink) 16%, transparent);
+}
+.seek::-moz-range-track {
+  height: 6px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--ink) 16%, transparent);
+}
+.seek::-moz-range-progress {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--ink);
+}
+.seek::-webkit-slider-thumb {
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  margin-top: -6px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow:
+    0 0 0 0.5px rgb(0 0 0 / 0.12),
+    0 2px 6px rgb(12 16 32 / 0.28);
+}
+.seek::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow:
+    0 0 0 0.5px rgb(0 0 0 / 0.12),
+    0 2px 6px rgb(12 16 32 / 0.28);
+}
+.seek:disabled::-webkit-slider-thumb {
+  opacity: 0;
+}
+.seek:disabled::-moz-range-thumb {
+  opacity: 0;
+}
+
 .disc {
   background:
     radial-gradient(circle, var(--panel) 0 7%, rgb(255 255 255 / 0.55) 7.5% 17%, transparent 17.5%),
