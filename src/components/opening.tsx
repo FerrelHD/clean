@@ -156,6 +156,7 @@ function measureIntro(el: HTMLElement) {
   return {
     letters,
     extras,
+    em: parseFloat(getComputedStyle(el.querySelector(".intro-size")!).fontSize),
     card,
     stage,
     box: { width, height, left: mid.x - width / 2, top: mid.y - height / 2 },
@@ -204,7 +205,7 @@ function Intro({ beat }: Scene) {
     const entered = enter.get();
     write(el, { "--in": String(ramp(0.1, 0.6, entered)), "--grow": String(grow.get()) });
     rest.current ??= measureIntro(el);
-    const { letters, extras, falls, card, box, stage } = rest.current;
+    const { letters, extras, falls, card, box, stage, em } = rest.current;
     const pulled = pull.get();
     // Which way it plays only changes at either end, so turning around halfway never jumps.
     if (pulled === 0) bursting.current = false;
@@ -232,12 +233,14 @@ function Intro({ beat }: Scene) {
       const ink = clamp((b - cues.ink - at * 0.72) / 0.07);
       const n = Number(node.dataset.wobble ?? 0);
       const wobble = n ? 1 - ink : 0;
-      const y = (1 - seen) * 22 + Math.sin(n * 1.7) * 9 * wobble;
+      // Letters hop as the ink reaches them, so it runs through the line as a small wave.
+      const hop = n ? 0 : Math.sin(ink * Math.PI);
+      const y = (1 - seen) * 22 + Math.sin(n * 1.7) * 9 * wobble - hop * 0.13 * em;
       const { move, spin, size, seen: left } = fall(i);
       write(node, {
         opacity: String(seen * left),
         color: ink === 1 ? "" : `color-mix(in srgb, var(--ink) ${(ink * 100).toFixed()}%, var(--ghost))`,
-        transform: `${move}translateY(${y}px) rotate(${Math.cos(n * 2.1) * 24 * wobble + spin}deg) scale(${size})`,
+        transform: `${move}translateY(${y}px) rotate(${Math.cos(n * 2.1) * 24 * wobble + spin - hop * 5}deg) scale(${size * (1 + hop * 0.05)})`,
       });
     });
     extras.forEach((node, i) => {
