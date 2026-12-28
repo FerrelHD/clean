@@ -8,6 +8,7 @@ import { Note } from "./morph";
 import { Contact } from "./contact";
 import { chatMotion } from "./flying-face";
 import { useNow, useOS } from "./os-provider";
+import { Rolling } from "./rolling";
 import { Wallpaper } from "./wallpaper";
 
 /** The lock screen is a sheet over the page. Scrolling, swiping or tapping lifts it, and going
@@ -55,7 +56,9 @@ export function Lock({ beat, hand }: { beat: MotionValue<number>; hand: ReturnTy
           {format({ weekday: "long", month: "long", day: "numeric" })}
         </p>
         <p className="text-[min(25vw,21svh)] leading-[1.02] font-semibold tracking-[-.04em] tabular-nums">
-          {format({ hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).replace(".", ":")}
+          <Rolling
+            text={now ? format({ hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).replace(".", ":") : "00:00"}
+          />
         </p>
       </div>
       {/* The visible notification is the morph above this sheet. This holds its spot and its click. */}
