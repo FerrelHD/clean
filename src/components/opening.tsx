@@ -335,16 +335,19 @@ function Intro({ beat }: Scene) {
 
 function Ask({ beat }: Scene) {
   const { t } = useOS();
-  const opacity = useCue(beat, cues.ask, { to: cues.folder, delay: 0.2, bounce: 0 });
-  const visibility = useVisibility(opacity);
-  const leave = useCue(beat, cues.folder, { bounce: 0 });
-  const y = useTransform(leave, (l) => l * -120);
+  const opacity = useCue(beat, cues.ask, { delay: 0.2, bounce: 0 });
+  // The question shoots up and out as the answer turns into the folder, and drops back in.
+  const leave = useCue(beat, cues.folder, { duration: 0.5, bounce: 0, back: 0.55 });
+  const fade = useCue(beat, cues.folder, { even: true, duration: 0.24, delay: 0.04, back: 0.2, linger: 0.08 });
+  const y = useTransform(leave, (l) => `${l * -42}svh`);
+  const seen = useTransform(fade, (f) => 1 - f);
+  const visibility = useTransform([opacity, fade], ([o, f]: number[]) => (o > 0.01 && f < 1 ? "visible" : "hidden"));
   return (
     <motion.section
       style={{ opacity, visibility }}
       className="absolute inset-0 mx-auto flex max-w-3xl flex-col justify-center gap-4 px-5 text-xl sm:text-2xl"
     >
-      <motion.div style={{ y }}>
+      <motion.div style={{ y, opacity: seen }}>
         <Pop beat={beat} from={cues.ask} delay={PULL + 0.1} me>
           <p className="bubble" data-me data-tail>
             {t.ask}
