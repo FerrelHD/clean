@@ -99,7 +99,7 @@ const AFTER_WINDOW = 0.78;
 
 /**
  * Brings one piece of the desktop in on large screens: the widgets, then the dock, then its
- * icons. `order` is its turn. The movement itself is in globals.css, driven by `--p`.
+ * icons. `order` is its turn. The movement itself is in globals.css, driven by `--arrive`.
  */
 function useArrival(beat: MotionValue<number>, order: number) {
   const p = useCue(beat, cues.desk, {
@@ -107,7 +107,7 @@ function useArrival(beat: MotionValue<number>, order: number) {
     delay: AFTER_WINDOW + order * 0.08,
     bounce: 0.28,
   });
-  return { "--p": p } as React.CSSProperties;
+  return { "--arrive": p } as React.CSSProperties;
 }
 
 function Arrive({

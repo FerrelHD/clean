@@ -56,10 +56,19 @@ const fadeTo = (to: Spot, from: Spot) => {
 
 const bubble = "bubble absolute! inset-0 size-full! max-w-none! rounded-[inherit]! p-0!";
 
+const nameOf = (spot: Spot) => (spot === "typing" ? "typing-dots" : spot);
+/** The element this object stands in for. Only it is told to show or hide: a variable further up
+    would make the browser go over the whole page again. */
+const real = (spot: Spot) => document.querySelector<HTMLElement>(`[data-slot=${nameOf(spot)}]`);
+const showCards = (on: boolean) =>
+  document
+    .querySelectorAll<HTMLElement>("[data-card]")
+    .forEach((card) => card.style.setProperty("--show-cards", on ? "1" : "0"));
+
 function measure(layer: HTMLElement, spot: Spot): Box | null {
   // The last bubble must be in view to be a target, so a scrolled chat goes back to its start.
   if (spot === "bubble") document.querySelector("[data-slot=bubble]")?.closest("[role=log]")?.scrollTo(0, 0);
-  const slot = slotRect(spot === "typing" ? "typing-dots" : spot, layer);
+  const slot = slotRect(nameOf(spot), layer);
   if (!slot) return null;
   // The object is only the folder's front. The back and the tab stick out above it.
   if (spot === "folder") {
@@ -82,7 +91,7 @@ const waitForNone = () =>
 /**
  * One object is the clock card, the typing dots, the answer, the folder, the window and the last chat bubble.
  * It only shows while it travels. In between, the real element is visible, which each one
- * reads from a variable on this layer's parent, such as `--show-folder`. Small screens stop
+ * reads from a variable of its own, such as `--show-folder`. Small screens stop
  * at the folder, so there it lives inside the stage.
  */
 export function WindowMorph({ beat }: { beat: MotionValue<number> }) {
@@ -120,10 +129,8 @@ export function WindowMorph({ beat }: { beat: MotionValue<number> }) {
 
   /** Shows the real element for one spot, or for none while the object is on its way. */
   const show = useCallback((at: Spot | null) => {
-    const shell = layer.current?.parentElement;
-    spots.forEach((s) => shell?.style.setProperty(`--show-${s}`, s === at ? "1" : "0"));
+    spots.forEach((s) => real(s)?.style.setProperty(`--show-${s}`, s === at ? "1" : "0"));
   }, []);
-  const showCards = (on: boolean) => layer.current?.parentElement?.style.setProperty("--show-cards", on ? "1" : "0");
 
   /**
    * The project pictures travel on their own, over the window: from around the folder into the
@@ -256,9 +263,9 @@ export function WindowMorph({ beat }: { beat: MotionValue<number> }) {
 
   // It moves to another parent when the screen changes size. Leave nothing hidden behind.
   useEffect(() => {
-    const shell = layer.current?.parentElement;
     return () => {
-      [...spots, "cards"].forEach((s) => shell?.style.removeProperty(`--show-${s}`));
+      spots.forEach((s) => real(s)?.style.removeProperty(`--show-${s}`));
+      showCards(true);
       waitForNone();
     };
   }, []);
