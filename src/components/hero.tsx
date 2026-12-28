@@ -12,8 +12,9 @@ type Kind = "word" | "key" | "extra" | "sticker";
 
 /**
  * Everything marked `data-fly` lives around the photo. Leaving the hero, it all falls into
- * the photo, and coming back it bursts out again. The very first time, the words spread
- * from the photo, the keys drop from above and the stickers pop.
+ * the photo, and coming back it bursts out again. The very first time it is told in order: the
+ * photo lands, its line spreads out from it, the next lines rise word by word, each key drops
+ * once its line can be read, and the stickers are stuck on last.
  */
 function useFly(root: React.RefObject<HTMLElement | null>, on: boolean) {
   const calm = useReducedMotionConfig();
@@ -38,7 +39,12 @@ function useFly(root: React.RefObject<HTMLElement | null>, on: boolean) {
     const photo = el.querySelector<HTMLElement>("[data-slot=photo]");
     if (!photo) return;
     const [px, py] = centre(photo);
-    const wait = first ? bootLeft() : 0;
+    const boot = bootLeft();
+    // The photo flies here first, from the loading screen or from the chat. See morph.tsx.
+    const start = boot ? boot + 0.34 : 0.5;
+    const lines = [...el.querySelectorAll(".headline > span")];
+    let words = 0;
+    const ready = lines.map(() => 0); // when each line can be read
     const count = { word: 0, key: 0, extra: 0, sticker: 0 };
     el.querySelectorAll<HTMLElement>("[data-fly]").forEach((node) => {
       const kind = node.dataset.fly as Kind;
@@ -51,29 +57,47 @@ function useFly(root: React.RefObject<HTMLElement | null>, on: boolean) {
       }
       const near = Math.min(1, Math.hypot(away.x, away.y) / 900);
       if (!on) {
-        const delay = kind === "word" ? 0.1 + near * 0.06 : near * 0.05;
-        animate(node, { ...away, scale: 0.16 }, { type: "spring", duration: 0.5, bounce: 0, delay });
-        animate(node, { opacity: 0 }, { duration: 0.14, delay: delay + 0.14 });
+        // The nearest tumble in first.
+        const delay = near * 0.2;
+        const rotate = Math.max(-28, Math.min(28, away.x * 0.07));
+        animate(node, { ...away, scale: 0.16, rotate }, { type: "spring", duration: 0.46, bounce: 0, delay });
+        animate(node, { opacity: 0 }, { duration: 0.14, delay: delay + 0.15 });
         return;
       }
-      const home = { x: 0, y: 0, scale: 1 };
-      if (first && kind === "key") {
-        const delay = wait + 0.5 + i * 0.13;
-        animate(node, { x: 0, scale: 1 }, { duration: 0 });
-        animate(node, { y: [-py - 200, 0] }, { type: "spring", duration: 0.85, bounce: 0.5, delay });
-        animate(node, { opacity: 1 }, { duration: 0.05, delay });
-      } else if (first && kind === "sticker") {
-        const delay = wait + 0.95 + i * 0.08;
-        animate(node, { x: 0, y: 0 }, { duration: 0 });
-        animate(node, { scale: [0, 1] }, { type: "spring", duration: 0.6, bounce: 0.45, delay });
-        animate(node, { opacity: 1 }, { duration: 0.05, delay });
-      } else {
-        const delay = first ? wait + 0.14 + i * 0.03 : { key: 0.1, sticker: 0.16, word: 0.2, extra: 0.2 }[kind] + near * 0.06;
-        if (first) animate(node, { ...away, scale: 0.16 }, { duration: 0 });
-        animate(node, home, { type: "spring", duration: first ? 0.65 : 0.55, bounce: 0.14, delay });
+      const home = { x: 0, y: 0, scale: 1, rotate: 0 };
+      const line = lines.findIndex((l) => l.contains(node));
+      if (!first) {
+        const delay = 0.1 + near * 0.16;
+        animate(node, home, { type: "spring", duration: 0.58, bounce: 0.16, delay });
         animate(node, { opacity: 1 }, { duration: 0.14, delay });
+      } else if (kind === "word" && line === 0) {
+        const delay = start;
+        animate(node, { x: [Math.max(-170, Math.min(170, away.x)), 0] }, { type: "spring", duration: 0.55, bounce: 0.1, delay });
+        animate(node, { opacity: 1 }, { duration: 0.22, delay });
+        ready[0] = delay + 0.2;
+      } else if (kind === "word") {
+        const delay = start + 0.24 + words++ * 0.08;
+        animate(node, { y: [44, 0] }, { type: "spring", duration: 0.6, bounce: 0.12, delay });
+        animate(node, { filter: ["blur(8px)", "blur(0px)"], opacity: 1 }, { duration: 0.32, delay, ease: "easeOut" });
+        ready[line] = delay + 0.12;
+      } else if (kind === "extra") {
+        const delay = start + 0.95 + i * 0.09;
+        animate(node, { y: [18, 0] }, { type: "spring", duration: 0.5, bounce: 0.2, delay });
+        animate(node, { opacity: 1 }, { duration: 0.25, delay });
+      } else if (kind === "sticker") {
+        const delay = start + 1.35 + i * 0.09;
+        animate(node, { scale: [1.7, 1], rotate: [i % 2 ? 24 : -24, 0] }, { type: "spring", duration: 0.45, bounce: 0.35, delay });
+        animate(node, { opacity: 1 }, { duration: 0.1, delay });
       }
     });
+    if (first && !calm)
+      el.querySelectorAll<HTMLElement>("[data-fly=key]").forEach((node, i) => {
+        const line = lines.findIndex((l) => l.contains(node));
+        const delay = ready[line] + (lines[line].querySelector("[data-fly=key]") === node ? 0 : 0.14);
+        const [, cy] = centre(node);
+        animate(node, { y: [-cy - 160, 0], rotate: [i % 2 ? 70 : -70, 0] }, { type: "spring", duration: 0.8, bounce: 0.34, delay });
+        animate(node, { opacity: 1 }, { duration: 0.05, delay });
+      });
   }, [on, calm, root]);
 }
 

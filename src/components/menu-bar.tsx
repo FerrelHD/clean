@@ -5,7 +5,7 @@ import { motion, useMotionValueEvent, useScroll, useTransform } from "motion/rea
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { site } from "@/data/site";
 import { langs } from "@/lib/i18n";
 import { tracks } from "@/lib/music";
@@ -26,8 +26,11 @@ export function MenuBar() {
   const [place, setPlace] = useState<"about" | "work" | "chat" | null>(null);
   const width = useTransform(scrollYProgress, (p) => `${p * 100}%`);
 
+  // The first time, it waits until the headline has been told. Scrolling brings it in at once.
+  const [introduced, setIntroduced] = useState(inProject);
   useMotionValueEvent(scrollY, "change", (y) => {
     const beat = y / beatSize();
+    if (y > 0) setIntroduced(true);
     // Measuring the page on every scroll is slow, so only where the beats don't say it.
     const reached = () => (document.getElementById("chat")?.getBoundingClientRect().top ?? Infinity) < window.innerHeight / 2;
     if (isWide() ? beat >= cues.chat : beat > cues.open && reached()) setPlace("chat");
@@ -35,6 +38,12 @@ export function MenuBar() {
   });
 
   const visible = inProject || (phase === "hero" && !device);
+  useEffect(() => {
+    if (!visible || introduced) return;
+    const id = setTimeout(() => setIntroduced(true), 1700);
+    return () => clearTimeout(id);
+  }, [visible, introduced]);
+  const shown = visible && introduced;
   const active = inProject ? "work" : place;
   const tabs = [
     { id: "about", label: t.nav.about, Icon: UserRound },
@@ -45,7 +54,7 @@ export function MenuBar() {
   return (
     <header
       inert={!visible}
-      className={`fixed inset-x-0 top-0 z-70 flex items-center justify-between gap-2 px-3 pt-3 transition duration-500 sm:px-5 ${visible ? "" : "-translate-y-16 opacity-0"}`}
+      className={`fixed inset-x-0 top-0 z-70 flex items-center justify-between gap-2 px-3 pt-3 transition duration-500 sm:px-5 ${shown ? "" : "-translate-y-16 opacity-0"}`}
     >
       <motion.div className="absolute top-0 left-0 h-[3px] bg-accent" style={{ width }} />
 
