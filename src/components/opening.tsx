@@ -391,7 +391,7 @@ function OpenFolder({ beat }: Scene) {
     bounce: 0,
     linger: wide ? 0.22 : 0,
   });
-  const label = useCue(beat, cues.folder, { delay: 0.6 });
+  const label = useCue(beat, cues.folder, { delay: 0.4 });
   const open = useCue(beat, cues.open, { delay: 0.1 });
   const leave = useCue(beat, cues.desk, { bounce: 0 });
   const visibility = useVisibility(shown);

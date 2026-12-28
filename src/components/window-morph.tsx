@@ -14,7 +14,7 @@ import { slotRect, useBox, type Box } from "@/lib/use-box";
 import { useCue } from "@/lib/use-cue";
 import { useWide } from "@/lib/use-wide";
 import { Clock, useOpenSky } from "./clock";
-import { FolderArt } from "./folder";
+import { FolderArt, FRONT } from "./folder";
 import { TrafficLights } from "./icons";
 import { useOS } from "./os-provider";
 
@@ -37,7 +37,7 @@ const placeAt = (b: number, wide: boolean): Place => {
 
 /** Seconds before it sets off, so what surrounds it can clear out of the way first. */
 const delayTo = (to: Spot, from: Spot) => {
-  if (to === "folder") return from === "window" ? 0.16 : 0.1;
+  if (to === "folder") return from === "window" ? 0.16 : 0.04;
   if (to === "window") return from === "bubble" ? 0.12 : 0.26;
   if (to === "bubble") return 0.3;
   if (from === "clock") return PULL + 0.04; // the paragraph falls in first
@@ -46,7 +46,7 @@ const delayTo = (to: Spot, from: Spot) => {
 
 /** Seconds before its look changes. */
 const fadeTo = (to: Spot, from: Spot) => {
-  if (to === "folder") return from === "window" ? 0.16 : 0.14;
+  if (to === "folder") return from === "window" ? 0.16 : 0.08;
   if (to === "window") return from === "bubble" ? 0.12 : 0.18;
   if (to === "bubble") return 0.34;
   if (from === "clock") return PULL + 0.1;
@@ -60,6 +60,11 @@ function measure(layer: HTMLElement, spot: Spot): Box | null {
   if (spot === "bubble") document.querySelector("[data-slot=bubble]")?.closest("[role=log]")?.scrollTo(0, 0);
   const slot = slotRect(spot === "typing" ? "typing-dots" : spot, layer);
   if (!slot) return null;
+  // The object is only the folder's front. The back and the tab stick out above it.
+  if (spot === "folder") {
+    slot.y += slot.h * FRONT;
+    slot.h *= 1 - FRONT;
+  }
   const r = { clock: slot.h * 0.233, folder: 16, window: 24 }[spot as string] ?? Math.min(slot.h / 2, 32);
   return { ...slot, r, turn: 0 };
 }
@@ -81,6 +86,9 @@ export function WindowMorph({ beat }: { beat: MotionValue<number> }) {
   // window-sized front would look bent.
   const open = useCue(beat, cues.open, { delay: 0.1 });
   const shut = useMotionValue(0);
+  // How far the back sticks out. It sinks behind the front as the folder grows into the window.
+  const stand = useMotionValue(1);
+  const backTop = useTransform(stand, (s) => `${(-FRONT / (1 - FRONT)) * 100 * s}%`);
   const lid = useTransform(() => open.get() * OPEN * (1 - shut.get()));
   const [place, setPlace] = useState<Place>("away");
   const last = useRef<Place | null>(null);
@@ -122,6 +130,7 @@ export function WindowMorph({ beat }: { beat: MotionValue<number> }) {
     if (!to || !from || from === place || place === "away" || still || calm) {
       if (to) box.jump(to);
       shut.jump(spot === "window" || spot === "bubble" ? 1 : 0);
+      stand.jump(shut.get() ? 0 : 1);
       return land();
     }
 
@@ -137,7 +146,8 @@ export function WindowMorph({ beat }: { beat: MotionValue<number> }) {
     else opacity.jump(1);
     const hide = setTimeout(() => show(null), cover * 1000);
     const delay = delayTo(spot, start);
-    const runs = box.fly(to, { type: "spring", duration: 0.66, bounce: 0.16, delay });
+    const spring = { type: "spring", duration: 0.66, bounce: 0.16, delay } as const;
+    const runs = [...box.fly(to, spring), animate(stand, spot === "window" || spot === "bubble" ? 0 : 1, spring)];
     if (spot === "window") animate(shut, 1, { duration: 0.3, delay: 0.06 });
     if (spot === "folder") animate(shut, 0, { duration: 0.3, delay: 0.4 });
     let current = true;
@@ -150,7 +160,7 @@ export function WindowMorph({ beat }: { beat: MotionValue<number> }) {
       clearTimeout(sooner);
       runs.forEach((run) => run.stop());
     };
-  }, [place, spot, calm, box, shut, opacity, show]);
+  }, [place, spot, calm, box, shut, stand, opacity, show]);
 
   // It moves to another parent when the screen changes size. Leave nothing hidden behind.
   useEffect(() => {
@@ -207,7 +217,9 @@ export function WindowMorph({ beat }: { beat: MotionValue<number> }) {
           </span>
         </span>
         <span {...look("folder")}>
-          <FolderArt lid={lid} />
+          <motion.span style={{ top: backTop }} className="absolute inset-x-0 bottom-0 block">
+            <FolderArt lid={lid} />
+          </motion.span>
         </span>
         <span {...look("window")}>
           <span className="absolute inset-0 overflow-hidden rounded-[inherit] bg-panel shadow-window">
