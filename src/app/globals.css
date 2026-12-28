@@ -125,6 +125,14 @@
   transform: scaleX(-1);
 }
 
+/* Older messages fade out under the portrait instead of being cut off. */
+.chat-log {
+  scrollbar-width: none;
+}
+.chat-log[data-scrolled] {
+  mask-image: linear-gradient(transparent, #000 2.5rem);
+}
+
 /*
  * The page: a sticky stage scrubbed by scroll, followed by the desktop.
  * On large screens the desktop and the closing chat share the same grid cell, so each

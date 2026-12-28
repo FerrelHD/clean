@@ -75,14 +75,18 @@ const en = {
   replies: {
     deck: "Send me your deck",
     work: "here's the folder again, take your time",
-    deckReply: "here you go, it's a PDF",
     stack: "mostly React, Next.js, TypeScript and Laravel. Swift when it's a Mac app.",
     hello: "hey! nice to meet you",
     hire: "yes, I'm open to work. email is the fastest way to reach me",
     fallback: "I'm just a small script, so I can't answer that one. want to send it to the real Ferrel?",
-    mail: "Send it by email",
     openWork: "Open the folder",
-    openDeck: "Open the PDF",
+    copy: "Copy",
+    copied: "Copied",
+    write: "Write an email",
+    cards: {
+      github: { title: "Ferrel on GitHub", line: "Where the code lives" },
+      linkedin: { title: "Ferrel on LinkedIn", line: "Experience and contact" },
+    },
   },
   project: {
     live: "Visit",
@@ -170,14 +174,18 @@ const id: typeof en = {
   replies: {
     deck: "Kirim deck kamu dong",
     work: "ini foldernya lagi, santai aja lihatnya",
-    deckReply: "ini ya, bentuknya PDF",
     stack: "paling sering React, Next.js, TypeScript, dan Laravel. Swift kalau aplikasi Mac.",
     hello: "hei! salam kenal",
     hire: "bisa, aku lagi terbuka untuk kerja. paling cepat lewat email",
     fallback: "aku cuma skrip kecil, jadi belum bisa jawab itu. mau dikirim ke Ferrel yang asli?",
-    mail: "Kirim lewat email",
     openWork: "Buka foldernya",
-    openDeck: "Buka PDF-nya",
+    copy: "Salin",
+    copied: "Tersalin",
+    write: "Tulis email",
+    cards: {
+      github: { title: "Ferrel di GitHub", line: "Tempat semua kodenya" },
+      linkedin: { title: "Ferrel di LinkedIn", line: "Riwayat kerja dan kontak" },
+    },
   },
   project: {
     live: "Kunjungi",
