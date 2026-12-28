@@ -28,7 +28,6 @@ const en = {
   hey: "hey, got a minute?",
   who: "sure, who's this?",
   skip: "See my work",
-  hint: "Scroll or tap the message",
   // "~" marks the wobbly word. [time], [tools] and [toggle] are the inline widgets.
   intro:
     "I'm from [time] Depok, just south of Jakarta. I turn [tools] ~messy ideas into apps that feel [toggle] alive.",
@@ -123,7 +122,6 @@ const id: typeof en = {
   hey: "hei, ada waktu sebentar?",
   who: "ada, ini siapa ya?",
   skip: "Lihat karyaku",
-  hint: "Scroll atau ketuk pesannya",
   intro:
     "Aku dari [time] Depok, di selatan Jakarta. Aku mengubah [tools] ide ~berantakan jadi aplikasi yang terasa [toggle] hidup.",
   introPlain:

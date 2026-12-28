@@ -12,7 +12,7 @@ import { Wallpaper } from "./wallpaper";
 /** The lock screen is a sheet over the page. Scrolling, swiping or tapping lifts it, and going
  * back up from the hero brings it down again. */
 export function Lock({ beat }: { beat: MotionValue<number> }) {
-  const { t, lang, goTo, phase, setPhase, device, atHome } = useOS();
+  const { t, lang, phase, setPhase, device, atHome } = useOS();
   const now = useNow();
   const calm = useReducedMotionConfig();
   const locked = phase === "lock";
@@ -46,7 +46,7 @@ export function Lock({ beat }: { beat: MotionValue<number> }) {
       }
       transition={{ type: "spring", duration: 0.95, bounce: 0 }}
       // Its round corners wait just below the screen, so they are there from the first pixel.
-      className="lock absolute inset-x-0 top-0 -bottom-14 z-20 flex flex-col items-center overflow-hidden rounded-b-[56px] px-4 pt-[7svh] pb-[calc(5svh+3.5rem)] text-center text-white shadow-2xl"
+      className="lock absolute inset-x-0 top-0 -bottom-14 z-20 flex flex-col items-center overflow-hidden rounded-b-[56px] px-4 pt-[7svh] pb-[calc(25svh+3.5rem)] text-center text-white shadow-2xl"
     >
       <Wallpaper />
       <div className="relative">
@@ -70,16 +70,6 @@ export function Lock({ beat }: { beat: MotionValue<number> }) {
         </span>
         <span className="sr-only">{t.hey}</span>
       </button>
-      <div className="relative mt-5 flex flex-col items-center gap-3">
-        <button
-          type="button"
-          onClick={() => goTo("work")}
-          className="h-11 rounded-full bg-black/55 px-6 font-medium backdrop-blur-md transition-colors hover:bg-black/70"
-        >
-          {t.skip}
-        </button>
-        <p className="rounded-full bg-black/55 px-3 py-1 text-sm font-medium">{t.hint}</p>
-      </div>
     </motion.section>
   );
 }
