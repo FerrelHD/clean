@@ -2,8 +2,8 @@
 // the single knob that makes the whole opening longer or shorter.
 export const PACE = 0.74;
 
-export const STAGE_BEATS = 3.85; // the opening, before the desktop takes over
-export const END_BEAT = 5.4; // where the page ends on large screens, on the closing chat
+export const STAGE_BEATS = 4.3; // the opening, before the desktop takes over
+export const END_BEAT = 5.85; // where the page ends on large screens, on the closing chat
 
 /**
  * Beats where each scene is triggered. It then plays by itself, see use-cue.ts.
@@ -12,22 +12,25 @@ export const END_BEAT = 5.4; // where the page ends on large screens, on the clo
 export const cues = {
   intro: 0.32,
   ink: 0.86, // the paragraph starts filling with colour, the only part tied to the scroll
-  grow: 0.88,
-  gather: 1.1,
-  toggle: 1.64,
-  ask: 1.94,
-  reply: 2.3,
-  folder: 2.86,
-  open: 3.14,
-  desk: 3.7,
-  chat: 4.9, // large screens only, small ones scroll to it
+  grow: 0.96,
+  gather: 1.24,
+  toggle: 1.94,
+  ask: 2.39,
+  reply: 2.75,
+  folder: 3.31,
+  open: 3.59,
+  desk: 4.15,
+  chat: 5.35, // large screens only, small ones scroll to it
 };
+
+/** Beats the ink takes from the first letter of the paragraph to the last. */
+export const INK = 1.15;
 
 /** Seconds the clock card takes to swallow the paragraph, before it turns into a bubble. */
 export const PULL = 0.38;
 
 /** Beats the menu and buttons scroll to. */
-export const scenes = { about: 1.74, work: 4.1, chat: 5.3 };
+export const scenes = { about: 2.2, work: 4.55, chat: 5.75 };
 
 export const track = `${(STAGE_BEATS * PACE + 1) * 100}svh`;
 export const shell = `${(END_BEAT * PACE + 1) * 100}svh`;

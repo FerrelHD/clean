@@ -12,7 +12,7 @@ import Image from "next/image";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { LogoId } from "@/data/logos";
 import { projects } from "@/data/projects";
-import { beatSize, clamp, cues, mix, PULL, ramp, track } from "@/lib/timeline";
+import { beatSize, clamp, cues, INK, mix, PULL, ramp, track } from "@/lib/timeline";
 import { useCue } from "@/lib/use-cue";
 import { useNudge } from "@/lib/use-nudge";
 import { useWide } from "@/lib/use-wide";
@@ -230,7 +230,7 @@ function Intro({ beat }: Scene) {
     letters.forEach((node, i) => {
       const at = i / letters.length;
       const seen = ramp(at * 0.55, at * 0.55 + 0.4, entered);
-      const ink = clamp((b - cues.ink - at * 0.72) / 0.07);
+      const ink = clamp((b - cues.ink - at * INK) / 0.09);
       const n = Number(node.dataset.wobble ?? 0);
       const wobble = n ? 1 - ink : 0;
       // Letters hop as the ink reaches them, so it runs through the line as a small wave.
