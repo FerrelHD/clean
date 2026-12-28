@@ -3,6 +3,35 @@ import { cancelFrame, frame, type FrameData } from "motion/react";
 
 let lenis: Lenis | null = null;
 
+/**
+ * After a reload the browser puts the page back where it was, but only once everything has loaded.
+ * It leaves visitors alone who scrolled in the meantime, except that it doesn't see our own
+ * scrolling as theirs. So from the first move until then, it is told to keep out of it.
+ */
+export function keepPlace() {
+  if (document.readyState === "complete") return;
+  let timer = 0;
+  const hold = () => {
+    history.scrollRestoration = "manual";
+  };
+  const release = () => {
+    window.removeEventListener("scroll", hold);
+    history.scrollRestoration = "auto";
+  };
+  const loaded = () => {
+    timer = window.setTimeout(release, 500); // it moves the page just after this event
+  };
+  window.addEventListener("scroll", hold, { once: true });
+  window.addEventListener("load", loaded);
+  window.addEventListener("pagehide", release);
+  return () => {
+    clearTimeout(timer);
+    window.removeEventListener("load", loaded);
+    window.removeEventListener("pagehide", release);
+    release();
+  };
+}
+
 /** Glides the page after the wheel. Touch keeps its own momentum, and so do lists inside the page. */
 export function startSmoothScroll() {
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;

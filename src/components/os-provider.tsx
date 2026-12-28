@@ -13,7 +13,7 @@ import {
 } from "react";
 import { dict, type Dict, type Lang } from "@/lib/i18n";
 import * as player from "@/lib/music";
-import { scrollPage, startSmoothScroll } from "@/lib/smooth-scroll";
+import { keepPlace, scrollPage, startSmoothScroll } from "@/lib/smooth-scroll";
 import { beatSize, scenes } from "@/lib/timeline";
 import { isWide } from "@/lib/use-wide";
 
@@ -126,6 +126,7 @@ export function OSProvider({ lang, children }: { lang: Lang; children: React.Rea
     choose(next);
   }, []);
 
+  useEffect(keepPlace, []);
   useEffect(startSmoothScroll, []);
 
   // Switching language replaces <html>, which drops the class the inline script added.
