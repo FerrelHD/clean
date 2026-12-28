@@ -37,10 +37,10 @@ export function ClosingChat({ beat }: { beat: MotionValue<number> }) {
   const list = useRef<HTMLDivElement>(null);
   const [on, setOn] = useState(false);
   useMotionValueEvent(beat, "change", (b) => setOn(b >= cues.chat));
-  const paper = useCue(beat, cues.chat, { delay: 0.12, duration: 0.5, bounce: 0 });
-  const head = useCue(beat, cues.chat, { delay: 0.62 });
-  const first = useCue(beat, cues.chat, { delay: 0.78, bounce: 0.3 });
-  const rest = useCue(beat, cues.chat, { delay: 1.05 });
+  const paper = useCue(beat, cues.chat, { delay: 0.26, duration: 0.45, bounce: 0 });
+  const head = useCue(beat, cues.chat, { delay: 0.7 });
+  const first = useCue(beat, cues.chat, { delay: 0.86, bounce: 0.3 });
+  const rest = useCue(beat, cues.chat, { delay: 1.12 });
   const v = (value: MotionValue<number>) => ({ "--v": value }) as React.CSSProperties;
 
   const send = (text: string) => {

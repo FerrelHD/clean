@@ -171,7 +171,7 @@
   :is(.desk, .closing)[data-on="false"] {
     visibility: hidden;
     pointer-events: none;
-    transition: visibility 0s 0.6s;
+    transition: visibility 0s 0.75s;
   }
   .desk-window {
     opacity: var(--show-window, 0);

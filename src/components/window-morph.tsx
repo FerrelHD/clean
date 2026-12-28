@@ -39,7 +39,7 @@ const placeAt = (b: number, wide: boolean): Place => {
 const delayTo = (to: Spot, from: Spot) => {
   if (to === "folder") return from === "window" ? 0.16 : 0.04;
   if (to === "window") return from === "bubble" ? 0.12 : 0.26;
-  if (to === "bubble") return 0.3;
+  if (to === "bubble") return 0.4; // the project images gather first
   if (from === "clock") return PULL + 0.04; // the paragraph falls in first
   return from === "folder" ? 0.14 : 0;
 };
@@ -48,7 +48,7 @@ const delayTo = (to: Spot, from: Spot) => {
 const fadeTo = (to: Spot, from: Spot) => {
   if (to === "folder") return from === "window" ? 0.16 : 0.08;
   if (to === "window") return from === "bubble" ? 0.12 : 0.18;
-  if (to === "bubble") return 0.34;
+  if (to === "bubble") return 0.44;
   if (from === "clock") return PULL + 0.1;
   return from === "folder" ? 0.2 : 0;
 };
@@ -67,6 +67,43 @@ function measure(layer: HTMLElement, spot: Spot): Box | null {
   }
   const r = { clock: slot.h * 0.233, folder: 16, window: 24 }[spot as string] ?? Math.min(slot.h / 2, 32);
   return { ...slot, r, turn: 0 };
+}
+
+const TILES = 6;
+
+/**
+ * The flying window carries copies of the project images, laid exactly over the real ones, so it
+ * is never empty. `spread` lets them out from the middle, otherwise they gather there.
+ */
+function moveTiles(root: HTMLElement, spread: boolean, delay: number) {
+  const tiles = [...root.querySelectorAll<HTMLImageElement>("[data-tile]")];
+  const win = document.querySelector<HTMLElement>("[data-slot=window]");
+  const from = win?.getBoundingClientRect();
+  // Another app may be open on top of the projects.
+  const real = win?.querySelector("[inert]") ? [] : [...(win?.querySelectorAll<HTMLImageElement>("li img") ?? [])];
+  return tiles.flatMap((tile, i) => {
+    const to = real[i]?.parentElement?.getBoundingClientRect();
+    const seen = from && to && to.bottom > from.top + 60 && to.top < from.bottom;
+    tile.style.visibility = seen ? "visible" : "hidden";
+    if (!seen) return [];
+    const src = real[i].currentSrc;
+    if (src && tile.src !== src) tile.src = src;
+    const part = { left: (to.x - from.x) / from.width, top: (to.y - from.y) / from.height, width: to.width / from.width, height: to.height / from.height };
+    for (const [k, v] of Object.entries(part)) tile.style.setProperty(k, `${v * 100}%`);
+    const away = {
+      x: `${((0.5 - part.left - part.width / 2) / part.width) * 100}%`,
+      y: `${((0.5 - part.top - part.height / 2) / part.height) * 100}%`,
+      scale: 0.12,
+      opacity: 0,
+    };
+    const home = { x: "0%", y: "0%", scale: 1, opacity: 1 };
+    const [a, b] = spread ? [away, home] : [home, away];
+    const wait = delay + i * 0.025;
+    return [
+      animate(tile, { x: [a.x, b.x], y: [a.y, b.y], scale: [a.scale, b.scale] }, { type: "spring", duration: spread ? 0.5 : 0.42, bounce: spread ? 0.12 : 0, delay: wait }),
+      animate(tile, { opacity: [a.opacity, b.opacity] }, { duration: 0.14, delay: wait + (spread ? 0 : 0.22) }),
+    ];
+  });
 }
 
 /**
@@ -149,6 +186,8 @@ export function WindowMorph({ beat }: { beat: MotionValue<number> }) {
     const delay = delayTo(spot, start);
     const spring = { type: "spring", duration: 0.66, bounce: 0.16, delay } as const;
     const runs = [...box.fly(to, spring), animate(stand, spot === "window" || spot === "bubble" ? 0 : 1, spring)];
+    if (spot === "window") runs.push(...moveTiles(root, true, delay - 0.02));
+    if (start === "window") runs.push(...moveTiles(root, false, cover));
     if (spot === "window") animate(shut, 1, { duration: 0.3, delay: 0.06 });
     if (spot === "folder") animate(shut, 0, { duration: 0.3, delay: 0.4 });
     let current = true;
@@ -227,16 +266,20 @@ export function WindowMorph({ beat }: { beat: MotionValue<number> }) {
             <span
               style={{
                 opacity: face.spot === "bubble" ? 0 : 1,
-                transition: "opacity .14s .24s",
+                transition: "opacity .14s .34s",
               }}
               className="absolute inset-y-2 left-2 w-52 max-w-[30%] overflow-hidden rounded-2xl bg-side p-5 shadow-[inset_0_0_0_1px_var(--line)]"
             >
               <TrafficLights />
             </span>
+            {Array.from({ length: TILES }, (_, i) => (
+              // eslint-disable-next-line @next/next/no-img-element -- a copy of an image already on the page
+              <img key={i} data-tile alt="" className="invisible absolute rounded-2xl object-cover shadow-[0_0_0_1px_var(--line)]" />
+            ))}
           </span>
         </span>
         <span {...look("bubble")}>
-          <span className={`${bubble} grid! place-items-center text-xl`}>
+          <span className={`${bubble} flex! items-center px-[1em]! text-xl`}>
             <span className="whitespace-nowrap">{t.anything}</span>
           </span>
         </span>
