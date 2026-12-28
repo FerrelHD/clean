@@ -41,9 +41,10 @@ export function useOpenSky(beat: MotionValue<number>) {
 
 /**
  * The sky over Depok. Closed, it waits at five in the morning. Opened, it moves on to the real
- * local time: the digits roll, the sun or the moon rises and the hours ahead pop in.
+ * local time: the digits roll, the sun or the moon rises and the hours ahead pop in. With
+ * `plain` only the sky is left, on its way to becoming something else.
  */
-export function Clock({ open, className = "" }: { open: boolean; className?: string }) {
+export function Clock({ open, plain, className = "" }: { open: boolean; plain?: boolean; className?: string }) {
   const now = useNow();
   const far = useSyncExternalStore(watch, () => flipped, () => false);
   const local = now
@@ -58,7 +59,7 @@ export function Clock({ open, className = "" }: { open: boolean; className?: str
   const shown = open ? (hour + (far ? 12 : 0)) % 24 : 5;
   const time = `${String(shown).padStart(2, "0")}:${open ? local.slice(3) : "00"}`;
   return (
-    <span className={`sky ${className}`} data-light={lightAt(shown)} data-open={open} data-far={far}>
+    <span className={`sky ${className}`} data-light={lightAt(shown)} data-open={open} data-far={far} data-plain={plain}>
       <i className="sky-day" />
       <i className="sky-glow" />
       <i className="sky-stars" />

@@ -12,7 +12,7 @@ import Image from "next/image";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { LogoId } from "@/data/logos";
 import { projects } from "@/data/projects";
-import { beatSize, clamp, cues, mix, ramp, track } from "@/lib/timeline";
+import { beatSize, clamp, cues, mix, PULL, ramp, track } from "@/lib/timeline";
 import { useCue } from "@/lib/use-cue";
 import { useNudge } from "@/lib/use-nudge";
 import { useWide } from "@/lib/use-wide";
@@ -143,7 +143,6 @@ function middle(node: HTMLElement, root: HTMLElement) {
   return { x, y };
 }
 
-const PULL = 0.34; // seconds for the card to swallow the paragraph
 const SPREAD = 0.7; // how much later the far letters set off than the near ones
 
 function Intro({ beat }: Scene) {
@@ -155,7 +154,7 @@ function Intro({ beat }: Scene) {
   const grow = useCue(beat, cues.grow);
   const tiles = useTiles(beat);
   // The question about the work pulls the whole paragraph into the clock card.
-  const pull = useCue(beat, cues.ask, { even: true, duration: PULL, back: 0.6, linger: 0.26 });
+  const pull = useCue(beat, cues.ask, { even: true, duration: PULL, back: 0.6, linger: 0.24 });
   const visibility = useTransform([opacity, pull], ([o, p]: number[]) => (o > 0.01 && p < 1 ? "visible" : "hidden"));
   const words = useMemo(() => t.intro.split(" "), [t]);
   const sky = useOpenSky(beat);
@@ -281,7 +280,7 @@ function Intro({ beat }: Scene) {
                 data-slot="clock"
                 data-cursor={sky ? t.cursor.press : undefined}
                 onClick={sky ? flipSky : undefined}
-                className="relative -top-[.06em] z-1 mr-[.24em] inline-block h-[1.2em] align-middle opacity-(--clock,0)"
+                className="relative -top-[.06em] z-1 mr-[.24em] inline-block h-[1.2em] align-middle opacity-[calc(var(--clock,0)*var(--show-clock,1))]"
                 style={{ width: "calc(1.36em + var(--grow, 0) * 2.62em)" }}
               >
                 <Clock open={sky} className="size-full rounded-[.28em]" />
@@ -346,31 +345,29 @@ function Ask({ beat }: Scene) {
       className="absolute inset-0 mx-auto flex max-w-3xl flex-col justify-center gap-4 px-5 text-xl sm:text-2xl"
     >
       <motion.div style={{ y }}>
-        <Pop beat={beat} from={cues.ask} delay={0.25} me>
+        <Pop beat={beat} from={cues.ask} delay={PULL + 0.1} me>
           <p className="bubble" data-me data-tail>
             {t.ask}
           </p>
         </Pop>
       </motion.div>
-      <Pop beat={beat} from={cues.ask} delay={0.8}>
-        {/* The dots, then the answer in the same place. window-morph.tsx stretches one into the
-            other, and then into the folder. */}
-        <div className="grid items-end justify-items-start *:col-start-1 *:row-start-1">
-          <span
-            className="bubble typing flex! h-[2.55em] items-center gap-1.5 py-0! opacity-(--show-typing,1)"
-            data-slot="typing-dots"
-            data-tail
-            aria-hidden
-          >
-            <i />
-            <i />
-            <i />
-          </span>
-          <p className="bubble opacity-(--show-reply,0)" data-slot="reply" data-tail>
-            {t.reply}
-          </p>
-        </div>
-      </Pop>
+      {/* The dots, then the answer in the same place. window-morph.tsx brings the clock card here
+          as the dots, stretches them into the answer, and that into the folder. */}
+      <div className="grid items-end justify-items-start *:col-start-1 *:row-start-1">
+        <span
+          className="bubble typing flex! h-[2.55em] items-center gap-1.5 py-0! opacity-(--show-typing,0)"
+          data-slot="typing-dots"
+          data-tail
+          aria-hidden
+        >
+          <i />
+          <i />
+          <i />
+        </span>
+        <p className="bubble opacity-(--show-reply,0)" data-slot="reply" data-tail>
+          {t.reply}
+        </p>
+      </div>
     </motion.section>
   );
 }

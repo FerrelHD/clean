@@ -9,24 +9,26 @@ import {
   type MotionValue,
 } from "motion/react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { cues } from "@/lib/timeline";
+import { cues, PULL } from "@/lib/timeline";
 import { slotRect, useBox, type Box } from "@/lib/use-box";
 import { useCue } from "@/lib/use-cue";
 import { useWide } from "@/lib/use-wide";
+import { Clock, useOpenSky } from "./clock";
 import { FolderArt } from "./folder";
 import { TrafficLights } from "./icons";
 import { useOS } from "./os-provider";
 
-const spots = ["typing", "reply", "folder", "window", "bubble"] as const;
+const spots = ["clock", "typing", "reply", "folder", "window", "bubble"] as const;
 type Spot = (typeof spots)[number];
-/** "away" is everything before the question about the work, where it has nothing to do. */
+/** "away" is everything before the paragraph, where it has nothing to do. */
 type Place = Spot | "away";
 
 const OPEN = -38; // degrees, how far the folder's front leans
 
 /** Small screens scroll on after the folder, so there it is the last stop. */
 const placeAt = (b: number, wide: boolean): Place => {
-  if (b < cues.ask) return "away";
+  if (b < cues.grow) return "away";
+  if (b < cues.ask) return "clock";
   if (b < cues.reply) return "typing";
   if (b < cues.folder) return "reply";
   if (b < cues.desk || !wide) return "folder";
@@ -38,6 +40,7 @@ const delayTo = (to: Spot, from: Spot) => {
   if (to === "folder") return from === "window" ? 0.16 : 0.1;
   if (to === "window") return from === "bubble" ? 0.12 : 0.26;
   if (to === "bubble") return 0.3;
+  if (from === "clock") return PULL + 0.04; // the paragraph falls in first
   return from === "folder" ? 0.14 : 0;
 };
 
@@ -46,24 +49,23 @@ const fadeTo = (to: Spot, from: Spot) => {
   if (to === "folder") return from === "window" ? 0.16 : 0.14;
   if (to === "window") return from === "bubble" ? 0.12 : 0.18;
   if (to === "bubble") return 0.34;
+  if (from === "clock") return PULL + 0.1;
   return from === "folder" ? 0.2 : 0;
 };
 
-/** How long the question takes to appear. Scrolled past sooner, there are no dots to stretch. */
-const ASKED = 1000;
-
-const bubble = "bubble absolute! inset-0 size-full! max-w-none! overflow-hidden rounded-[inherit]! p-0!";
+const bubble = "bubble absolute! inset-0 size-full! max-w-none! rounded-[inherit]! p-0!";
 
 function measure(layer: HTMLElement, spot: Spot): Box | null {
   // The last bubble must be in view to be a target, so a scrolled chat goes back to its start.
   if (spot === "bubble") document.querySelector("[data-slot=bubble]")?.closest("[role=log]")?.scrollTo(0, 0);
   const slot = slotRect(spot === "typing" ? "typing-dots" : spot, layer);
   if (!slot) return null;
-  return { ...slot, r: { folder: 16, window: 24 }[spot as string] ?? Math.min(slot.h / 2, 32), turn: 0 };
+  const r = { clock: slot.h * 0.233, folder: 16, window: 24 }[spot as string] ?? Math.min(slot.h / 2, 32);
+  return { ...slot, r, turn: 0 };
 }
 
 /**
- * One object is the typing dots, the answer, the folder, the window and the last chat bubble.
+ * One object is the clock card, the typing dots, the answer, the folder, the window and the last chat bubble.
  * It only shows while it travels. In between, the real element is visible, which each one
  * reads from a variable on this layer's parent, such as `--show-folder`. Small screens stop
  * at the folder, so there it lives inside the stage.
@@ -83,7 +85,7 @@ export function WindowMorph({ beat }: { beat: MotionValue<number> }) {
   const [place, setPlace] = useState<Place>("away");
   const last = useRef<Place | null>(null);
   const flying = useRef(false);
-  const asked = useRef(0);
+  const sky = useOpenSky(beat);
 
   useEffect(() => {
     const check = (b: number) => setPlace(placeAt(b, wide));
@@ -91,7 +93,7 @@ export function WindowMorph({ beat }: { beat: MotionValue<number> }) {
     return beat.on("change", check);
   }, [beat, wide]);
 
-  const spot = place === "away" ? "typing" : place;
+  const spot = place === "away" ? "clock" : place;
   const [face, setFace] = useState<{ spot: Spot; from: Spot; back: boolean }>({ spot, from: spot, back: false });
   if (face.spot !== spot)
     setFace({ spot, from: face.spot, back: spots.indexOf(spot) < spots.indexOf(face.spot) });
@@ -105,11 +107,8 @@ export function WindowMorph({ beat }: { beat: MotionValue<number> }) {
   useLayoutEffect(() => {
     const root = layer.current;
     if (!root) return;
-    let from = last.current;
+    const from = last.current;
     last.current = place;
-    if (from === "away") asked.current = performance.now();
-    const early = performance.now() - asked.current < ASKED;
-    if (early && (from === "typing" || from === "reply")) from = "away";
     const land = () => {
       flying.current = false;
       show(spot);
@@ -119,6 +118,7 @@ export function WindowMorph({ beat }: { beat: MotionValue<number> }) {
     };
     const to = measure(root, spot);
     const still = from === "away" && place !== "window" && place !== "bubble";
+    // From the hero, the paragraph's own card is still on its way. See morph.tsx.
     if (!to || !from || from === place || place === "away" || still || calm) {
       if (to) box.jump(to);
       shut.jump(spot === "window" || spot === "bubble" ? 1 : 0);
@@ -158,6 +158,13 @@ export function WindowMorph({ beat }: { beat: MotionValue<number> }) {
     return () => spots.forEach((s) => shell?.style.removeProperty(`--show-${s}`));
   }, []);
 
+  // The words leave before the shape changes much, and the new ones wait until it has.
+  const words = (name: Spot) => ({
+    opacity: face.spot === name ? 1 : 0,
+    transition: `opacity .14s ${fadeTo(face.spot, face.from) + (face.spot === name ? 0.16 : -0.06)}s`,
+  });
+  const tail = { "--tail": face.spot === "typing" || face.spot === "reply" ? 1 : 0 } as React.CSSProperties;
+
   const look = (name: Spot) => {
     const on = face.spot === name;
     const wait = fadeTo(face.spot, face.from);
@@ -176,16 +183,27 @@ export function WindowMorph({ beat }: { beat: MotionValue<number> }) {
   return (
     <div ref={layer} aria-hidden className="morph-layer pointer-events-none max-lg:absolute max-lg:inset-0">
       <motion.div id="window-morph" style={{ ...box.style, opacity }} className="absolute top-0 left-0">
+        <span {...look("clock")}>
+          <span className="intro-size absolute inset-0 rounded-[inherit]">
+            <Clock open={sky} plain={face.spot !== "clock"} className="size-full rounded-[inherit]" />
+          </span>
+        </span>
         <span {...look("typing")}>
-          <span className={`${bubble} typing flex! items-center justify-center gap-1.5`}>
-            <i />
-            <i />
-            <i />
+          <span data-tail style={tail} className={`${bubble} typing text-xl sm:text-2xl`}>
+            <span className="absolute inset-0 flex items-center justify-center gap-1.5" style={words("typing")}>
+              <i />
+              <i />
+              <i />
+            </span>
           </span>
         </span>
         <span {...look("reply")}>
-          <span className={`${bubble} flex! items-center px-[1em]! text-xl sm:text-2xl`}>
-            <span className="whitespace-nowrap">{t.reply}</span>
+          <span data-tail style={tail} className={`${bubble} text-xl sm:text-2xl`}>
+            <span className="absolute inset-0 flex items-center overflow-hidden rounded-[inherit] px-[1em]">
+              <span className="whitespace-nowrap" style={words("reply")}>
+                {t.reply}
+              </span>
+            </span>
           </span>
         </span>
         <span {...look("folder")}>

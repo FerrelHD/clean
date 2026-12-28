@@ -504,6 +504,14 @@
 .sky[data-open="true"] .sky-mark {
   opacity: 1;
 }
+.sky-now,
+.sky-hours {
+  transition: opacity 0.16s 0.1s;
+}
+.sky[data-plain="true"] :is(.sky-now, .sky-hours) {
+  opacity: 0;
+  transition-delay: calc(var(--pull, 0.38s) - 0.06s);
+}
 .sky[data-far="true"] .sky-mark {
   transform: translateX(1.64em);
 }

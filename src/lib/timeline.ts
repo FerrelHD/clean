@@ -23,6 +23,9 @@ export const cues = {
   chat: 4.9, // large screens only, small ones scroll to it
 };
 
+/** Seconds the clock card takes to swallow the paragraph, before it turns into a bubble. */
+export const PULL = 0.38;
+
 /** Beats the menu and buttons scroll to. */
 export const scenes = { about: 1.74, work: 4.1, chat: 5.3 };
 
