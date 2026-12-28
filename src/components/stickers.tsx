@@ -5,13 +5,14 @@ import { useOS } from "./os-provider";
 
 type Art = "tape" | "helmet" | "mountain" | "pad" | "depok";
 
-// Centres, in percent of the stage. The narrow spots stay above and below the text.
-const spots: { art: Art; wide: [number, number]; narrow: [number, number]; tilt: number }[] = [
-  { art: "tape", wide: [22, 15], narrow: [19, 17], tilt: -11 },
-  { art: "helmet", wide: [83, 25], narrow: [80, 20], tilt: 9 },
-  { art: "mountain", wide: [7.5, 46], narrow: [50, 12], tilt: -7 },
-  { art: "pad", wide: [90, 60], narrow: [76, 87], tilt: 12 },
-  { art: "depok", wide: [9, 82], narrow: [20, 88], tilt: 8 },
+// Centres, in percent of the stage, all clear of the text: above it, below it, or right of its
+// short lines. `size` is relative, as five equal stickers look like a set of icons.
+const spots: { art: Art; wide: [number, number]; narrow: [number, number]; tilt: number; size: number }[] = [
+  { art: "tape", wide: [21, 15], narrow: [20, 16], tilt: -9, size: 1 },
+  { art: "depok", wide: [80, 17], narrow: [71, 13], tilt: 7, size: 1.24 },
+  { art: "helmet", wide: [87, 41], narrow: [45, 20.5], tilt: 10, size: 0.92 },
+  { art: "mountain", wide: [10, 86], narrow: [22, 88], tilt: -6, size: 1.08 },
+  { art: "pad", wide: [73, 83], narrow: [74, 87], tilt: 13, size: 0.98 },
 ];
 
 /** Things from my projects and my city, drawn with a marker and cut out. They can be dragged around. */
@@ -26,6 +27,7 @@ export function Stickers({ stage }: { stage: React.RefObject<HTMLElement | null>
           "--wy": `${s.wide[1]}%`,
           "--nx": `${s.narrow[0]}%`,
           "--ny": `${s.narrow[1]}%`,
+          "--size": s.size,
         } as React.CSSProperties
       }
       className="sticker-spot opacity-0"

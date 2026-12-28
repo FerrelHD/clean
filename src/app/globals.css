@@ -720,16 +720,15 @@
   position: absolute;
   top: var(--ny);
   left: var(--nx);
-  width: 19vw;
+  width: calc(var(--size) * 74px);
   aspect-ratio: 1;
-  margin: -9.5vw;
+  translate: -50% -50%;
 }
 @media (min-width: 768px) {
   .sticker-spot {
     top: var(--wy);
     left: var(--wx);
-    width: 10.5vw;
-    margin: -5.25vw;
+    width: calc(var(--size) * clamp(76px, 7vw, 108px));
   }
 }
 .sticker {
