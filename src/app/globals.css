@@ -60,8 +60,16 @@
     color: var(--ink);
     -webkit-font-smoothing: antialiased;
   }
-  button {
-    cursor: pointer;
+  /* The pointer is a native cursor, so it never lags. pointer-label.tsx adds the words. */
+  html {
+    cursor:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='28'%3E%3Cpath d='M4 3v18.500l4.700-4.200 3 6.700 3.700-1.700-3-6.500h6.300z' fill='%23f2604f' stroke='%23fff' stroke-width='1.800' stroke-linejoin='round'/%3E%3C/svg%3E") 4 3,
+      auto;
+  }
+  a,
+  button,
+  label {
+    cursor: inherit;
   }
   :focus-visible {
     outline: 2.5px solid var(--accent);
@@ -77,6 +85,7 @@
 /* Message bubbles */
 .bubble {
   position: relative;
+  isolation: isolate;
   width: fit-content;
   max-width: min(78vw, 30rem);
   padding: 0.6em 1em;
@@ -90,26 +99,33 @@
   background: var(--accent);
   color: #fff;
 }
+/* The tail is as tall as the corner it covers, so its side runs on from the bubble's. */
 .bubble[data-tail="true"]::after {
   content: "";
   position: absolute;
   bottom: 0;
-  left: -6px;
-  width: 26px;
-  height: 20px;
+  left: -0.36em;
+  z-index: -1; /* over the bubble, under its words */
+  width: 1.64em;
+  height: 1.27em;
+  /* A bubble that is still changing shape grows it out of its corner with `--tail`. */
+  scale: var(--tail, 1);
+  transform-origin: 100% 100%;
+  transition: scale 0.3s ease-out;
   background: inherit;
-  clip-path: path("M6 0C6 9 5 15 0 19.5C5 20.5 10 19.5 13 17C17 19.5 22 20 26 20V0Z");
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 41 32' preserveAspectRatio='none'%3E%3Cpath d='M9 0C9 13 7.500 23 .9 29.800-.2 31 .3 32 1.800 32H41V0z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
 }
 .bubble[data-me="true"][data-tail="true"]::after {
   left: auto;
-  right: -6px;
+  right: -0.36em;
+  transform-origin: 50% 100%;
   transform: scaleX(-1);
 }
 
 /*
  * The page: a sticky stage scrubbed by scroll, followed by the desktop.
- * On large screens the desktop shares the same grid cell, so it appears in place.
- * On small screens it simply flows after the stage.
+ * On large screens the desktop and the closing chat share the same grid cell, so each
+ * appears in place. On small screens they simply flow after the stage.
  */
 .track {
   height: var(--track);
@@ -131,26 +147,301 @@
     height: 100%;
   }
   .desk {
+    overflow: clip;
+  }
+  .desk,
+  .closing,
+  .morph-layer {
     position: sticky;
     top: 0;
     height: 100svh;
-    opacity: var(--p);
+    min-height: 0;
   }
-  .desk[data-live="false"] {
+  .closing {
+    z-index: 30;
+  }
+  .morph-layer {
+    z-index: 35;
+    overflow: clip;
+  }
+  /* Out of reach at once, but only gone after what is in it has left. */
+  :is(.desk, .closing)[data-on="false"] {
     visibility: hidden;
+    pointer-events: none;
+    transition: visibility 0s 0.6s;
+  }
+  .desk-window {
+    opacity: var(--show-window, 0);
+  }
+  .closing-bubble {
+    opacity: var(--show-bubble, 0);
+  }
+  .closing-paper {
+    opacity: var(--v);
+  }
+  .closing-pop {
+    opacity: clamp(0, var(--v) * 2, 1);
+    scale: calc(0.6 + var(--v) * 0.4);
+  }
+  .closing-rise {
+    opacity: clamp(0, var(--v) * 2, 1);
+    translate: 0 calc((1 - var(--v)) * 60px);
+  }
+  /* Each of these has its own `--p`, from 0 to 1, see Arrive in desktop.tsx. */
+  .from-left,
+  .from-right,
+  .dock-in,
+  .dock-icon {
+    opacity: clamp(0, var(--p) * 2, 1);
   }
   .from-left {
-    transform: translateX(calc((1 - var(--p)) * -70px));
+    transform: translateX(calc((1 - var(--p)) * -70px)) scale(calc(0.86 + var(--p) * 0.14));
   }
   .from-right {
-    transform: translateX(calc((1 - var(--p)) * 70px));
-  }
-  .from-below {
-    transform: translateY(calc((1 - var(--p)) * 60px)) scale(calc(0.94 + var(--p) * 0.06));
+    transform: translateX(calc((1 - var(--p)) * 70px)) scale(calc(0.86 + var(--p) * 0.14));
   }
   .dock-in {
     transform: translateY(calc((1 - var(--p)) * 140px));
   }
+  .dock-icon {
+    transform: translateY(calc((1 - var(--p)) * 34px)) scale(calc(0.5 + var(--p) * 0.5));
+  }
+}
+
+/*
+ * Wallpaper, see wallpaper.tsx. Clouds and mist are seamless textures twice as wide as they are
+ * high, moving by exactly one texture, so the loop never shows.
+ */
+.wallpaper {
+  container-type: size;
+  background: #9a9a9a url("/mountain.webp") 62% 50% / cover no-repeat;
+}
+.wall-sky,
+.wall-mist {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.wall-sky {
+  mask: url("/mountain-sky.webp") 62% 50% / cover no-repeat;
+}
+.wall-mist {
+  mask: linear-gradient(transparent 28%, #000 55%, #000 80%, transparent);
+}
+/* Shade at the top keeps the clock readable. In dark mode, night falls over all of it. */
+.wallpaper::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(rgb(18 20 26 / 0.5), rgb(18 20 26 / 0.12) 60%, transparent);
+  background-color: rgb(7 10 20 / 0);
+  transition: background-color 0.7s;
+}
+.dark .wallpaper::after {
+  background-color: rgb(7 10 20 / 0.72);
+}
+.drift {
+  --tile: max(200cqh, 100cqw);
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(100cqw + var(--tile));
+  height: 100%;
+  background: 0 50% / var(--tile) auto repeat;
+  animation: drift 60s linear infinite;
+}
+.drift[data-kind="clouds"] {
+  background-image: url("/clouds.webp");
+  opacity: 0.6;
+}
+.drift[data-kind="shade"] {
+  background-image: url("/clouds.webp");
+  background-position-y: 0;
+  filter: invert(1);
+  opacity: 0.24;
+  animation-duration: 96s;
+}
+.drift[data-kind="fog"] {
+  background-image: url("/fog.webp");
+  opacity: 0.5;
+  animation-duration: 42s;
+}
+@keyframes drift {
+  to {
+    transform: translateX(calc(var(--tile) * -1));
+  }
+}
+.unlocked .lock {
+  display: none;
+}
+.fade-away {
+  animation: fade-away 0.35s;
+}
+/* The typing dots slip back under the message they came from. */
+.dots-back {
+  opacity: 0;
+  animation: dots-back 0.3s;
+}
+@keyframes dots-back {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+    transform: translateY(-5rem);
+  }
+}
+@keyframes fade-away {
+  from {
+    opacity: 1;
+  }
+}
+
+/* The hero */
+.intro-size {
+  font-size: clamp(2rem, 1.25rem + 3.4vw, 4.35rem);
+}
+.hero-block {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 3svh 1.25rem 0;
+  pointer-events: none;
+}
+.hero-block > * {
+  position: relative;
+}
+.hero-block :is(button, [data-slot]) {
+  pointer-events: auto;
+}
+.headline {
+  font-size: calc(min(8.6vw, 8svh) * var(--fit, 1));
+  font-weight: 600;
+  line-height: 1.27;
+  letter-spacing: -0.045em;
+}
+@media (min-width: 768px) {
+  .hero-block {
+    padding-left: 15.5vw;
+  }
+  .headline {
+    font-size: calc(min(6.4vw, 11.4svh) * var(--fit, 1));
+  }
+}
+.verb-mono {
+  font-family: var(--font-mono);
+  font-size: 0.78em;
+  letter-spacing: -0.06em;
+  line-height: calc(1.27em / 0.78);
+}
+.caret {
+  display: inline-block;
+  width: 0.06em;
+  height: 1em;
+  margin: 0 0.03em;
+  vertical-align: -0.16em;
+  background: #f2604f;
+  animation: blink 0.9s steps(2, jump-none) infinite;
+}
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* Keycaps: a stack of thin layers in 3D, with the face on top. */
+.key {
+  --a: #ff7a66;
+  --b: #df2415;
+  --side: #8d140b;
+  position: relative;
+  display: block;
+  width: 1.12em;
+  height: 1.12em;
+  letter-spacing: 0;
+  perspective: 7em;
+  touch-action: manipulation;
+}
+.key[data-key="mac"] {
+  --a: #5b5b62;
+  --b: #222226;
+  --side: #08080a;
+}
+.key[data-key="game"] {
+  --a: #62b2ff;
+  --b: #1767e0;
+  --side: #0b3d8f;
+}
+.key-shadow {
+  position: absolute;
+  inset: 45% 4% -14%;
+  border-radius: 40%;
+  background: rgb(0 0 0 / 0.38);
+  filter: blur(0.12em);
+  transition: transform 0.18s, opacity 0.18s;
+}
+.key-cap {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--rx, 24deg)) rotateY(var(--ry, 0deg)) translateZ(calc(var(--deep, 1) * 0.02em));
+  transition: transform 0.35s cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+.key-cap > * {
+  position: absolute;
+  inset: 0;
+  border-radius: 28%;
+}
+.key-cap > i {
+  background: var(--side);
+  transform: translateZ(calc(var(--i) * var(--deep, 1) * 0.02em));
+  transition: transform 0.18s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+.key-face {
+  display: grid;
+  place-items: center;
+  background: linear-gradient(var(--a), var(--b));
+  box-shadow:
+    inset 0 0.03em 0.02em rgb(255 255 255 / 0.45),
+    inset 0 0 0.12em rgb(255 255 255 / 0.16);
+  transform: translateZ(calc(var(--deep, 1) * 0.18em));
+  transition: transform 0.18s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+.key:active {
+  --deep: 0.25;
+}
+.key:active .key-shadow {
+  opacity: 0.5;
+  transform: scale(0.92);
+}
+
+.sticker-spot {
+  position: absolute;
+  top: var(--ny);
+  left: var(--nx);
+  width: 19vw;
+  aspect-ratio: 1;
+  margin: -9.5vw;
+}
+@media (min-width: 768px) {
+  .sticker-spot {
+    top: var(--wy);
+    left: var(--wx);
+    width: 10.5vw;
+    margin: -5.25vw;
+  }
+}
+.sticker {
+  overflow: visible;
+  filter: drop-shadow(0 5px 7px rgb(0 0 0 / 0.24));
+}
+.sticker-edge * {
+  fill: #fff;
+  stroke: #fff;
+  stroke-width: 15px;
+  stroke-linejoin: round;
 }
 
 .boot {
@@ -158,6 +449,15 @@
 }
 .boot > * {
   animation: boot-tile 1.25s cubic-bezier(0.6, 0, 0.2, 1) forwards;
+}
+/* Back again today: the picture stays full size and the hero picks it up from there. */
+.unlocked .boot > * {
+  animation: boot-stay 0.78s steps(1, end) forwards;
+}
+@keyframes boot-stay {
+  to {
+    visibility: hidden;
+  }
 }
 @keyframes boot {
   60% {
@@ -230,12 +530,13 @@
     conic-gradient(
       from 40deg,
       transparent 0 8%,
-      rgb(255 255 255 / 0.5) 12%,
+      rgb(255 255 255 / 0.28) 12%,
       transparent 18% 50%,
-      rgb(255 255 255 / 0.4) 58%,
+      rgb(255 255 255 / 0.22) 58%,
       transparent 66%
     ),
-    radial-gradient(circle at 30% 25%, var(--c3), var(--c2) 45%, var(--c1) 85%);
+    var(--cover) center / cover,
+    #2a2a2e;
   border-radius: 50%;
   box-shadow:
     0 10px 26px -8px rgb(0 0 0 / 0.45),
@@ -255,6 +556,8 @@
   .boot {
     display: none;
   }
+  .drift,
+  .caret,
   .disc,
   .typing i,
   .bars i {

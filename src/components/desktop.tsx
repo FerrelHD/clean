@@ -13,8 +13,9 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { logos } from "@/data/logos";
 import { journey, site, stack } from "@/data/site";
-import { tracks } from "@/lib/synth";
-import { ramp } from "@/lib/timeline";
+import { tracks } from "@/lib/music";
+import { cues } from "@/lib/timeline";
+import { useCue } from "@/lib/use-cue";
 import { Music } from "./apps/music";
 import { Notes } from "./apps/notes";
 import { Photos } from "./apps/photos";
@@ -28,9 +29,8 @@ const apps = { notes: Notes, music: Music, terminal: Terminal, photos: Photos };
 
 export function Desktop({ beat }: { beat: MotionValue<number> }) {
   const { app, openApp } = useOS();
-  const p = useTransform(beat, (b) => ramp(3.86, 4.14, b));
-  const [live, setLive] = useState(false);
-  useMotionValueEvent(p, "change", (v) => setLive(v > 0));
+  const [on, setOn] = useState(false);
+  useMotionValueEvent(beat, "change", (b) => setOn(b >= cues.desk && b < cues.chat));
   const App = app === "work" ? null : apps[app];
 
   useEffect(() => {
@@ -41,18 +41,23 @@ export function Desktop({ beat }: { beat: MotionValue<number> }) {
   }, [app, openApp]);
 
   return (
-    <motion.section
+    <section
       id="desk"
-      data-live={live}
-      style={{ "--p": p } as React.CSSProperties}
+      data-on={on}
       className="desk relative z-20 px-3 pt-20 pb-4 lg:flex lg:flex-col lg:px-4 lg:pt-22 lg:pb-5"
     >
       <div className="mx-auto grid w-full max-w-[1500px] grid-cols-1 gap-3 lg:min-h-0 lg:flex-1 lg:grid-rows-[minmax(0,1fr)] lg:grid-cols-[13rem_minmax(0,1fr)_13rem] lg:gap-6">
-        <div className="from-left grid grid-cols-2 gap-3 lg:min-h-0 lg:grid-cols-1 lg:grid-rows-2 lg:gap-5 lg:[&>*]:min-h-0">
-          <Journey />
-          <Stack />
+        <div className="grid grid-cols-2 gap-3 lg:min-h-0 lg:grid-cols-1 lg:grid-rows-2 lg:gap-5 lg:[&>*]:min-h-0">
+          <Arrive beat={beat} order={0} className="from-left grid">
+            <Journey />
+          </Arrive>
+          <Arrive beat={beat} order={2} className="from-left grid">
+            <Stack />
+          </Arrive>
         </div>
-        <div className="from-below relative max-lg:order-last lg:min-h-0">
+        <div
+          data-slot="window"
+          className="desk-window relative max-lg:order-last lg:min-h-0">
           <div inert={app !== "work"} className="h-full">
             <Work />
           </div>
@@ -74,13 +79,51 @@ export function Desktop({ beat }: { beat: MotionValue<number> }) {
             </>
           )}
         </div>
-        <div className="from-right grid grid-cols-2 gap-3 lg:min-h-0 lg:grid-cols-1 lg:grid-rows-2 lg:gap-5 lg:[&>*]:min-h-0">
-          <NowPlaying />
-          <DepokMap />
+        <div className="grid grid-cols-2 gap-3 lg:min-h-0 lg:grid-cols-1 lg:grid-rows-2 lg:gap-5 lg:[&>*]:min-h-0">
+          <Arrive beat={beat} order={1} className="from-right grid">
+            <NowPlaying />
+          </Arrive>
+          <Arrive beat={beat} order={3} className="from-right grid">
+            <DepokMap />
+          </Arrive>
         </div>
       </div>
-      <Dock />
-    </motion.section>
+      <Dock beat={beat} />
+    </section>
+  );
+}
+
+/** The window lands about 0.7s after the cue, see window-morph.tsx. The rest follows it. */
+const AFTER_WINDOW = 0.66;
+
+/**
+ * Brings one piece of the desktop in on large screens: the widgets, then the dock, then its
+ * icons. `order` is its turn. The movement itself is in globals.css, driven by `--p`.
+ */
+function useArrival(beat: MotionValue<number>, order: number) {
+  const p = useCue(beat, cues.desk, {
+    to: cues.chat,
+    delay: AFTER_WINDOW + order * 0.08,
+    bounce: 0.28,
+  });
+  return { "--p": p } as React.CSSProperties;
+}
+
+function Arrive({
+  beat,
+  order,
+  className,
+  children,
+}: {
+  beat: MotionValue<number>;
+  order: number;
+  className: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <motion.div style={useArrival(beat, order)} className={className}>
+      {children}
+    </motion.div>
   );
 }
 
@@ -108,6 +151,7 @@ function Journey() {
             <Link
               href={`/${lang}/work/${j.slug}`}
               scroll={false}
+              data-cursor={t.cursor.view}
               className="block after:absolute after:-inset-1 hover:text-accent-ink"
             >
               {j.title}
@@ -147,26 +191,25 @@ function Stack() {
 }
 
 function NowPlaying() {
-  const { t, lang, music } = useOS();
+  const { t, music } = useOS();
   const track = tracks[music.index];
   const Icon = music.playing ? Pause : Play;
   return (
     <section className={`${card} p-4`}>
       <h2 className="text-xs font-medium text-soft">{t.nowPlaying}</h2>
-      <p className="mt-1.5 text-sm font-semibold">{track.title}</p>
-      <p className="text-xs text-soft">{track.mood[lang]}</p>
-      <Disc
-        index={music.index}
-        on={music.playing}
-        className="absolute! -right-4 -bottom-5 size-40 lg:-right-2 lg:-bottom-4 lg:size-44"
-      />
+      <p className="mt-1.5 line-clamp-2 text-sm leading-tight font-semibold">{track.title}</p>
+      <p className="text-xs text-soft">{track.artist}</p>
       <button
         type="button"
+        data-cursor={music.playing ? t.cursor.pause : t.cursor.play}
         onClick={music.toggle}
         aria-label={`${music.playing ? t.pause : t.play}: ${track.title}`}
-        className="absolute right-3 bottom-3 grid size-11 place-items-center rounded-full bg-panel text-ink shadow-lg transition-transform hover:scale-105 active:scale-95"
+        className="group absolute -right-4 -bottom-5 size-40 rounded-full lg:-right-2 lg:-bottom-4 lg:size-44"
       >
-        <Icon className="size-4.5 fill-current" />
+        <Disc index={music.index} on={music.playing} className="size-full" />
+        <span className="absolute right-7 bottom-8 grid size-11 place-items-center rounded-full bg-panel text-ink shadow-lg transition-transform group-hover:scale-105 group-active:scale-95 lg:right-5 lg:bottom-7">
+          <Icon className="size-4.5 fill-current" />
+        </span>
       </button>
     </section>
   );
@@ -205,7 +248,7 @@ function DepokMap() {
   );
 }
 
-function Dock() {
+function Dock({ beat }: { beat: MotionValue<number> }) {
   const { t, app, openApp, goTo } = useOS();
   const mouse = useMotionValue(Infinity);
   const items: { id: AppIconId; label: string }[] = [
@@ -217,15 +260,18 @@ function Dock() {
     { id: "photos", label: t.photos },
   ];
   return (
-    <div className="dock-in sticky bottom-3 z-50 mx-auto mt-4 w-fit lg:static lg:mt-5">
+    <motion.div
+      style={useArrival(beat, 4.5)}
+      className="dock-in sticky bottom-3 z-50 mx-auto mt-4 w-fit lg:static lg:mt-5"
+    >
       <nav
         aria-label="Dock"
         onPointerMove={(e) => e.pointerType === "mouse" && mouse.set(e.clientX)}
         onPointerLeave={() => mouse.set(Infinity)}
         className="flex h-16 items-end gap-0.5 rounded-[1.4rem] border border-white/30 bg-white/60 px-1.5 pb-1.5 shadow-window backdrop-blur-xl backdrop-saturate-150 sm:h-18 lg:bg-white/40 sm:gap-1.5 sm:px-2.5 dark:border-white/10 dark:bg-black/50"
       >
-        {items.map(({ id, label }) => (
-          <DockIcon key={id} id={id} label={label} mouse={mouse} active={id === app}>
+        {items.map(({ id, label }, i) => (
+          <DockIcon key={id} beat={beat} index={i} id={id} label={label} mouse={mouse} active={id === app}>
             <button
               type="button"
               aria-label={label}
@@ -235,7 +281,7 @@ function Dock() {
           </DockIcon>
         ))}
         <span className="mx-1 h-11 w-px self-center bg-ink/20" />
-        <DockIcon id="deck" label={t.deck} mouse={mouse}>
+        <DockIcon beat={beat} index={items.length} id="deck" label={t.deck} mouse={mouse}>
           <a
             href={site.deck}
             target="_blank"
@@ -245,17 +291,21 @@ function Dock() {
           />
         </DockIcon>
       </nav>
-    </div>
+    </motion.div>
   );
 }
 
 function DockIcon({
+  beat,
+  index,
   id,
   label,
   mouse,
   active,
   children,
 }: {
+  beat: MotionValue<number>;
+  index: number;
   id: AppIconId;
   label: string;
   mouse: MotionValue<number>;
@@ -270,11 +320,12 @@ function DockIcon({
   });
   const grow = useSpring(target, { stiffness: 320, damping: 26, mass: 0.3 });
   const width = useTransform(grow, (g) => `calc(var(--size) * ${g})`);
+  const arrival = useArrival(beat, 5.5 + index * 0.55);
   return (
     <motion.span
       ref={ref}
-      style={{ width }}
-      className="group/dock relative block aspect-square shrink-0 [--size:min(2.75rem,11vw)] active:brightness-90 sm:[--size:3.35rem]"
+      style={{ ...arrival, width }}
+      className="dock-icon group/dock relative block aspect-square shrink-0 [--size:min(2.75rem,11vw)] active:brightness-90 sm:[--size:3.35rem]"
     >
       <AppIcon id={id} className="size-full drop-shadow-md" />
       <span className="glass pointer-events-none absolute bottom-[112%] left-1/2 hidden lg:block -translate-x-1/2 rounded-lg px-2.5 py-1 text-xs font-medium whitespace-nowrap opacity-0 shadow-md transition-opacity group-hover/dock:opacity-100 group-has-focus-visible/dock:opacity-100">

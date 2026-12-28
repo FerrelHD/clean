@@ -8,16 +8,23 @@ import {
   useEffect,
   useLayoutEffect,
   useMemo,
-  useRef,
   useState,
   useSyncExternalStore,
 } from "react";
 import { dict, type Dict, type Lang } from "@/lib/i18n";
-import * as synth from "@/lib/synth";
+import * as player from "@/lib/music";
 import { beatSize, scenes } from "@/lib/timeline";
+import { isWide } from "@/lib/use-wide";
 
 export type AppId = "work" | "notes" | "music" | "terminal" | "photos";
-export type Place = "top" | "message" | "about" | "work" | "chat";
+export type Place = "top" | "about" | "work" | "chat";
+/**
+ * The lock screen and chat play once a day, before the page can scroll. "recall" is the chat
+ * again, after scrolling back up from the hero.
+ */
+export type Phase = "lock" | "chat" | "recall" | "hero";
+/** What the page has shrunk into after pressing a key in the headline. */
+export type Device = "web" | "mac" | "game";
 
 type OS = {
   lang: Lang;
@@ -27,6 +34,11 @@ type OS = {
   app: AppId;
   openApp: (app: AppId) => void;
   goTo: (place: Place, smooth?: boolean) => void;
+  atHome: boolean;
+  phase: Phase;
+  setPhase: (phase: Phase) => void;
+  device: Device | null;
+  setDevice: (device: Device | null) => void;
   music: {
     index: number;
     playing: boolean;
@@ -34,6 +46,7 @@ type OS = {
     skip: (by: number) => void;
     select: (index: number) => void;
     elapsed: () => number;
+    length: () => number;
   };
 };
 
@@ -62,14 +75,34 @@ const minute = () => Math.floor(Date.now() / 60000) * 60000;
 /** The current time to the minute, or null while rendering on the server. */
 export const useNow = () => useSyncExternalStore(watchClock, minute, () => null);
 
+// The layout's script reads the same key, to hide the lock screen before the first paint.
+let seen: boolean | undefined;
+const readSeen = () => {
+  try {
+    seen ??= localStorage.getItem("unlocked") === new Date().toDateString();
+  } catch {
+    seen = false;
+  }
+  return seen;
+};
+const markSeen = () => {
+  seen = true;
+  try {
+    localStorage.setItem("unlocked", new Date().toDateString());
+  } catch {
+    // Private mode: the lock screen just shows again next time.
+  }
+};
+const never = () => () => {};
+
 const matches = (query: string) => window.matchMedia(query).matches;
 
 export function scrollToPlace(place: Place, smooth: boolean) {
   const topOf = (id: string) =>
     (document.getElementById(id)?.getBoundingClientRect().top ?? 0) + window.scrollY;
   let top = 0;
-  if (place === "chat") top = topOf("chat");
-  else if (place === "work" && !matches("(min-width: 1024px)")) top = topOf("desk");
+  if (place === "chat" && !isWide()) top = topOf("chat");
+  else if (place === "work" && !isWide()) top = topOf("desk");
   else if (place !== "top") top = scenes[place] * beatSize();
   const calm = matches("(prefers-reduced-motion: reduce)");
   window.scrollTo({ top, behavior: smooth && !calm ? "smooth" : "instant" });
@@ -81,6 +114,17 @@ export function OSProvider({ lang, children }: { lang: Lang; children: React.Rea
   const atHome = usePathname() === home;
   const dark = useSyncExternalStore(watchTheme, readDark, () => false);
   const [app, setApp] = useState<AppId>("work");
+
+  const [device, setDevice] = useState<Device | null>(null);
+  const [chosen, choose] = useState<Phase | null>(() => (atHome ? null : "hero"));
+  const unlocked = useSyncExternalStore(never, readSeen, () => false);
+  const phase = chosen ?? (unlocked ? "hero" : "lock");
+  const setPhase = useCallback((next: Phase) => {
+    if (next !== "lock") markSeen();
+    // The class hides the lock screen before the first paint. Now it has to come back.
+    else document.documentElement.classList.remove("unlocked");
+    choose(next);
+  }, []);
 
   // Switching language replaces <html>, which drops the class the inline script added.
   useLayoutEffect(() => {
@@ -107,10 +151,12 @@ export function OSProvider({ lang, children }: { lang: Lang; children: React.Rea
   const goTo = useCallback(
     (place: Place, smooth = true) => {
       setApp("work");
+      setPhase("hero");
+      setDevice(null);
       if (!atHome) router.push(home, { scroll: false });
       scrollToPlace(place, smooth);
     },
-    [atHome, home, router],
+    [atHome, home, router, setPhase],
   );
 
   const openApp = useCallback(
@@ -123,38 +169,37 @@ export function OSProvider({ lang, children }: { lang: Lang; children: React.Rea
 
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
-  const clock = useRef<() => number>(() => 0);
   const start = useCallback(function start(i: number, from: number) {
     setIndex(i);
     setPlaying(true);
-    clock.current = synth.play(synth.tracks[i], from, () => start((i + 1) % synth.tracks.length, 0));
+    const next = () => start((i + 1) % player.tracks.length, 0);
+    player.play(player.tracks[i], from, next, () => setPlaying(false));
   }, []);
   const pause = useCallback(() => {
-    const at = clock.current();
-    clock.current = () => at;
-    synth.stop();
+    player.stop();
     setPlaying(false);
   }, []);
-  useEffect(() => synth.stop, []);
+  useEffect(() => () => player.stop(), []);
 
   const music = useMemo<OS["music"]>(
     () => ({
       index,
       playing,
-      toggle: () => (playing ? pause() : start(index, clock.current())),
-      skip: (by) => start((index + by + synth.tracks.length) % synth.tracks.length, 0),
+      toggle: () => (playing ? pause() : start(index, player.elapsed())),
+      skip: (by) => start((index + by + player.tracks.length) % player.tracks.length, 0),
       select: (i) => {
         if (i === index && playing) pause();
-        else start(i, i === index ? clock.current() : 0);
+        else start(i, i === index ? player.elapsed() : 0);
       },
-      elapsed: () => clock.current(),
+      elapsed: player.elapsed,
+      length: player.length,
     }),
     [index, playing, pause, start],
   );
 
   const value = useMemo(
-    () => ({ lang, t: dict[lang], dark, toggleDark, app, openApp, goTo, music }),
-    [lang, dark, toggleDark, app, openApp, goTo, music],
+    () => ({ lang, t: dict[lang], dark, toggleDark, app, openApp, goTo, atHome, phase, setPhase, device, setDevice, music }),
+    [lang, dark, toggleDark, app, openApp, goTo, atHome, phase, setPhase, device, music],
   );
   return <Context value={value}>{children}</Context>;
 }

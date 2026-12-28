@@ -155,6 +155,7 @@ export default async function Page({ params }: Props) {
 
           <Link
             href={`/${lang}/work/${next.slug}`}
+            data-cursor={t.cursor.view}
             scroll={false}
             className="group mt-14 mb-4 flex items-center gap-4 rounded-3xl bg-side p-3 pr-6"
           >

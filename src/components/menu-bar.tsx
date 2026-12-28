@@ -8,32 +8,31 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { site } from "@/data/site";
 import { langs } from "@/lib/i18n";
-import { tracks } from "@/lib/synth";
-import { beatSize } from "@/lib/timeline";
+import { tracks } from "@/lib/music";
+import { beatSize, cues } from "@/lib/timeline";
+import { isWide } from "@/lib/use-wide";
 import { useNow, useOS } from "./os-provider";
 
 const pill =
   "glass flex h-11 items-center rounded-full shadow-[0_1px_2px_rgb(0_0_0/.06),0_6px_20px_-8px_rgb(0_0_0/.22)]";
 
 export function MenuBar() {
-  const { t, lang, dark, toggleDark, goTo, music } = useOS();
+  const { t, lang, dark, toggleDark, goTo, phase, device, music } = useOS();
   const path = usePathname();
   const now = useNow();
   const inProject = path !== `/${lang}`;
   const { scrollY, scrollYProgress } = useScroll();
-  const [shown, setShown] = useState(false);
-  const [place, setPlace] = useState<"about" | "work" | "chat">("about");
+  const [place, setPlace] = useState<"about" | "work" | "chat" | null>(null);
   const width = useTransform(scrollYProgress, (p) => `${p * 100}%`);
 
   useMotionValueEvent(scrollY, "change", (y) => {
     const beat = y / beatSize();
-    setShown(beat > 1.15);
-    const chat = document.getElementById("chat")?.getBoundingClientRect().top ?? Infinity;
-    if (chat < window.innerHeight / 2) setPlace("chat");
-    else setPlace(beat > 2.75 ? "work" : "about");
+    const top = document.getElementById("chat")?.getBoundingClientRect().top ?? Infinity;
+    if (isWide() ? beat >= cues.chat : top < window.innerHeight / 2) setPlace("chat");
+    else setPlace(beat >= cues.ask ? "work" : beat >= cues.intro ? "about" : null);
   });
 
-  const visible = shown || inProject;
+  const visible = inProject || (phase === "hero" && !device);
   const active = inProject ? "work" : place;
   const track = tracks[music.index];
   const tabs = [
@@ -45,7 +44,7 @@ export function MenuBar() {
   return (
     <header
       inert={!visible}
-      className={`fixed inset-x-0 top-0 z-70 flex items-center justify-between gap-2 px-3 pt-3 transition duration-500 sm:px-5 ${visible ? "" : "-translate-y-4 opacity-0"}`}
+      className={`fixed inset-x-0 top-0 z-70 flex items-center justify-between gap-2 px-3 pt-3 transition duration-500 sm:px-5 ${visible ? "" : "-translate-y-16 opacity-0"}`}
     >
       <motion.div className="absolute top-0 left-0 h-[3px] bg-accent" style={{ width }} />
 
@@ -77,9 +76,10 @@ export function MenuBar() {
         </nav>
         <button
           type="button"
+          data-cursor={music.playing ? t.cursor.pause : t.cursor.play}
           onClick={music.toggle}
           aria-label={`${music.playing ? t.pause : t.play}: ${track.title}`}
-          title={track.title}
+          title={`${track.title}, ${track.artist}`}
           className={`${pill} gap-3 p-1.5 max-[359px]:hidden sm:pr-4`}
         >
           <Disc index={music.index} on={music.playing} className="size-8" />
@@ -160,12 +160,11 @@ export function Disc({
   on: boolean;
   className?: string;
 }) {
-  const [c1, c2, c3] = tracks[index].colors;
   return (
     <span
       className={`disc block shrink-0 ${className}`}
       data-on={on}
-      style={{ "--c1": c1, "--c2": c2, "--c3": c3 } as React.CSSProperties}
+      style={{ "--cover": `url("${tracks[index].cover}")` } as React.CSSProperties}
     />
   );
 }

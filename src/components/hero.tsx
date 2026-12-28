@@ -1,0 +1,254 @@
+"use client";
+
+import { ArrowRight } from "lucide-react";
+import { animate, useReducedMotionConfig } from "motion/react";
+import { useLayoutEffect, useRef } from "react";
+import { bootLeft } from "@/lib/timeline";
+import { useOS, type Device } from "./os-provider";
+import { Stickers } from "./stickers";
+import { Verb } from "./verb";
+
+type Kind = "word" | "key" | "sticker";
+
+/**
+ * Everything marked `data-fly` lives around the photo. Leaving the hero, it all falls into
+ * the photo, and coming back it bursts out again. The very first time, the words spread
+ * from the photo, the keys drop from above and the stickers pop.
+ */
+function useFly(root: React.RefObject<HTMLElement | null>, on: boolean) {
+  const calm = useReducedMotionConfig();
+  const played = useRef(false);
+  const was = useRef(false);
+  useLayoutEffect(() => {
+    const el = root.current;
+    if (!el || on === was.current) return;
+    was.current = on;
+    const first = on && !played.current;
+    if (on) played.current = true;
+
+    // Layout positions, which the running animations don't affect.
+    const centre = (node: HTMLElement) => {
+      let [x, y] = [node.offsetWidth / 2, node.offsetHeight / 2];
+      for (let n: HTMLElement | null = node; n && n !== el; n = n.offsetParent as HTMLElement | null) {
+        x += n.offsetLeft;
+        y += n.offsetTop;
+      }
+      return [x, y];
+    };
+    const photo = el.querySelector<HTMLElement>("[data-slot=photo]");
+    if (!photo) return;
+    const [px, py] = centre(photo);
+    const wait = first ? bootLeft() : 0;
+    const count = { word: 0, key: 0, sticker: 0 };
+    el.querySelectorAll<HTMLElement>("[data-fly]").forEach((node) => {
+      const kind = node.dataset.fly as Kind;
+      const i = count[kind]++;
+      const [cx, cy] = centre(node);
+      const away = { x: px - cx, y: py - cy };
+      if (calm) {
+        animate(node, { x: 0, y: 0, scale: 1, opacity: on ? 1 : 0 }, { duration: 0 });
+        return;
+      }
+      const near = Math.min(1, Math.hypot(away.x, away.y) / 900);
+      if (!on) {
+        const delay = kind === "word" ? 0.1 + near * 0.06 : near * 0.05;
+        animate(node, { ...away, scale: 0.16 }, { type: "spring", duration: 0.5, bounce: 0, delay });
+        animate(node, { opacity: 0 }, { duration: 0.14, delay: delay + 0.14 });
+        return;
+      }
+      const home = { x: 0, y: 0, scale: 1 };
+      if (first && kind === "key") {
+        const delay = wait + 0.5 + i * 0.13;
+        animate(node, { x: 0, scale: 1 }, { duration: 0 });
+        animate(node, { y: [-py - 200, 0] }, { type: "spring", duration: 0.85, bounce: 0.5, delay });
+        animate(node, { opacity: 1 }, { duration: 0.05, delay });
+      } else if (first && kind === "sticker") {
+        const delay = wait + 0.95 + i * 0.08;
+        animate(node, { x: 0, y: 0 }, { duration: 0 });
+        animate(node, { scale: [0, 1] }, { type: "spring", duration: 0.6, bounce: 0.45, delay });
+        animate(node, { opacity: 1 }, { duration: 0.05, delay });
+      } else {
+        const delay = first ? wait + 0.14 + i * 0.03 : { key: 0.1, sticker: 0.16, word: 0.2 }[kind] + near * 0.06;
+        if (first) animate(node, { ...away, scale: 0.16 }, { duration: 0 });
+        animate(node, home, { type: "spring", duration: first ? 0.65 : 0.55, bounce: 0.14, delay });
+        animate(node, { opacity: 1 }, { duration: 0.14, delay });
+      }
+    });
+  }, [on, calm, root]);
+}
+
+const keys: Record<string, { device: Device; name: "web" | "mac" | "game" }> = {
+  "[web]": { device: "web", name: "web" },
+  "[mac]": { device: "mac", name: "mac" },
+  "[game]": { device: "game", name: "game" },
+};
+
+export function Hero({
+  on,
+  onPhoto,
+  onKey,
+}: {
+  on: boolean;
+  onPhoto: (over: boolean) => void;
+  onKey: (device: Device) => void;
+}) {
+  const { t, goTo, device } = useOS();
+  const root = useRef<HTMLElement>(null);
+  useFly(root, on);
+  const fly = "opacity-0 will-change-transform";
+
+  return (
+    <section
+      ref={root}
+      inert={!on || !!device}
+      className={`absolute inset-0 ${on ? "pointer-events-auto" : "pointer-events-none"}`}
+    >
+      <Stickers stage={root} />
+      <div className="hero-block">
+        <div className="headline" style={{ "--fit": t.hero.fit } as React.CSSProperties}>
+          {t.hero.lines.map((line, l) => (
+            <span key={l} className="block whitespace-nowrap">
+              {line.split(" ").map((token, i) => {
+                const space = i ? "ml-[.24em]" : "";
+                if (token === "[photo]")
+                  return (
+                    <span
+                      key={i}
+                      data-slot="photo"
+                      onPointerEnter={() => onPhoto(true)}
+                      onPointerLeave={() => onPhoto(false)}
+                      className={`${space} relative -top-[.06em] inline-block size-[1.12em] align-middle`}
+                    />
+                  );
+                if (token === "[verb]")
+                  return (
+                    <span key={i} data-fly="word" className={`${space} ${fly} inline-block`}>
+                      <Verb play={on && !device} />
+                    </span>
+                  );
+                const key = keys[token];
+                if (key)
+                  return (
+                    <span
+                      key={i}
+                      data-fly="key"
+                      className={`${space} ${fly} relative -top-[.08em] inline-block align-middle`}
+                    >
+                      <Key name={key.name} label={t.hero[key.name]} onPress={() => onKey(key.device)} />
+                    </span>
+                  );
+                return (
+                  <span
+                    key={i}
+                    aria-hidden
+                    data-fly="word"
+                    className={`${space} ${fly} inline-block ${token.startsWith("_") ? "text-soft/75" : ""}`}
+                  >
+                    {token.replace("_", "")}
+                  </span>
+                );
+              })}
+              {l === t.hero.lines.length - 1 && (
+                <span data-fly="word" className={`${fly} ml-2 inline-block align-middle tracking-normal sm:ml-4`}>
+                  <button
+                    type="button"
+                    onClick={() => goTo("chat")}
+                    className="flex h-8 items-center gap-1.5 rounded-full bg-panel px-3 text-xs font-medium sm:h-10 sm:gap-2 sm:px-4 sm:text-sm shadow-[0_0_0_1px_var(--line),0_8px_20px_-10px_rgb(0_0_0/.3)] transition-transform hover:scale-104"
+                  >
+                    <span className="size-2 rounded-full bg-[#2fc552]" /> {t.open}
+                  </button>
+                </span>
+              )}
+            </span>
+          ))}
+        </div>
+        <div className="mt-[4.5svh] flex flex-wrap items-center gap-x-6 gap-y-4">
+          <span data-fly="word" className={`${fly} inline-block`}>
+            <button
+              type="button"
+              onClick={() => goTo("work")}
+              className="group flex h-12 items-center gap-2 rounded-full bg-accent px-6 font-semibold text-white transition-transform hover:scale-103 active:scale-97"
+            >
+              {t.skip} <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
+            </button>
+          </span>
+          <p data-fly="word" className={`${fly} max-w-xs text-soft`}>
+            {t.hero.role}
+          </p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+const LAYERS = 9;
+
+/** A keycap built from stacked layers, so its side is really there when it tilts. */
+function Key({ name, label, onPress }: { name: "web" | "mac" | "game"; label: string; onPress: () => void }) {
+  const cap = useRef<HTMLSpanElement>(null);
+  const { t } = useOS();
+  const tilt = (e: React.PointerEvent<HTMLElement>) => {
+    if (e.pointerType !== "mouse") return;
+    const box = e.currentTarget.getBoundingClientRect();
+    cap.current?.style.setProperty("--ry", `${((e.clientX - box.x) / box.width - 0.5) * 26}deg`);
+    cap.current?.style.setProperty("--rx", `${24 - ((e.clientY - box.y) / box.height - 0.5) * 22}deg`);
+  };
+  const rest = () => {
+    cap.current?.style.removeProperty("--ry");
+    cap.current?.style.removeProperty("--rx");
+  };
+  return (
+    <button
+      type="button"
+      className="key"
+      data-key={name}
+      data-cursor={t.cursor.press}
+      aria-label={label}
+      onPointerMove={tilt}
+      onPointerLeave={rest}
+      onClick={onPress}
+    >
+      <span className="key-shadow" />
+      <span ref={cap} className="key-cap">
+        {Array.from({ length: LAYERS }, (_, i) => (
+          <i key={i} style={{ "--i": i } as React.CSSProperties} />
+        ))}
+        <span className="key-face">
+          <KeyIcon name={name} />
+        </span>
+      </span>
+    </button>
+  );
+}
+
+function KeyIcon({ name }: { name: "web" | "mac" | "game" }) {
+  return (
+    <svg viewBox="0 0 48 48" aria-hidden className="size-[62%]">
+      {name === "web" && (
+        <>
+          <rect x="4" y="8" width="40" height="32" rx="7" fill="#fff" opacity=".55" />
+          <path d="M4 19h40v14a7 7 0 0 1-7 7H11a7 7 0 0 1-7-7z" fill="#fff" />
+          <g fill="#fff">
+            <circle cx="11" cy="13.5" r="2" />
+            <circle cx="17" cy="13.5" r="2" />
+            <circle cx="23" cy="13.5" r="2" />
+          </g>
+        </>
+      )}
+      {name === "mac" && (
+        <>
+          <path d="M12 9h24a4 4 0 0 1 4 4v20H8V13a4 4 0 0 1 4-4z" fill="#fff" />
+          <path d="M18 9h12v2.500a2.5 2.5 0 0 1-2.5 2.500h-7a2.5 2.5 0 0 1-2.5-2.500z" fill="#2a2a2e" />
+          <path d="M3 35h42c0 3-2 5-5 5H8c-3 0-5-2-5-5z" fill="#fff" opacity=".65" />
+        </>
+      )}
+      {name === "game" && (
+        <>
+          <path d="M24 5l17 9.500L24 24 7 14.500z" fill="#fff" />
+          <path d="M7 17.500L22.5 26v17.500L7 35z" fill="#fff" opacity=".75" />
+          <path d="M41 17.500L25.5 26v17.500L41 35z" fill="#fff" opacity=".5" />
+        </>
+      )}
+    </svg>
+  );
+}

@@ -17,9 +17,10 @@ npm run dev
 | One-line project descriptions (EN/ID) | `src/data/projects.ts` |
 | All interface text (EN/ID) | `src/lib/i18n.ts` |
 | Length and timing of the scroll opening | `src/lib/timeline.ts` |
-| Music, synthesized in the browser | `src/lib/synth.ts` |
+| Songs, streamed as Apple Music previews | `src/lib/music.ts` |
 
 To add a project, add an entry to `projects.json`, a line to `projects.ts`, and a screenshot at
 `public/projects/<slug>.webp`.
 
-The code, wallpaper, icons and music were made for this site. Tool logos come from [Simple Icons](https://simpleicons.org) (CC0).
+The code and icons were made for this site. The songs belong to their artists and are played as
+previews that Apple Music publishes. Tool logos come from [Simple Icons](https://simpleicons.org) (CC0).

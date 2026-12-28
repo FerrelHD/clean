@@ -1,0 +1,248 @@
+"use client";
+
+import { animate, motion, useMotionValue, useReducedMotionConfig, useTransform, type MotionValue } from "motion/react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { site } from "@/data/site";
+import { bootLeft, cues } from "@/lib/timeline";
+import { slotRect, useBox, type Box } from "@/lib/use-box";
+import { Clock } from "./clock";
+import { Avatar } from "./menu-bar";
+import { useOS } from "./os-provider";
+
+/** The places the shape visits, in order. Each has a `data-slot` element holding its spot. */
+export const spots = ["note", "hey", "typing", "photo", "clock"] as const;
+export type Spot = (typeof spots)[number];
+
+const TILT = -6; // degrees, the photo only
+
+function measure(page: HTMLElement, spot: Spot): Box | null {
+  // The lock screen may still be above the page, so its slot is measured from its own corner.
+  const slot = slotRect(spot, (spot === "note" && page.parentElement?.querySelector(".lock")) || page);
+  if (!slot) return null;
+  const { w, h } = slot;
+  const r = { note: 27, hey: h / 2, typing: h / 2, photo: w * 0.26, clock: h * 0.233 }[spot];
+  return { ...slot, r, turn: spot === "photo" ? TILT : 0 };
+}
+
+/**
+ * One object that is the notification, then a bubble, then the photo, then the clock.
+ * It springs between slots. Once it lands on one that has a real element ("hey" and
+ * "clock"), it hides and that element takes over, see `--hey` and `--clock`.
+ */
+export function Morph({ spot, beat, happy }: { spot: Spot; beat: MotionValue<number>; happy: boolean }) {
+  const { t } = useOS();
+  const root = useRef<HTMLDivElement>(null);
+  const calm = useReducedMotionConfig();
+  const { style, jump, fly } = useBox();
+  const scale = useMotionValue(1);
+  const opacity = useMotionValue(0);
+  // The typing dots slide out from under the first message, so what is still above this line is cut.
+  const line = useMotionValue(-1);
+  const clipPath = useTransform(() => {
+    const under = line.get() - style.y.get();
+    return under > 0 ? `inset(${under}px -20px -20px)` : "none";
+  });
+  const last = useRef<Spot | null>(null);
+  const flying = useRef(false);
+
+  // Which way it travels decides which layer has to cover the other while they swap.
+  const [face, setFace] = useState({ spot, from: spot, back: false });
+  if (face.spot !== spot)
+    setFace({ spot, from: face.spot, back: spots.indexOf(spot) < spots.indexOf(face.spot) });
+
+  /** Tells the page whether the real "hey" bubble or clock may show. */
+  const hand = useCallback((name: "--hey" | "--clock", on: boolean) => {
+    root.current?.closest<HTMLElement>("#stage")?.style.setProperty(name, on ? "1" : "0");
+  }, []);
+  const land = useCallback(
+    (at: Spot) => {
+      flying.current = false;
+      if (at !== "hey" && at !== "clock") return;
+      hand(`--${at}`, true);
+      opacity.jump(0);
+    },
+    [hand, opacity],
+  );
+
+  useLayoutEffect(() => {
+    const page = root.current?.parentElement;
+    const to = page && measure(page, spot);
+    if (!to) return;
+    const from = last.current;
+    last.current = spot;
+    if (from === spot) return jump(to);
+    if (spot !== "clock") hand("--clock", false);
+    if (from === "clock" && !flying.current) {
+      const start = measure(page, "clock");
+      if (start) jump(start);
+    }
+    if (spot === "note") hand("--hey", false);
+    if (spot === "typing" && from !== "hey") hand("--hey", true);
+    if (spot === "note" && from === "typing") {
+      // Locking again: the first message is what turns back into the notification.
+      const start = measure(page, "hey");
+      if (start) jump(start);
+    }
+    const emerging = spot === "typing" && from === "hey" && !calm;
+    const under = emerging && measure(page, "hey");
+    if (under) {
+      // On a phone the reply starts below the first message. Stay clear of it.
+      const reply = slotRect("who", page);
+      jump({ ...under, w: reply ? Math.min(under.w, reply.x - under.x - 12) : under.w });
+    }
+    line.jump(under ? under.y + under.h : -1);
+    const popping = spot === "typing" && from !== "photo" && !emerging;
+    if (popping || !from || calm) jump(to);
+    opacity.jump(1);
+
+    let delay = 0;
+    if (!from && spot === "photo" && !calm) {
+      // Take over from the loading picture, which sits in the middle of the screen.
+      const size = 176;
+      jump({
+        x: (page.offsetWidth - size) / 2,
+        y: (page.offsetHeight - size) / 2,
+        w: size,
+        h: size,
+        r: size * 0.26,
+        turn: 0,
+      });
+      delay = bootLeft();
+    } else if (!from || calm) return land(spot);
+    if (popping) {
+      const pop = animate(scale, [0.4, 1], { type: "spring", duration: 0.45, bounce: 0.35 });
+      return () => pop.complete();
+    }
+    if (spot === "clock" || (spot === "typing" && !emerging)) delay = 0.26; // let the hero fall into the photo first
+
+    flying.current = true;
+    const spring = { type: "spring", duration: spot === "clock" ? 0.6 : 0.7, bounce: 0.18, delay } as const;
+    const runs = fly(to, spring);
+    let current = true;
+    Promise.all(runs).then(() => current && land(spot));
+    // Scrolled ahead before it arrived: hand over now, or it would hang over the next scene.
+    const stop = beat.on("change", (b) => {
+      if (spot !== "clock" || b < cues.grow || !flying.current) return;
+      runs.forEach((run) => run.complete());
+      land(spot);
+    });
+    return () => {
+      current = false;
+      stop();
+      runs.forEach((run) => run.stop());
+    };
+  }, [spot, beat, calm, hand, jump, fly, land, line, opacity, scale]);
+
+  // Follow the slot when the layout changes.
+  useEffect(() => {
+    const page = root.current?.parentElement;
+    if (!page) return;
+    const snap = () => {
+      const to = measure(page, spot);
+      if (to && !flying.current) jump(to);
+    };
+    const watch = new ResizeObserver(snap);
+    watch.observe(page);
+    document.fonts?.ready.then(snap);
+    return () => watch.disconnect();
+  }, [spot, jump]);
+
+  const noted = face.spot === "note";
+  // The words go before the shape has changed, and the new ones come once it has.
+  const words = (shown: boolean) => ({
+    opacity: shown ? 1 : 0,
+    transition: `opacity ${shown ? ".2s .22s" : ".1s"}`,
+  });
+  const tail = (shown: boolean) => ({ "--tail": shown ? 1 : 0 }) as React.CSSProperties;
+
+  const layer = (name: Spot) => {
+    const on = face.spot === name;
+    const time = noted || (face.spot === "hey" && face.from === "note") ? 0.35 : 0.2;
+    // The layer on top fades and the one below is switched, so nothing shows through.
+    const wait =
+      name === "clock" || (name === "photo" && (face.spot === "clock" || face.spot === "typing")) ? 0.26 : 0;
+    const fades = on ? !face.back : face.back;
+    const relocks = noted && face.from === "typing";
+    // These two look the same but for the words, so there is nothing to fade.
+    const cut = (relocks && name === "typing") || (face.spot === "typing" && face.from === "hey");
+    return {
+      "data-face": name,
+      className: `absolute inset-0 rounded-[inherit] ${relocks && name === "hey" ? "fade-away" : ""}`,
+      style: {
+        zIndex: spots.indexOf(name),
+        opacity: on ? 1 : 0,
+        transition: cut ? "none" : fades ? `opacity ${time}s ${wait}s` : `opacity 0s ${on ? 0 : wait + time}s`,
+      } as React.CSSProperties,
+    };
+  };
+
+  return (
+    <motion.div
+      ref={root}
+      aria-hidden
+      id="morph"
+      style={{ ...style, scale, opacity }}
+      className="pointer-events-none absolute top-0 left-0 z-10"
+    >
+      <span {...layer("note")}>
+        <Note t={t} words={words(noted)} />
+      </span>
+      <span {...layer("hey")}>
+        <span
+          data-tail
+          style={tail(!noted)}
+          className="bubble absolute! inset-0 size-full! max-w-none! rounded-[inherit]! text-xl sm:text-2xl"
+        >
+          <span className="whitespace-nowrap" style={words(!noted)}>
+            {t.hey}
+          </span>
+        </span>
+      </span>
+      <span {...layer("typing")}>
+        <motion.span
+          data-tail
+          style={{ ...tail(face.spot === "typing"), clipPath }}
+          className="bubble typing absolute! inset-0 flex! size-full! items-center justify-center gap-1.5 rounded-[inherit]! p-0! text-xl sm:text-2xl"
+        >
+          <i />
+          <i />
+          <i />
+        </motion.span>
+      </span>
+      <span {...layer("photo")}>
+        <span className="absolute inset-0 overflow-hidden rounded-[inherit] bg-white p-[4%] shadow-[0_14px_34px_-10px_rgb(0_0_0/.45)]">
+          <Avatar className="size-full rounded-[24%]!" happy={happy} />
+        </span>
+      </span>
+      <span {...layer("clock")}>
+        <Clock className="intro-size size-full rounded-[inherit]" />
+      </span>
+    </motion.div>
+  );
+}
+
+/**
+ * The look of the notification, also used to give its slot the right size. The portrait is
+ * left out, as flying-face.tsx draws it on top.
+ */
+export function Note({
+  t,
+  slot,
+  words,
+}: {
+  t: ReturnType<typeof useOS>["t"];
+  slot?: string;
+  words?: React.CSSProperties;
+}) {
+  return (
+    <span className="flex size-full items-center gap-3.5 rounded-[inherit] bg-white/80 p-4 text-left text-[#1d1d1f] shadow-[0_12px_40px_-12px_rgb(0_0_0/.5)] backdrop-blur-xl">
+      <span data-slot={slot} className="size-13 shrink-0" />
+      <span className="flex-1 whitespace-nowrap" style={words}>
+        <span className="flex items-baseline justify-between font-semibold">
+          {site.name} <span className="text-sm font-normal opacity-70">{t.now}</span>
+        </span>
+        <span className="block">{t.hey}</span>
+      </span>
+    </span>
+  );
+}

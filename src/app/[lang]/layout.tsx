@@ -30,8 +30,9 @@ export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Prom
   };
 }
 
-// Runs before the first paint so a saved dark theme never flashes white.
-const theme = `try{if(localStorage.getItem("theme")==="dark")document.documentElement.classList.add("dark")}catch{}`;
+// Runs before the first paint, so a saved dark theme never flashes white and the lock screen
+// stays away once it has been opened today.
+const setup = `try{var c=document.documentElement.classList,s=localStorage;if(s.getItem("theme")==="dark")c.add("dark");if(s.getItem("unlocked")===new Date().toDateString())c.add("unlocked")}catch{}`;
 
 export default async function Layout({ children, params }: LayoutProps<"/[lang]">) {
   const { lang } = await params;
@@ -39,7 +40,7 @@ export default async function Layout({ children, params }: LayoutProps<"/[lang]"
   return (
     <html lang={lang} className={inter.variable} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: theme }} />
+        <script dangerouslySetInnerHTML={{ __html: setup }} />
       </head>
       <body className="font-sans">
         <OSProvider lang={lang}>

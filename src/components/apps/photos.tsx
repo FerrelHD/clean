@@ -57,6 +57,7 @@ export function Photos() {
               key={p.slug}
               type="button"
               aria-label={p.title}
+              data-cursor={t.cursor.view}
               onClick={() => setOpen(i)}
               className="relative aspect-[4/3] overflow-hidden rounded-lg bg-side"
             >

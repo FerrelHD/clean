@@ -1,22 +1,31 @@
 "use client";
 
-import { Moon, Sun } from "lucide-react";
 import {
+  cancelFrame,
+  frame,
   motion,
-  useMotionValueEvent,
   useScroll,
   useTransform,
   type MotionValue,
 } from "motion/react";
 import Image from "next/image";
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { LogoId } from "@/data/logos";
 import { projects } from "@/data/projects";
-import { site } from "@/data/site";
-import { beatSize, clamp, mix, ramp, track } from "@/lib/timeline";
-import { AppIcon, LogoTile } from "./icons";
-import { Avatar } from "./menu-bar";
-import { useNow, useOS } from "./os-provider";
+import { beatSize, clamp, cues, mix, ramp, track } from "@/lib/timeline";
+import { useCue } from "@/lib/use-cue";
+import { useWide } from "@/lib/use-wide";
+import { WindowMorph } from "./window-morph";
+import { Clock } from "./clock";
+import { DeviceStage, useDevice } from "./devices";
+import { FolderArt } from "./folder";
+import { FlyingFace } from "./flying-face";
+import { Hero } from "./hero";
+import { LogoTile } from "./icons";
+import { Chat, Lock } from "./lock";
+import { Morph, type Spot } from "./morph";
+import { useOS } from "./os-provider";
+import { Wallpaper } from "./wallpaper";
 
 export function useBeat() {
   const { scrollY } = useScroll();
@@ -25,32 +34,58 @@ export function useBeat() {
 
 type Scene = { beat: MotionValue<number> };
 
-export function Wallpaper({ beat }: Scene) {
-  const opacity = useTransform(beat, (b) => Math.max(1 - ramp(0.4, 0.8, b), ramp(3.4, 3.7, b)));
+/** The desktop's wallpaper, which fades in as the folder opens. */
+export function DeskWallpaper({ beat }: Scene) {
+  const opacity = useCue(beat, cues.open, { bounce: 0 });
+  const visibility = useVisibility(opacity); // no weather while nobody can see it
   return (
-    <motion.div className="fixed inset-0 -z-10" style={{ opacity }}>
-      <Image
-        src="/wallpaper.webp"
-        alt=""
-        fill
-        sizes="(orientation: portrait) 160vh, 100vw"
-        loading="eager"
-        fetchPriority="high"
-        className="object-cover transition-[filter] duration-700 max-sm:object-[72%_50%] dark:brightness-[.38] dark:saturate-[.8]"
-      />
+    <motion.div className="fixed inset-0 -z-10" style={{ opacity, visibility }}>
+      <Wallpaper />
     </motion.div>
   );
 }
 
 export function Opening({ beat }: Scene) {
+  const { phase, setPhase } = useOS();
+  const wide = useWide();
+  const stage = useRef<HTMLDivElement>(null);
+  const [past, setPast] = useState(false);
+  const [typing, setTyping] = useState(false);
+  const [happy, setHappy] = useState(false);
+  if (phase === "lock" && typing) setTyping(false);
+  const { view, open, close, p, q, page } = useDevice(stage, beat);
+
+  useEffect(() => {
+    const check = (b: number) => {
+      setPast(b >= cues.intro);
+      // The page moved some other way, for example with the scrollbar: skip the lock screen.
+      if (b > 0.02) setPhase("hero");
+    };
+    check(beat.get());
+    return beat.on("change", check);
+  }, [beat, setPhase]);
+
+  const spot: Spot =
+    phase === "lock" ? "note" : phase === "chat" && !typing ? "hey" : phase !== "hero" ? "typing" : past ? "clock" : "photo";
   return (
     <div className="track" style={{ "--track": track } as React.CSSProperties}>
-      <div id="stage" className="sticky top-0 h-svh overflow-clip">
-        <Lock beat={beat} />
-        <Hello beat={beat} />
+      <div ref={stage} id="stage" className="sticky top-0 h-svh overflow-clip">
+        <Chat onTyping={useCallback(() => setTyping(true), [])} />
         <Intro beat={beat} />
         <Ask beat={beat} />
         <OpenFolder beat={beat} />
+        {!wide && <WindowMorph beat={beat} />}
+        <Lock beat={beat} />
+        {view && <DeviceStage key={view.kind} view={view} p={p} q={q} close={close} />}
+        {/* The page that shrinks into a device. It only needs a background while it does. */}
+        <motion.div
+          style={page}
+          className={`pointer-events-none absolute inset-0 z-30 origin-top-left ${view ? "bg-linear-to-b from-(--bg-top) to-bg" : ""}`}
+        >
+          <Hero on={phase === "hero" && !past} onPhoto={setHappy} onKey={open} />
+          <Morph spot={spot} beat={beat} happy={happy} />
+          <FlyingFace />
+        </motion.div>
       </div>
     </div>
   );
@@ -59,110 +94,18 @@ export function Opening({ beat }: Scene) {
 const useVisibility = (opacity: MotionValue<number>) =>
   useTransform(opacity, (o) => (o > 0.01 ? "visible" : "hidden"));
 
-function Lock({ beat }: Scene) {
-  const { t, lang, goTo } = useOS();
-  const now = useNow();
-  const opacity = useTransform(beat, (b) => 1 - ramp(0.3, 0.6, b));
-  const y = useTransform(beat, (b) => -140 * ramp(0, 0.6, b));
-  const visibility = useVisibility(opacity);
-  const format = (o: Intl.DateTimeFormatOptions) =>
-    now ? new Intl.DateTimeFormat(lang, o).format(now) : "\u00a0";
-  return (
-    <motion.section
-      style={{ opacity, visibility }}
-      className="absolute inset-0 flex flex-col items-center px-4 pt-[11svh] pb-[7svh] text-center text-white"
-    >
-      <motion.div style={{ y }} className="[text-shadow:0_2px_24px_rgb(0_30_90/.4)]">
-        <p className="text-lg font-medium sm:text-2xl">
-          {format({ weekday: "long", month: "long", day: "numeric" })}
-        </p>
-        <p className="text-[clamp(6rem,17vw,14.5rem)] leading-[1.02] font-semibold tracking-[-.04em] tabular-nums">
-          {format({ hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).replace(".", ":")}
-        </p>
-      </motion.div>
-      <motion.button
-        type="button"
-        onClick={() => goTo("message")}
-        initial={{ y: 40, scale: 0.94 }}
-        animate={{ y: 0, scale: 1 }}
-        transition={{ type: "spring", delay: 1.1, bounce: 0.35 }}
-        className="group mt-[8svh] flex w-full max-w-[29rem] items-center gap-3.5 rounded-[1.7rem] bg-white/70 p-4 text-left text-[#1d1d1f] shadow-[0_12px_40px_-12px_rgb(0_0_0/.4)] backdrop-blur-xl backdrop-saturate-150"
-      >
-        <span className="relative">
-          <Avatar className="size-13" />
-          <AppIcon id="chat" className="absolute -right-1.5 -bottom-1 size-6" />
-        </span>
-        <span className="flex-1">
-          <span className="flex items-baseline justify-between font-semibold">
-            {site.name} <span className="text-sm font-normal opacity-70">{t.now}</span>
-          </span>
-          <span className="block">{t.hey}</span>
-        </span>
-      </motion.button>
-      <div className="mt-auto flex flex-col items-center gap-3">
-        <button
-          type="button"
-          onClick={() => goTo("work")}
-          className="h-11 rounded-full bg-black/50 px-6 font-medium backdrop-blur-md transition-colors hover:bg-black/65"
-        >
-          {t.skip}
-        </button>
-        <p className="text-sm font-medium [text-shadow:0_1px_6px_rgb(0_0_0/.8)]">{t.hint}</p>
-      </div>
-    </motion.section>
-  );
-}
-
-/** A message that pops in around the beat `at`. */
+/** A message that pops in `delay` seconds after the scene starts. */
 function Pop({
   beat,
-  at,
+  from,
+  delay,
   me,
   children,
-}: Scene & { at: number; me?: boolean; children: React.ReactNode }) {
-  const p = useTransform(beat, (b) => ramp(at, at + 0.12, b));
+}: Scene & { from: number; delay: number; me?: boolean; children: React.ReactNode }) {
+  const p = useCue(beat, from, { delay, duration: 0.45, bounce: 0.3 });
   const scale = useTransform(p, (v) => 0.6 + v * 0.4);
   return (
     <motion.div style={{ opacity: p, scale, originX: me ? 1 : 0, originY: 1 }}>{children}</motion.div>
-  );
-}
-
-function Hello({ beat }: Scene) {
-  const { t } = useOS();
-  const opacity = useTransform(beat, (b) => ramp(0.5, 0.66, b) * (1 - ramp(1.12, 1.25, b)));
-  const visibility = useVisibility(opacity);
-  return (
-    <motion.section
-      style={{ opacity, visibility }}
-      className="absolute inset-0 mx-auto flex max-w-3xl flex-col items-center px-5 pt-[9svh]"
-    >
-      <Contact label={t.online} />
-      <div className="mt-[8svh] w-full space-y-3 text-xl sm:text-2xl">
-        <Pop beat={beat} at={0.62}>
-          <p className="bubble" data-tail>
-            {t.hey}
-          </p>
-        </Pop>
-        <Pop beat={beat} at={0.8} me>
-          <p className="bubble" data-me data-tail>
-            {t.who}
-          </p>
-        </Pop>
-      </div>
-    </motion.section>
-  );
-}
-
-/** The avatar, name and status shown at the top of a conversation. */
-export function Contact({ label, happy }: { label: string; happy?: boolean }) {
-  return (
-    <div className="group flex flex-col items-center">
-      <Avatar className="size-24" happy={happy} />
-      <p className="mt-2 text-xl font-semibold">{site.name}</p>
-      <p className="flex items-center gap-1.5 text-sm text-soft">
-        <span className="size-2 rounded-full bg-[#2fc552]" /> {label}
-      </p>
-    </div>
   );
 }
 
@@ -175,23 +118,39 @@ const tools: { id: LogoId; wide: [number, number]; narrow: [number, number]; til
 ];
 const TILE = 60;
 
+/** One spring per tile, so each can overshoot on its own. */
+function useTiles(beat: MotionValue<number>) {
+  const a = useCue(beat, cues.gather);
+  const b = useCue(beat, cues.gather, { delay: 0.06 });
+  const c = useCue(beat, cues.gather, { delay: 0.12 });
+  const d = useCue(beat, cues.gather, { delay: 0.18 });
+  return useMemo(() => [a, b, c, d], [a, b, c, d]);
+}
+
 function Intro({ beat }: Scene) {
   const { t } = useOS();
   const root = useRef<HTMLElement>(null);
-  const opacity = useTransform(beat, (b) => ramp(1.2, 1.28, b) * (1 - ramp(2.62, 2.78, b)));
+  const opacity = useCue(beat, cues.intro, { to: cues.ask, delay: 0.2, bounce: 0 });
+  const enter = useCue(beat, cues.intro, { delay: 0.5, duration: 1.1, bounce: 0 });
+  const pop = useCue(beat, cues.intro, { delay: 0.95 });
+  const grow = useCue(beat, cues.grow);
+  const tiles = useTiles(beat);
   const visibility = useVisibility(opacity);
   const words = useMemo(() => t.intro.split(" "), [t]);
 
   // About a hundred letters move at once, so this writes styles directly instead of
-  // giving every letter its own motion value.
-  const paint = useCallback((b: number) => {
+  // giving every letter its own motion value. Entrances are springs, only the ink
+  // follows the scroll.
+  const paint = useCallback(() => {
     const el = root.current;
-    if (!el || b < 1 || b > 3) return;
+    const b = beat.get();
+    if (!el || b > cues.folder + 0.3) return;
+    const entered = enter.get();
     const letters = el.querySelectorAll<HTMLElement>("[data-letter]");
     letters.forEach((node, i) => {
       const at = i / letters.length;
-      const seen = ramp(1.2 + at * 0.22, 1.36 + at * 0.22, b);
-      const ink = clamp((b - 1.62 - at * 0.72) / 0.07);
+      const seen = ramp(at * 0.55, at * 0.55 + 0.4, entered);
+      const ink = clamp((b - cues.ink - at * 0.72) / 0.07);
       const n = Number(node.dataset.wobble ?? 0);
       const wobble = n ? 1 - ink : 0;
       const y = (1 - seen) * 22 + Math.sin(n * 1.7) * 9 * wobble;
@@ -199,9 +158,9 @@ function Intro({ beat }: Scene) {
       node.style.color = `color-mix(in srgb, var(--ink) ${ink * 100}%, var(--ghost))`;
       node.style.transform = `translateY(${y}px) rotate(${Math.cos(n * 2.1) * 24 * wobble}deg)`;
     });
-    el.style.setProperty("--in", String(ramp(1.24, 1.44, b)));
-    el.style.setProperty("--grow", String(ramp(1.6, 1.82, b)));
-    el.dataset.on = String(b > 2.4);
+    el.style.setProperty("--in", String(ramp(0.1, 0.6, entered)));
+    el.style.setProperty("--grow", String(grow.get()));
+    el.dataset.on = String(b > cues.toggle);
 
     const box = el.querySelector("[data-box]")?.getBoundingClientRect();
     if (!box) return;
@@ -209,22 +168,27 @@ function Intro({ beat }: Scene) {
     el.querySelectorAll<HTMLElement>("[data-tile]").forEach((node, i) => {
       const tool = tools[i];
       const [x, y] = stage.width < 1024 ? tool.narrow : tool.wide;
-      const go = ramp(1.84 + i * 0.035, 2.02 + i * 0.035, b);
+      const go = tiles[i].get();
       const toX = box.left - stage.left + box.width * (i % 2 ? 0.71 : 0.29);
       const toY = box.top - stage.top + box.height * (i > 1 ? 0.71 : 0.29);
       const cx = mix((x / 100) * stage.width, toX, go);
-      const cy = mix((y / 100) * stage.height, toY, go) - Math.sin(go * Math.PI) * 50;
-      const scale = ramp(1.36, 1.52, b) * mix(1, (box.width * 0.38) / TILE, go);
+      const cy = mix((y / 100) * stage.height, toY, go) - Math.sin(clamp(go) * Math.PI) * 50;
+      const scale = pop.get() * mix(1, (box.width * 0.38) / TILE, go);
       node.style.transform = `translate(${cx - TILE / 2}px, ${cy - TILE / 2}px) rotate(${tool.tilt * (1 - go)}deg) scale(${scale})`;
     });
-  }, []);
-  useMotionValueEvent(beat, "change", paint);
+  }, [beat, enter, pop, grow, tiles]);
   useEffect(() => {
-    const repaint = () => paint(beat.get());
+    // Several springs can move in the same frame; this paints once for all of them.
+    const repaint = () => frame.render(paint);
     repaint();
+    const stops = [beat, enter, pop, grow, ...tiles].map((v) => v.on("change", repaint));
     window.addEventListener("resize", repaint);
-    return () => window.removeEventListener("resize", repaint);
-  }, [beat, paint, words]);
+    return () => {
+      stops.forEach((stop) => stop());
+      cancelFrame(paint);
+      window.removeEventListener("resize", repaint);
+    };
+  }, [beat, enter, pop, grow, tiles, paint, words]);
 
   return (
     <motion.section
@@ -235,10 +199,20 @@ function Intro({ beat }: Scene) {
       <p className="sr-only">{t.introPlain}</p>
       <p
         aria-hidden
-        className="max-w-[17.5em] text-[clamp(2rem,1.25rem+3.4vw,4.35rem)] leading-[1.36] font-semibold tracking-[-.035em]"
+        className="intro-size max-w-[17.5em] leading-[1.36] font-semibold tracking-[-.035em]"
       >
         {words.map((word, w) => {
-          if (word === "[time]") return <TimeWidget key={w} />;
+          if (word === "[time]")
+            return (
+              <span
+                key={w}
+                data-slot="clock"
+                className="relative -top-[.06em] mr-[.24em] inline-block h-[1.2em] align-middle opacity-(--clock,0)"
+                style={{ width: "calc(1.36em + var(--grow, 0) * 2.62em)" }}
+              >
+                <Clock className="size-full rounded-[.28em]" />
+              </span>
+            );
           if (word === "[tools]")
             return (
               <span
@@ -284,66 +258,42 @@ function Intro({ beat }: Scene) {
   );
 }
 
-const isDay = (hour: number) => hour >= 6 && hour < 18;
-
-/** Real local time in Depok, with the next few hours of day and night. */
-function TimeWidget() {
-  const now = useNow();
-  const time = now
-    ? new Intl.DateTimeFormat("en", {
-        hour: "2-digit",
-        minute: "2-digit",
-        hourCycle: "h23",
-        timeZone: site.timeZone,
-      }).format(now)
-    : "12:00";
-  const hour = parseInt(time);
-  return (
-    <span
-      className={`mr-[.24em] inline-flex h-[1.2em] items-center gap-[.14em] overflow-hidden rounded-[.28em] bg-linear-to-b px-[.16em] align-middle relative -top-[.06em] tracking-normal text-white opacity-(--in) shadow-lg ${isDay(hour) ? "from-[#1c62c4] to-[#6aaef0]" : "from-[#111a3c] to-[#3a4f8f]"}`}
-      style={{ width: "calc(1.36em + var(--grow, 0) * 2.62em)" }}
-    >
-      <span className="w-[1.04em] shrink-0 whitespace-nowrap">
-        <span className="block text-[.18em] leading-tight font-semibold">{site.city}</span>
-        <span className="block text-[.37em] leading-tight font-medium tabular-nums">{time}</span>
-        <span className="block text-[.15em] leading-tight font-medium opacity-90">GMT+7</span>
-      </span>
-      {[1, 2, 3, 4, 5].map((i) => {
-        const h = (hour + i) % 24;
-        const Icon = isDay(h) ? Sun : Moon;
-        return (
-          <span key={i} className="flex w-[.36em] shrink-0 flex-col items-center gap-[.07em]">
-            <span className="text-[.16em] leading-none font-semibold tabular-nums">
-              {String(h).padStart(2, "0")}
-            </span>
-            <Icon className="size-[.27em] fill-[#ffe08a] text-[#ffe08a]" />
-          </span>
-        );
-      })}
-    </span>
-  );
-}
-
 function Ask({ beat }: Scene) {
   const { t } = useOS();
-  const opacity = useTransform(beat, (b) => ramp(2.78, 2.84, b) * (1 - ramp(3.16, 3.24, b)));
+  const opacity = useCue(beat, cues.ask, { to: cues.folder, delay: 0.2, bounce: 0 });
   const visibility = useVisibility(opacity);
+  const leave = useCue(beat, cues.folder, { bounce: 0 });
+  const y = useTransform(leave, (l) => l * -120);
   return (
     <motion.section
       style={{ opacity, visibility }}
       className="absolute inset-0 mx-auto flex max-w-3xl flex-col justify-center gap-4 px-5 text-xl sm:text-2xl"
     >
-      <Pop beat={beat} at={2.8} me>
-        <p className="bubble" data-me data-tail>
-          {t.ask}
-        </p>
-      </Pop>
-      <Pop beat={beat} at={2.96}>
-        <span className="bubble typing flex! gap-1.5 py-4!" data-tail aria-hidden>
-          <i />
-          <i />
-          <i />
-        </span>
+      <motion.div style={{ y }}>
+        <Pop beat={beat} from={cues.ask} delay={0.25} me>
+          <p className="bubble" data-me data-tail>
+            {t.ask}
+          </p>
+        </Pop>
+      </motion.div>
+      <Pop beat={beat} from={cues.ask} delay={0.8}>
+        {/* The dots, then the answer in the same place. window-morph.tsx stretches one into the
+            other, and then into the folder. */}
+        <div className="grid items-end justify-items-start *:col-start-1 *:row-start-1">
+          <span
+            className="bubble typing flex! h-[2.55em] items-center gap-1.5 py-0! opacity-(--show-typing,1)"
+            data-slot="typing-dots"
+            data-tail
+            aria-hidden
+          >
+            <i />
+            <i />
+            <i />
+          </span>
+          <p className="bubble opacity-(--show-reply,0)" data-slot="reply" data-tail>
+            {t.reply}
+          </p>
+        </div>
       </Pop>
     </motion.section>
   );
@@ -360,11 +310,22 @@ const flights = [
 
 function OpenFolder({ beat }: Scene) {
   const { t, goTo } = useOS();
-  const shown = useTransform(beat, (b) => ramp(3.2, 3.36, b) * (1 - ramp(3.84, 3.98, b)));
+  const wide = useWide();
+  // On large screens the cards need a moment to fall back into the folder.
+  const shown = useCue(beat, cues.folder, {
+    to: cues.desk,
+    delay: 0.2,
+    bounce: 0,
+    linger: wide ? 0.22 : 0,
+  });
+  const label = useCue(beat, cues.folder, { delay: 0.6 });
+  const open = useCue(beat, cues.open, { delay: 0.1 });
+  const leave = useCue(beat, cues.desk, { bounce: 0 });
   const visibility = useVisibility(shown);
-  const scale = useTransform(beat, (b) => mix(0.7, 1, ramp(3.2, 3.36, b)) + ramp(3.84, 3.98, b) * 0.3);
-  const lid = useTransform(beat, (b) => -38 * ramp(3.42, 3.6, b));
-  const label = useTransform(beat, (b) => (b > 3.52 ? "#ffffff" : "var(--ink)"));
+  const scale = useTransform(leave, (l) => (wide ? 1 : 1 + l * 0.3));
+  const lid = useTransform(open, [0, 1], [0, -38], { clamp: false });
+  const color = useTransform(open, (o) => (o > 0.5 ? "#ffffff" : "var(--ink)"));
+  const backgroundColor = useTransform(open, [0, 1], ["rgb(0 0 0 / 0)", "rgb(0 0 0 / 0.6)"]);
   return (
     <motion.section
       style={{ opacity: shown, scale, visibility }}
@@ -373,16 +334,19 @@ function OpenFolder({ beat }: Scene) {
       {flights.map((f, i) => (
         <FlyingCard key={i} beat={beat} index={i} {...f} />
       ))}
-      <button type="button" onClick={() => goTo("work")} className="relative mt-[12svh] w-60 sm:w-88">
-        <span className="block h-7 w-[36%] rounded-t-2xl bg-[#3b9fe0]" />
-        <span className="block h-44 rounded-tr-2xl rounded-b-2xl bg-[#3b9fe0] sm:h-60" />
-        <span className="absolute inset-x-0 top-11 bottom-9 [perspective:700px]">
-          <motion.span
-            style={{ rotateX: lid, originY: 1 }}
-            className="block h-full rounded-2xl bg-linear-to-b from-[#8fd3fb] to-[#5fb9f3] shadow-[0_-3px_12px_rgb(0_60_120/.18)]"
-          />
+      <button
+        type="button"
+        data-cursor={t.cursor.open}
+        onClick={() => goTo("work")}
+        className="relative mt-[12svh] w-60 sm:w-88"
+      >
+        <span data-slot="folder" className="relative block h-51 opacity-(--show-folder,1) sm:h-67">
+          <FolderArt lid={lid} />
         </span>
-        <motion.span style={{ color: label }} className="mt-3 block h-6 font-semibold">
+        <motion.span
+          style={{ color, backgroundColor, opacity: label }}
+          className="mx-auto mt-3 block w-fit rounded-full px-3 py-0.5 font-semibold"
+        >
           {t.folder}
         </motion.span>
       </button>
@@ -397,7 +361,14 @@ function FlyingCard({
   y,
   r,
 }: Scene & { index: number; x: number; y: number; r: number }) {
-  const go = useTransform(beat, (b) => ramp(3.44 + index * 0.025, 3.68 + index * 0.025, b));
+  // On large screens the cards drop back in, one by one, before the folder becomes the window.
+  const go = useCue(beat, cues.open, {
+    to: useWide() ? cues.desk : undefined,
+    delay: 0.2 + index * 0.04,
+    duration: 0.7,
+    bounce: 0.25,
+    linger: index * 0.025,
+  });
   const left = useTransform(go, (g) => `${50 + x * 100 * g}%`);
   const top = useTransform(go, (g) => `${mix(58, 50 + y * 100, g)}%`);
   const rotate = useTransform(go, (g) => r * g);

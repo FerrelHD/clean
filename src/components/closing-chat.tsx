@@ -1,11 +1,13 @@
 "use client";
 
 import { ArrowUp } from "lucide-react";
-import { motion } from "motion/react";
+import { motion, useMotionValueEvent, type MotionValue } from "motion/react";
 import { useRef, useState } from "react";
 import { site } from "@/data/site";
 import type { Dict } from "@/lib/i18n";
-import { Contact } from "./opening";
+import { cues } from "@/lib/timeline";
+import { useCue } from "@/lib/use-cue";
+import { Contact } from "./contact";
 import { useOS } from "./os-provider";
 
 type Action = "deck" | "work" | "mail";
@@ -24,11 +26,22 @@ function answer(text: string, r: Dict["replies"]): Message {
   return { text: r.fallback, action: "mail", original: text };
 }
 
-export function ClosingChat() {
+/**
+ * On large screens it is pinned where the desktop was. The window becomes its last bubble,
+ * see window-morph.tsx, and the rest comes in around it. `--v` runs from 0 to 1.
+ */
+export function ClosingChat({ beat }: { beat: MotionValue<number> }) {
   const { t, goTo } = useOS();
   const [messages, setMessages] = useState<Message[]>([]);
   const [draft, setDraft] = useState("");
   const list = useRef<HTMLDivElement>(null);
+  const [on, setOn] = useState(false);
+  useMotionValueEvent(beat, "change", (b) => setOn(b >= cues.chat));
+  const paper = useCue(beat, cues.chat, { delay: 0.12, duration: 0.5, bounce: 0 });
+  const head = useCue(beat, cues.chat, { delay: 0.62 });
+  const first = useCue(beat, cues.chat, { delay: 0.78, bounce: 0.3 });
+  const rest = useCue(beat, cues.chat, { delay: 1.05 });
+  const v = (value: MotionValue<number>) => ({ "--v": value }) as React.CSSProperties;
 
   const send = (text: string) => {
     if (!text.trim()) return;
@@ -71,22 +84,31 @@ export function ClosingChat() {
   return (
     <section
       id="chat"
-      className="relative z-10 flex min-h-svh flex-col bg-linear-to-b from-(--bg-top) to-bg px-5 pt-24 pb-6"
+      data-on={on}
+      className="closing relative z-10 flex min-h-svh flex-col px-5 pt-24 pb-6"
     >
+      <motion.div
+        style={v(paper)}
+        className="closing-paper absolute inset-0 -z-1 bg-linear-to-b from-(--bg-top) to-bg"
+      />
       <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col">
-        <Contact label={t.online} happy />
+        <motion.div style={v(head)} className="closing-pop">
+          <Contact label={t.online} happy />
+        </motion.div>
         <div
           ref={list}
           role="log"
           tabIndex={0}
           aria-label={t.nav.chat}
-          className="mt-8 max-h-[52svh] flex-1 space-y-2.5 overflow-y-auto overscroll-contain px-2 pb-4 text-lg sm:text-xl"
+          className="mt-8 max-h-[52svh] flex-1 space-y-2.5 overflow-y-auto px-2 pb-4 text-lg sm:text-xl"
         >
-          <p className="bubble">{t.done}</p>
-          <p className="bubble" data-tail>
+          <motion.p style={v(first)} className="closing-pop bubble origin-bottom-left">
+            {t.done}
+          </motion.p>
+          <p className="closing-bubble bubble" data-slot="bubble" data-tail>
             {t.anything}
           </p>
-          <div className="flex flex-wrap gap-2 pt-1 pb-2">
+          <motion.div style={v(rest)} className="closing-pop flex origin-top-left flex-wrap gap-2 pt-1 pb-2">
             <button type="button" onClick={() => send(t.replies.deck)} className={chip}>
               {t.replies.deck}
             </button>
@@ -95,7 +117,7 @@ export function ClosingChat() {
                 {label}
               </a>
             ))}
-          </div>
+          </motion.div>
           {messages.map((m, i) => (
             <motion.div
               key={i}
@@ -112,8 +134,9 @@ export function ClosingChat() {
             </motion.div>
           ))}
         </div>
-        <form
-          className="mt-4 flex items-center gap-2 rounded-full bg-panel p-1.5 pl-5 shadow-[0_0_0_1px_var(--line),0_8px_24px_-12px_rgb(0_0_0/.25)] focus-within:outline-2 focus-within:outline-accent"
+        <motion.form
+          style={v(rest)}
+          className="closing-rise mt-4 flex items-center gap-2 rounded-full bg-panel p-1.5 pl-5 shadow-[0_0_0_1px_var(--line),0_8px_24px_-12px_rgb(0_0_0/.25)] focus-within:outline-2 focus-within:outline-accent"
           onSubmit={(e) => {
             e.preventDefault();
             send(draft);
@@ -134,10 +157,10 @@ export function ClosingChat() {
           >
             <ArrowUp className="size-5" />
           </button>
-        </form>
-        <p className="mt-6 text-center text-sm text-soft">
+        </motion.form>
+        <motion.p style={v(rest)} className="closing-rise mt-6 text-center text-sm text-soft">
           © 2026 {site.fullName}
-        </p>
+        </motion.p>
       </div>
     </section>
   );
