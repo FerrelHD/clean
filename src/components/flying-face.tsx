@@ -16,6 +16,9 @@ export const chatMotion = (phase: Phase) => ({
     opacity: { duration: 0.28, delay: phase === "recall" ? 0.3 : 0 },
     y: { type: "spring", duration: 0.6, bounce: 0, delay: phase === "recall" ? 0.24 : 0 },
   } as const,
+  // On a busy computer the fade can end without its last frame, which left the portrait showing
+  // behind the menu bar. This hides it whatever happens to the fade.
+  style: phase === "hero" ? ({ visibility: "hidden", transition: "visibility 0s .35s" } as const) : undefined,
 });
 
 /**
@@ -76,6 +79,7 @@ export function FlyingFace() {
       initial={false}
       animate={locked ? { opacity: 1, y: 0 } : look.animate}
       transition={look.transition}
+      style={look.style}
       className="pointer-events-none absolute inset-0 z-10"
     >
       <motion.div id="face" style={style} className="absolute top-0 left-0">
