@@ -137,8 +137,8 @@ function Journey() {
     <section className={`${card} p-4`}>
       <h2 className="text-xs font-medium text-soft">{t.journey}</h2>
       <ol className={`relative mt-2.5 h-full space-y-2.5 pl-5 text-[13px] leading-tight ${fade}`}>
-        <span className="absolute top-1.5 bottom-6 left-[5px] w-px bg-linear-to-b from-accent to-transparent" />
-        <li className="relative">
+        <span className="line-in absolute top-1.5 bottom-6 left-[5px] w-px bg-linear-to-b from-accent to-transparent" />
+        <li className="row-in relative">
           <span className="absolute top-0.5 -left-5 size-[11px] rounded-full bg-accent ring-3 ring-accent/20" />
           <p className="font-semibold">Universitas Indonesia</p>
           <p className="mt-0.5 text-xs text-soft">{t.journeyNow}</p>
@@ -146,8 +146,8 @@ function Journey() {
             <span className="size-1.5 rounded-full bg-current" /> {t.open}
           </p>
         </li>
-        {journey.map((j) => (
-          <li key={j.slug} className="relative">
+        {journey.map((j, i) => (
+          <li key={j.slug} style={{ "--i": i + 1 } as React.CSSProperties} className="row-in relative">
             <span className="absolute top-1 -left-[17px] size-[5px] rounded-full bg-ghost" />
             <Link
               href={`/${lang}/work/${j.slug}`}
@@ -177,8 +177,9 @@ function Stack() {
         aria-label={t.stack}
         className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-3 [scrollbar-width:none]"
       >
-        {stack.map((s) => (
-          <li key={s.id} className="flex items-center gap-2.5 border-b border-line py-2 last:border-0">
+        {stack.map((s, i) => (
+          // Further down they are out of sight, and all come in together.
+          <li key={s.id} style={{ "--i": Math.min(i, 6) + 2 } as React.CSSProperties} className="row-in flex items-center gap-2.5 border-b border-line py-2 last:border-0">
             <LogoTile id={s.id} className="size-7" />
             <span className="text-[13px] leading-tight font-semibold">
               {logos[s.id].name}

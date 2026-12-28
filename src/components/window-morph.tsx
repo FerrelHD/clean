@@ -40,7 +40,7 @@ const placeAt = (b: number, wide: boolean): Place => {
 const delayTo = (to: Spot, from: Spot) => {
   if (to === "folder") return from === "window" ? 0.16 : 0.04;
   if (to === "window") return from === "bubble" ? 0.12 : 0.04;
-  if (to === "bubble") return 0.4; // the project images gather first
+  if (to === "bubble") return 0.46; // the project images gather first
   if (from === "clock") return PULL + 0.04; // the paragraph falls in first
   return from === "folder" ? 0.14 : 0;
 };
@@ -49,7 +49,7 @@ const delayTo = (to: Spot, from: Spot) => {
 const fadeTo = (to: Spot, from: Spot) => {
   if (to === "folder") return from === "window" ? 0.16 : 0.08;
   if (to === "window") return 0.12;
-  if (to === "bubble") return 0.44;
+  if (to === "bubble") return 0.5;
   if (from === "clock") return PULL + 0.1;
   return from === "folder" ? 0.2 : 0;
 };
@@ -69,6 +69,9 @@ function measure(layer: HTMLElement, spot: Spot): Box | null {
   const r = { clock: slot.h * 0.233, folder: 16, window: 24 }[spot as string] ?? Math.min(slot.h / 2, 32);
   return { ...slot, r, turn: 0 };
 }
+
+/** How far each picture leans in the pile they make in the middle of the window. */
+const lean = [-16, 11, -7, 14, -12, 9];
 
 /** Seconds between one project picture setting off and the next. */
 const STEP = 0.05;
@@ -130,6 +133,13 @@ export function WindowMorph({ beat }: { beat: MotionValue<number> }) {
     const { slots, middle } = readWindow(root);
     const cards = readCards(root);
     const all = tiles.current.filter((tile) => tile !== null);
+    const pile = (i: number) => ({
+      ...middle,
+      x: middle.x + ((i % 3) - 1) * 9,
+      y: middle.y + (i < 3 ? -4 : 4),
+      turn: lean[i],
+      edge: 2,
+    });
     const spring = (i: number) => ({ type: "spring", duration: 0.62, bounce: 0.14, delay: delay + i * STEP }) as const;
 
     if (to === "window") {
@@ -139,7 +149,7 @@ export function WindowMorph({ beat }: { beat: MotionValue<number> }) {
         if (!tile.busy()) {
           if (from === "bubble" && !slot) return [];
           tile.show(slot?.src || cards[i].src);
-          tile.jump(from === "bubble" ? middle : cards[i].now);
+          tile.jump(from === "bubble" ? pile(i) : cards[i].now);
         }
         if (slot) waitFor(slot, "all");
         // Its words come in as it is about to land.
@@ -170,7 +180,11 @@ export function WindowMorph({ beat }: { beat: MotionValue<number> }) {
       }
       return spill
         ? tile.fly(cards[i].rest, { ...spring(i), delay: delay + i * 0.03 })
-        : tile.fly(middle, { type: "spring", duration: 0.42, bounce: 0, delay: delay + i * 0.025 }, { duration: 0.14, delay: delay + i * 0.025 + 0.22 });
+        : tile.fly(
+            pile(i),
+            { type: "spring", duration: 0.48, bounce: 0, delay: delay + i * 0.022 },
+            { duration: 0.12, delay: delay + i * 0.022 + 0.22 },
+          );
     });
   }, []);
 
@@ -307,7 +321,7 @@ export function WindowMorph({ beat }: { beat: MotionValue<number> }) {
             <span
               style={{
                 opacity: face.spot === "bubble" ? 0 : 1,
-                transition: "opacity .14s .34s",
+                transition: "opacity .14s .4s",
               }}
               className="absolute inset-y-2 left-2 w-52 max-w-[30%] overflow-hidden rounded-2xl bg-side p-5 shadow-[inset_0_0_0_1px_var(--line)]"
             >

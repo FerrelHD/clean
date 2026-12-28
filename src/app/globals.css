@@ -249,6 +249,30 @@
   .from-right {
     --way: calc((var(--p) - 1) * (100% + 2rem));
   }
+  /* Once a widget is out, its rows come in one by one. They leave with it. */
+  .row-in,
+  .line-in {
+    opacity: 0;
+    transition: opacity 0s 0.4s;
+  }
+  .row-in {
+    translate: 0 10px;
+  }
+  .line-in {
+    scale: 1 0;
+    transform-origin: top;
+  }
+  .desk[data-on="true"] :is(.row-in, .line-in) {
+    opacity: 1;
+    translate: none;
+    scale: none;
+    transition:
+      opacity 0.35s ease-out,
+      translate 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+      scale 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    transition-delay: calc(1.02s + var(--i, 0) * 0.07s);
+  }
+
   /* An open project pushes them off the screen. */
   :is(.from-left, .from-right, .dock-in) {
     transition: translate 0.55s cubic-bezier(0.22, 1, 0.36, 1);
@@ -1200,6 +1224,8 @@
   .from-left,
   .from-right,
   .dock-in,
+  .row-in,
+  .line-in,
   .project-words > * {
     transition: none !important;
   }
