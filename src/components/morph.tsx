@@ -5,7 +5,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { site } from "@/data/site";
 import { bootLeft, cues } from "@/lib/timeline";
 import { slotRect, useBox, type Box } from "@/lib/use-box";
-import { Clock } from "./clock";
+import { Clock, useOpenSky } from "./clock";
 import { Avatar } from "./menu-bar";
 import { useOS } from "./os-provider";
 
@@ -35,6 +35,7 @@ export function Morph({ spot, beat, happy }: { spot: Spot; beat: MotionValue<num
   const calm = useReducedMotionConfig();
   const { style, jump, fly } = useBox();
   const scale = useMotionValue(1);
+  const sky = useOpenSky(beat);
   const opacity = useMotionValue(0);
   // The typing dots slide out from under the first message, so what is still above this line is cut.
   const line = useMotionValue(-1);
@@ -215,7 +216,7 @@ export function Morph({ spot, beat, happy }: { spot: Spot; beat: MotionValue<num
         </span>
       </span>
       <span {...layer("clock")}>
-        <Clock className="intro-size size-full rounded-[inherit]" />
+        <Clock open={sky} className="intro-size size-full rounded-[inherit]" />
       </span>
     </motion.div>
   );

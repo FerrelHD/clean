@@ -17,7 +17,7 @@ import { useCue } from "@/lib/use-cue";
 import { useNudge } from "@/lib/use-nudge";
 import { useWide } from "@/lib/use-wide";
 import { WindowMorph } from "./window-morph";
-import { Clock } from "./clock";
+import { Clock, flipSky, useOpenSky } from "./clock";
 import { DeviceStage, useDevice } from "./devices";
 import { FolderArt } from "./folder";
 import { FlyingFace } from "./flying-face";
@@ -143,6 +143,7 @@ function Intro({ beat }: Scene) {
   const tiles = useTiles(beat);
   const visibility = useVisibility(opacity);
   const words = useMemo(() => t.intro.split(" "), [t]);
+  const sky = useOpenSky(beat);
 
   // About a hundred letters move at once, so this writes styles directly instead of
   // giving every letter its own motion value. Entrances are springs, only the ink
@@ -213,10 +214,12 @@ function Intro({ beat }: Scene) {
               <span
                 key={w}
                 data-slot="clock"
+                data-cursor={sky ? t.cursor.press : undefined}
+                onClick={sky ? flipSky : undefined}
                 className="relative -top-[.06em] mr-[.24em] inline-block h-[1.2em] align-middle opacity-(--clock,0)"
                 style={{ width: "calc(1.36em + var(--grow, 0) * 2.62em)" }}
               >
-                <Clock className="size-full rounded-[.28em]" />
+                <Clock open={sky} className="size-full rounded-[.28em]" />
               </span>
             );
           if (word === "[tools]")

@@ -1,15 +1,52 @@
 "use client";
 
-import { Moon, Sun } from "lucide-react";
+import { Moon, Sun, Sunrise, Sunset } from "lucide-react";
+import type { MotionValue } from "motion/react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { site } from "@/data/site";
+import { cues } from "@/lib/timeline";
 import { useNow } from "./os-provider";
+import { Rolling } from "./rolling";
 
-const isDay = (hour: number) => hour >= 6 && hour < 18;
+type Light = "dawn" | "day" | "dusk" | "night";
+const lightAt = (hour: number): Light =>
+  hour < 5 || hour >= 19 ? "night" : hour < 7 ? "dawn" : hour < 17 ? "day" : "dusk";
+const icons = { dawn: Sunrise, day: Sun, dusk: Sunset, night: Moon };
 
-/** Real local time in Depok, with the next few hours of day and night. */
-export function Clock({ className = "", style }: { className?: string; style?: React.CSSProperties }) {
+const AHEAD = [0, 6, 12]; // the hours next to the time, counted from now
+
+// The card is drawn in several places as it turns into other things, so they share this.
+let flipped = false;
+const watchers = new Set<() => void>();
+const watch = (cb: () => void) => {
+  watchers.add(cb);
+  return () => void watchers.delete(cb);
+};
+/** Looks at the sky twelve hours from now, or back at the current one. */
+export const flipSky = () => {
+  flipped = !flipped;
+  watchers.forEach((cb) => cb());
+};
+
+/** Whether the scroll has reached the point where the card opens up. */
+export function useOpenSky(beat: MotionValue<number>) {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const check = (b: number) => setOpen(b >= cues.grow);
+    check(beat.get());
+    return beat.on("change", check);
+  }, [beat]);
+  return open;
+}
+
+/**
+ * The sky over Depok. Closed, it waits at five in the morning. Opened, it moves on to the real
+ * local time: the digits roll, the sun or the moon rises and the hours ahead pop in.
+ */
+export function Clock({ open, className = "" }: { open: boolean; className?: string }) {
   const now = useNow();
-  const time = now
+  const far = useSyncExternalStore(watch, () => flipped, () => false);
+  const local = now
     ? new Intl.DateTimeFormat("en", {
         hour: "2-digit",
         minute: "2-digit",
@@ -17,29 +54,49 @@ export function Clock({ className = "", style }: { className?: string; style?: R
         timeZone: site.timeZone,
       }).format(now)
     : "12:00";
-  const hour = parseInt(time);
+  const hour = parseInt(local);
+  const shown = open ? (hour + (far ? 12 : 0)) % 24 : 5;
+  const time = `${String(shown).padStart(2, "0")}:${open ? local.slice(3) : "00"}`;
   return (
-    <span
-      className={`flex items-center gap-[.14em] overflow-hidden bg-linear-to-b px-[.16em] font-semibold tracking-normal text-white shadow-lg ${isDay(hour) ? "from-[#1c62c4] to-[#6aaef0]" : "from-[#111a3c] to-[#3a4f8f]"} ${className}`}
-      style={style}
-    >
-      <span className="w-[1.04em] shrink-0 whitespace-nowrap">
-        <span className="block text-[.18em] leading-tight font-semibold">{site.city}</span>
-        <span className="block text-[.37em] leading-tight font-medium tabular-nums">{time}</span>
-        <span className="block text-[.15em] leading-tight font-medium opacity-90">GMT+7</span>
+    <span className={`sky ${className}`} data-light={lightAt(shown)} data-open={open} data-far={far}>
+      <i className="sky-day" />
+      <i className="sky-glow" />
+      <i className="sky-stars" />
+      <i className="sky-stars" data-late />
+      <i className="sky-cloud" />
+      <i className="sky-cloud" data-late />
+      <span className="sky-now">
+        <svg viewBox="0 0 24 24" className="sky-sun">
+          <circle cx="12" cy="12" r="5.200" fill="#ffd84d" />
+          <path
+            d="M12 1.600v2.600M12 19.800v2.600M1.600 12h2.600M19.800 12h2.600M4.650 4.650l1.840 1.840M17.510 17.510l1.840 1.840M4.650 19.350l1.840-1.840M17.510 6.490l1.840-1.840"
+            stroke="#ffd84d"
+            strokeWidth="2.100"
+            strokeLinecap="round"
+          />
+        </svg>
+        <svg viewBox="0 0 24 24" className="sky-moon">
+          <path d="M20.500 14.600A9 9 0 0 1 9.400 3.500a9 9 0 1 0 11.100 11.100z" fill="#fff3c9" />
+          <circle cx="8.800" cy="13.600" r="1.300" fill="#e2d19a" />
+          <circle cx="13" cy="17.400" r=".9" fill="#e2d19a" />
+        </svg>
+        <span className="sky-time">
+          <Rolling text={time} />
+        </span>
       </span>
-      {[1, 2, 3, 4, 5].map((i) => {
-        const h = (hour + i) % 24;
-        const Icon = isDay(h) ? Sun : Moon;
-        return (
-          <span key={i} className="flex w-[.36em] shrink-0 flex-col items-center gap-[.07em]">
-            <span className="text-[.16em] leading-none font-semibold tabular-nums">
-              {String(h).padStart(2, "0")}
+      <span className="sky-hours">
+        <i className="sky-mark" />
+        {AHEAD.map((ahead, i) => {
+          const h = (hour + ahead) % 24;
+          const Icon = icons[lightAt(h)];
+          return (
+            <span key={ahead} className="sky-hour" style={{ "--n": i } as React.CSSProperties}>
+              <span>{String(h).padStart(2, "0")}</span>
+              <Icon strokeWidth={2.2} />
             </span>
-            <Icon className="size-[.27em] fill-[#ffe08a] text-[#ffe08a]" />
-          </span>
-        );
-      })}
+          );
+        })}
+      </span>
     </span>
   );
 }
