@@ -360,7 +360,7 @@
     url("/stars.svg") 50% 0 repeat-x,
     linear-gradient(#060a1c, #0d1738 55%, #24386f);
 }
-/* One picture that repeats sideways. */
+/* Two copies of one picture that repeats sideways, so moving by one copy looks endless. */
 .clouds {
   --width: max(110cqw, 175cqh);
   position: absolute;
@@ -380,6 +380,23 @@
 @media (min-aspect-ratio: 2/1) {
   .clouds-thin {
     bottom: -20cqh;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lock .clouds {
+    animation: clouds 110s linear infinite;
+  }
+  /* Higher up, so they seem slower. */
+  .lock .clouds-thin {
+    animation-duration: 190s;
+  }
+  .lock[inert] .clouds {
+    animation-play-state: paused;
+  }
+}
+@keyframes clouds {
+  from {
+    transform: translateX(-50%);
   }
 }
 /* Turns around the middle of the notification, which sits at three quarters of the screen. */
