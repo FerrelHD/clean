@@ -1007,19 +1007,21 @@
 }
 
 /* Drawn once ahead of time, too faint for the eye. See use-rehearsal.ts. */
-[data-rehearse] {
+[data-rehearse="on"] {
   visibility: visible !important;
   opacity: 0.004 !important;
   pointer-events: none !important;
 }
-[data-rehearse] * {
+[data-rehearse="on"] * {
   visibility: visible !important;
   opacity: 1 !important;
+}
+[data-rehearse] * {
   content-visibility: visible !important;
   transition: none !important;
 }
 /* The travelling shapes have no size until they are needed. */
-[data-rehearse] #window-morph {
+[data-rehearse="on"] #window-morph {
   width: 60vw !important;
   height: 60vh !important;
 }
