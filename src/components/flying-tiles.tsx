@@ -117,7 +117,7 @@ export function readWindow(layer: HTMLElement) {
   return { slots, middle };
 }
 
-/** The cards around the open folder: which project, where each is now, and where it rests. */
+/** The cards around the open folder: which project, where each is now, where it rests, and where it comes from. */
 export function readCards(layer: HTMLElement) {
   const o = layer.getBoundingClientRect();
   return [...document.querySelectorAll<HTMLElement>("[data-card]")].map((card, i) => {
@@ -131,6 +131,7 @@ export function readCards(layer: HTMLElement) {
       return { x: cx - o.x - w / 2, y: cy - o.y - h / 2, w, h, r: RADIUS.card, turn, opacity, edge: 4, cut: 0 };
     };
     const { x, y, r } = cardFlights[i];
+    const folder = card.parentElement!.getBoundingClientRect();
     return {
       slug: card.dataset.card,
       src: card.querySelector("img")?.currentSrc ?? "",
@@ -142,6 +143,7 @@ export function readCards(layer: HTMLElement) {
         +style.opacity,
       ),
       rest: pose(scene.x + scene.width * (0.5 + x), scene.y + scene.height * (0.5 + y), 1, r, 1),
+      home: pose(folder.x + folder.width / 2, folder.y + folder.height * 0.58, 0.35, 0, 0),
     };
   });
 }
