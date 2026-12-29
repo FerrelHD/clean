@@ -349,19 +349,38 @@
   }
 }
 
-/*
- * Wallpaper, see wallpaper.tsx. A phone only shows a third of its width: the part with two whole
- * faces, and trees and sky behind the clock.
- */
+/* Wallpaper, see wallpaper.tsx: a blue sky, and a night sky with stars in the dark theme. */
 .wallpaper {
-  background: #6d8f5a url("/wallpaper.webp") 49% 50% / cover no-repeat;
+  container-type: size;
+  overflow: hidden;
+  background: linear-gradient(#1c62d6, #3d8bea 55%, #9fd0fa);
 }
 .dark .wallpaper {
-  background-image: linear-gradient(rgb(7 10 20 / 0.6), rgb(7 10 20 / 0.6)), url("/wallpaper.webp");
+  background:
+    url("/stars.svg") 50% 0 repeat-x,
+    linear-gradient(#060a1c, #0d1738 55%, #24386f);
 }
-/* The wallpaper is bright and busy, so the clock brings its own dark behind it. */
-.lock-clock {
-  filter: drop-shadow(0 0 1.5px rgb(0 0 0 / 0.8)) drop-shadow(0 1px 9px rgb(0 0 0 / 0.75));
+/* One picture that repeats sideways. */
+.clouds {
+  --width: max(110cqw, 175cqh);
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: calc(var(--width) * 2);
+  height: calc(var(--width) * 0.42);
+  background: url("/clouds.avif") 0 0 / 50% 100%;
+}
+.clouds-thin {
+  background-image: url("/clouds-thin.avif");
+}
+.dark .clouds {
+  opacity: 0.26;
+}
+/* In a wide, low window the thin ones would pass right behind the clock. */
+@media (min-aspect-ratio: 2/1) {
+  .clouds-thin {
+    bottom: -20cqh;
+  }
 }
 /* Turns around the middle of the notification, which sits at three quarters of the screen. */
 .note-nudge {
