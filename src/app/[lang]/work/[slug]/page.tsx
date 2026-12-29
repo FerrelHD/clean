@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ProjectWindow } from "@/components/project-window";
+import { caseStudies } from "@/data/case-studies";
 import { getProject, projectLine, projects } from "@/data/projects";
 import { dict, isLang } from "@/lib/i18n";
 
@@ -34,8 +35,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function Page({ params }: Props) {
-  const { lang, project: p, t } = await load(params);
-  const next = projects[(projects.indexOf(p) + 1) % projects.length];
+  const { lang, project, t } = await load(params);
+  const p = { ...project, ...caseStudies[project.slug] };
+  const next = projects[(projects.indexOf(project) + 1) % projects.length];
   const links = [
     { href: p.live, label: t.project.live, Icon: ArrowUpRight },
     { href: p.download, label: t.project.download, Icon: Download },

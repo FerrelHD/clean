@@ -14,18 +14,6 @@ export type Project = {
   download?: string;
   github?: string;
   video?: string; // "#t=2" skips the loading screen at the start
-  tagline: string;
-  role: string;
-  context: string;
-  metrics: { label: string; value: string }[];
-  problem: { headline: string; description: string };
-  architecture: {
-    headline: string;
-    description: string;
-    highlights: { title: string; detail: string }[];
-  };
-  features: { title: string; description: string; tag: string }[];
-  takeaways: string[];
 };
 
 export const projects = data as Project[];
