@@ -13,13 +13,13 @@ import { cues, PULL } from "@/lib/timeline";
 import { slotRect, useBox, useSkipped, type Box } from "@/lib/use-box";
 import { springs, useCue } from "@/lib/use-cue";
 import { useWide } from "@/lib/use-wide";
-import { Compass, useOpenCompass } from "./compass";
+import { Spidey, useOpenCard } from "./spidey";
 import { FlyingTile, readCards, readWindow, TILES, waitFor, type Tile } from "./flying-tiles";
 import { cardsFree, FolderArt, FRONT } from "./folder";
 import { TrafficLights } from "./icons";
 import { useOS } from "./os-provider";
 
-const spots = ["compass", "typing", "reply", "folder", "window", "bubble"] as const;
+const spots = ["card", "typing", "reply", "folder", "window", "bubble"] as const;
 type Spot = (typeof spots)[number];
 /** "away" is everything before the paragraph, where it has nothing to do. */
 type Place = Spot | "away";
@@ -28,7 +28,7 @@ const OPEN = -38; // degrees, how far the folder's front leans
 
 const placeAt = (b: number): Place => {
   if (b < cues.grow) return "away";
-  if (b < cues.ask) return "compass";
+  if (b < cues.ask) return "card";
   if (b < cues.reply) return "typing";
   if (b < cues.folder) return "reply";
   if (b < cues.desk) return "folder";
@@ -40,7 +40,7 @@ const delayTo = (to: Spot, from: Spot, wide: boolean) => {
   if (to === "folder") return from === "window" ? 0.16 : 0.04;
   if (to === "window") return from === "bubble" ? 0.12 : 0.04;
   if (to === "bubble") return wide ? 0.46 : 0.14; // on large screens the project images gather first
-  if (from === "compass") return PULL + 0.04; // the paragraph falls in first
+  if (from === "card") return PULL + 0.04; // the paragraph falls in first
   return from === "folder" ? 0.14 : 0;
 };
 
@@ -49,7 +49,7 @@ const fadeTo = (to: Spot, from: Spot, wide: boolean) => {
   if (to === "folder") return from === "window" ? 0.16 : 0.08;
   if (to === "window") return 0.12;
   if (to === "bubble") return wide ? 0.5 : 0.18;
-  if (from === "compass") return PULL + 0.1;
+  if (from === "card") return PULL + 0.1;
   return from === "folder" ? 0.2 : 0;
 };
 
@@ -80,7 +80,7 @@ function measure(layer: HTMLElement, spot: Spot): Box | null {
     slot.y = Math.max(slot.y, -60);
     slot.h = end - slot.y;
   }
-  const r = { compass: slot.h * 0.233, folder: 16, window: 24 }[spot as string] ?? Math.min(slot.h / 2, 32);
+  const r = { card: slot.h * 0.233, folder: 16, window: 24 }[spot as string] ?? Math.min(slot.h / 2, 32);
   return { ...slot, r, turn: 0 };
 }
 
@@ -97,7 +97,7 @@ const waitForNone = () =>
   document.querySelectorAll("[data-waiting]").forEach((item) => item.removeAttribute("data-waiting"));
 
 /**
- * One object is the compass, the typing dots, the answer, the folder, the window and the last chat bubble.
+ * One object is the card, the typing dots, the answer, the folder, the window and the last chat bubble.
  * It only shows while it travels. In between, the real element is visible, which each one
  * reads from a variable of its own, such as `--show-folder`.
  */
@@ -122,7 +122,7 @@ export function WindowMorph({ beat }: { beat: MotionValue<number> }) {
   const flying = useRef(false);
   const tiles = useRef<(Tile | null)[]>([]);
   const spilled = useRef(false); // the pictures are on their way out of the window, to around the folder
-  const unfolded = useOpenCompass(beat);
+  const unfolded = useOpenCard(beat);
 
   useEffect(() => {
     const check = (b: number) => setPlace(placeAt(b));
@@ -143,7 +143,7 @@ export function WindowMorph({ beat }: { beat: MotionValue<number> }) {
     return () => window.removeEventListener("scroll", follow);
   }, [drift, opacity]);
 
-  const spot = place === "away" ? "compass" : place;
+  const spot = place === "away" ? "card" : place;
   const [face, setFace] = useState<{ spot: Spot; from: Spot; back: boolean }>({ spot, from: spot, back: false });
   if (face.spot !== spot)
     setFace({ spot, from: face.spot, back: spots.indexOf(spot) < spots.indexOf(face.spot) });
@@ -350,12 +350,12 @@ export function WindowMorph({ beat }: { beat: MotionValue<number> }) {
       {/* While the paragraph's own card is up, this one is kept up to date to take over from it. */}
       <motion.div
         id="window-morph"
-        style={{ ...box.style, y, opacity, contentVisibility: place === "compass" ? "visible" : contentVisibility }}
+        style={{ ...box.style, y, opacity, contentVisibility: place === "card" ? "visible" : contentVisibility }}
         className="absolute top-0 left-0"
       >
-        <span {...look("compass")}>
+        <span {...look("card")}>
           <span className="intro-size absolute inset-0 rounded-[inherit]">
-            <Compass open={unfolded} plain={face.spot !== "compass"} className="size-full rounded-[inherit]" />
+            <Spidey open={unfolded} plain={face.spot !== "card"} className="size-full rounded-[inherit]" />
           </span>
         </span>
         <span {...look("typing")}>

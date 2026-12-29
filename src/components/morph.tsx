@@ -6,13 +6,13 @@ import { site } from "@/data/site";
 import { bootLeft, cues } from "@/lib/timeline";
 import { bootBox, slotRect, useBox, useSkipped, type Box } from "@/lib/use-box";
 import { springs } from "@/lib/use-cue";
-import { Compass, useOpenCompass } from "./compass";
+import { Spidey, useOpenCard } from "./spidey";
 import { Avatar } from "./menu-bar";
 import { useOS } from "./os-provider";
 import { Words } from "./words";
 
 /** The places the shape visits, in order. Each has a `data-slot` element holding its spot. */
-export const spots = ["note", "hey", "typing", "photo", "compass"] as const;
+export const spots = ["note", "hey", "typing", "photo", "card"] as const;
 export type Spot = (typeof spots)[number];
 
 const easeOut = [0.33, 1, 0.68, 1] as const;
@@ -23,14 +23,14 @@ function measure(page: HTMLElement, spot: Spot): Box | null {
   const slot = slotRect(spot, (spot === "note" && page.parentElement?.querySelector(".lock")) || page);
   if (!slot) return null;
   const { w, h } = slot;
-  const r = { note: 27, hey: h / 2, typing: h / 2, photo: w * 0.26, compass: h * 0.233 }[spot];
+  const r = { note: 27, hey: h / 2, typing: h / 2, photo: w * 0.26, card: h * 0.233 }[spot];
   return { ...slot, r, turn: spot === "photo" ? TILT : 0 };
 }
 
 /**
- * One object that is the notification, then a bubble, then the photo, then the compass.
+ * One object that is the notification, then a bubble, then the photo, then the card.
  * It springs between slots. Once it lands on one that has a real element ("hey" and
- * "compass"), it hides and that element takes over, see `--hey` and `--compass`.
+ * "card"), it hides and that element takes over, see `--hey` and `--card`.
  */
 export function Morph({ spot, beat, happy }: { spot: Spot; beat: MotionValue<number>; happy: boolean }) {
   const { t } = useOS();
@@ -38,7 +38,7 @@ export function Morph({ spot, beat, happy }: { spot: Spot; beat: MotionValue<num
   const calm = useReducedMotionConfig();
   const { style, jump, fly } = useBox();
   const scale = useMotionValue(1);
-  const unfolded = useOpenCompass(beat);
+  const unfolded = useOpenCard(beat);
   const opacity = useMotionValue(0);
   const contentVisibility = useSkipped(opacity);
   // The typing dots slide out from under the first message, so what is still above this line is cut.
@@ -56,14 +56,14 @@ export function Morph({ spot, beat, happy }: { spot: Spot; beat: MotionValue<num
   if (face.spot !== spot)
     setFace({ spot, from: face.spot, back: spots.indexOf(spot) < spots.indexOf(face.spot) });
 
-  /** Tells the page whether the real "hey" bubble or compass may show. */
-  const hand = useCallback((name: "--hey" | "--compass", on: boolean) => {
+  /** Tells the page whether the real "hey" bubble or card may show. */
+  const hand = useCallback((name: "--hey" | "--card", on: boolean) => {
     root.current?.closest<HTMLElement>("#stage")?.style.setProperty(name, on ? "1" : "0");
   }, []);
   const land = useCallback(
     (at: Spot) => {
       flying.current = false;
-      if (at !== "hey" && at !== "compass") return;
+      if (at !== "hey" && at !== "card") return;
       hand(`--${at}`, true);
       opacity.jump(0);
       // Now, not with the next frame, or both would show at once and their shadows add up.
@@ -80,9 +80,9 @@ export function Morph({ spot, beat, happy }: { spot: Spot; beat: MotionValue<num
     redo.current = false;
     last.current = spot;
     if (from === spot) return jump(to);
-    if (spot !== "compass") hand("--compass", false);
-    if (from === "compass" && !flying.current) {
-      const start = measure(page, "compass");
+    if (spot !== "card") hand("--card", false);
+    if (from === "card" && !flying.current) {
+      const start = measure(page, "card");
       if (start) jump(start);
     }
     if (spot === "note") hand("--hey", false);
@@ -138,20 +138,20 @@ export function Morph({ spot, beat, happy }: { spot: Spot; beat: MotionValue<num
       const pop = animate(scale, [0.4, 1], springs.pop);
       return () => pop.complete();
     }
-    if (spot === "compass" || (spot === "typing" && !emerging)) delay = 0.26; // let the hero fall into the photo first
+    if (spot === "card" || (spot === "typing" && !emerging)) delay = 0.26; // let the hero fall into the photo first
 
     flying.current = true;
-    // Into the compass it comes to a stop all at once. A spring would keep on settling by less than
+    // Into the card it comes to a stop all at once. A spring would keep on settling by less than
     // a pixel, some sides longer than others, and make the fine lines of the dial tremble.
     const runs = fly(
       to,
-      spot === "compass" ? { duration: 0.58, ease: easeOut, delay } : { ...springs.morph, visualDuration: 0.6, delay },
+      spot === "card" ? { duration: 0.58, ease: easeOut, delay } : { ...springs.morph, visualDuration: 0.6, delay },
     );
     let current = true;
     Promise.all(runs).then(() => current && land(spot));
     // Scrolled ahead before it arrived: hand over now, or it would hang over the next scene.
     const stop = beat.on("change", (b) => {
-      if (spot !== "compass" || b < cues.grow || !flying.current) return;
+      if (spot !== "card" || b < cues.grow || !flying.current) return;
       runs.forEach((run) => run.complete());
       land(spot);
     });
@@ -189,7 +189,7 @@ export function Morph({ spot, beat, happy }: { spot: Spot; beat: MotionValue<num
     const time = noted || (face.spot === "hey" && face.from === "note") ? 0.35 : 0.2;
     // The layer on top fades and the one below is switched, so nothing shows through.
     const wait =
-      name === "compass" || (name === "photo" && (face.spot === "compass" || face.spot === "typing")) ? 0.26 : 0;
+      name === "card" || (name === "photo" && (face.spot === "card" || face.spot === "typing")) ? 0.26 : 0;
     const fades = on ? !face.back : face.back;
     const relocks = noted && face.from === "typing";
     // These two look the same but for the words, so there is nothing to fade.
@@ -241,10 +241,15 @@ export function Morph({ spot, beat, happy }: { spot: Spot; beat: MotionValue<num
       <span {...layer("photo")}>
         <span className="absolute inset-0 overflow-hidden rounded-[inherit] bg-white p-[4%] shadow-[0_14px_34px_-10px_rgb(0_0_0/.45)]">
           <Avatar className="size-full rounded-[24%]!" happy={happy} />
+          {/* The face goes before the mask comes, or both would show at once. */}
+          <span
+            className="absolute inset-[4%] rounded-[24%] bg-linear-to-b from-[#b1bad5] to-[#747fa2]"
+            style={{ opacity: face.spot === "card" ? 1 : 0, transition: `opacity .14s ${face.spot === "card" ? 0.12 : 0.2}s` }}
+          />
         </span>
       </span>
-      <span {...layer("compass")}>
-        <Compass open={unfolded} className="intro-size size-full rounded-[inherit]" />
+      <span {...layer("card")}>
+        <Spidey open={unfolded} className="intro-size size-full rounded-[inherit]" />
       </span>
     </motion.div>
   );

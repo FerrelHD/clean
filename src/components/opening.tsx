@@ -20,7 +20,7 @@ import { beatAt, clamp, cues, INK, mix, PULL } from "@/lib/timeline";
 import { springs, useCue } from "@/lib/use-cue";
 import { useNudge } from "@/lib/use-nudge";
 import { useWide } from "@/lib/use-wide";
-import { Compass, turnCompass, useOpenCompass } from "./compass";
+import { Spidey, wink, useOpenCard } from "./spidey";
 import { DeviceStage, useDevice } from "./devices";
 import { CARD_RISE, cardFlights, cardPeeks, cardsFree, FolderArt, PHONE_SPREAD } from "./folder";
 import { FlyingFace } from "./flying-face";
@@ -74,7 +74,7 @@ export function Opening({ beat }: Scene) {
   }, [beat, setPhase]);
 
   const spot: Spot =
-    phase === "lock" ? "note" : phase === "chat" && !typing ? "hey" : phase !== "hero" ? "typing" : past ? "compass" : "photo";
+    phase === "lock" ? "note" : phase === "chat" && !typing ? "hey" : phase !== "hero" ? "typing" : past ? "card" : "photo";
   return (
     <div>
       <div ref={stage} id="stage" className="sticky top-0 h-svh overflow-clip">
@@ -158,7 +158,7 @@ function middle(node: HTMLElement, root: HTMLElement) {
 const MARGIN = 20; // what stays free beside the paragraph
 const MENU = 84; // and above it
 
-/** Moves the paragraph so that its compass opens where the photo was, as far as it fits. */
+/** Moves the paragraph so that its card opens where the photo was, as far as it fits. */
 function align(el: HTMLElement) {
   const text = el.querySelector<HTMLElement>(".intro-size")!;
   const card = el.querySelector<HTMLElement>("[data-room]")!;
@@ -173,7 +173,7 @@ function align(el: HTMLElement) {
   text.style.top = `${fit(to.y - at.y, MENU - offsetTop, el.offsetHeight - MARGIN - offsetTop - offsetHeight)}px`;
 }
 
-/** The resting layout of the paragraph, and each piece's way to the compass. */
+/** The resting layout of the paragraph, and each piece's way to the card. */
 function measureIntro(el: HTMLElement) {
   const words = [...el.querySelectorAll<HTMLElement>("[data-word]")].map((node) => ({ node }));
   const letters = [...el.querySelectorAll<HTMLElement>("[data-letter]")].map((node) => ({ node }));
@@ -212,12 +212,12 @@ function Intro({ beat }: Scene) {
   const opacity = useCue(beat, cues.intro, { delay: 0.2, bounce: 0 });
   const pop = useCue(beat, cues.intro, { delay: 0.95 });
   const grow = useCue(beat, cues.grow);
-  // The question about the work pulls the whole paragraph into the compass.
+  // The question about the work pulls the whole paragraph into the card.
   const pull = useCue(beat, cues.ask, { even: true, duration: PULL, back: 0.6, linger: 0.24 });
   const visibility = useTransform([opacity, pull], ([o, p]: number[]) => (o > 0.01 && p < 1 ? "visible" : "hidden"));
   const words = useMemo(() => t.intro.split(" "), [t]);
   const tiles = useTiles(beat, inkAt(words, "[tools]"));
-  const unfolded = useOpenCompass(beat);
+  const unfolded = useOpenCard(beat);
 
   // About a hundred letters move at once, so this writes styles directly instead of
   // giving every letter its own motion value. Only the ink follows the scroll. The words come
@@ -349,12 +349,12 @@ function Intro({ beat }: Scene) {
               // Room for the open card from the start, so the lines never break anew.
               <span key={w} data-room className="relative -top-[.06em] z-1 mr-[.24em] inline-block h-[1.2em] w-[3.36em] align-middle">
                 <span
-                  data-slot="compass"
+                  data-slot="card"
                   data-cursor={unfolded ? t.cursor.press : undefined}
-                  onClick={unfolded ? turnCompass : undefined}
-                  className="block h-full w-[calc(1.36em+var(--grow,0)*2em)] opacity-[calc(var(--compass,0)*var(--show-compass,1))]"
+                  onClick={unfolded ? wink : undefined}
+                  className="block h-full w-[calc(1.2em+var(--grow,0)*2.16em)] opacity-[calc(var(--card,0)*var(--show-card,1))]"
                 >
-                  <Compass open={unfolded} className="size-full rounded-[.28em]" />
+                  <Spidey open={unfolded} className="size-full rounded-[.28em]" />
                 </span>
               </span>
             );
@@ -431,7 +431,7 @@ function Ask({ beat }: Scene) {
           </p>
         </Pop>
       </motion.div>
-      {/* The dots, then the answer in the same place. window-morph.tsx brings the compass here
+      {/* The dots, then the answer in the same place. window-morph.tsx brings the card here
           as the dots, stretches them into the answer, and that into the folder. */}
       <div className="grid items-end justify-items-start *:col-start-1 *:row-start-1">
         <span

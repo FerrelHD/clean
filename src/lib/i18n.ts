@@ -11,7 +11,7 @@ const en = {
   home: "Ferrel, back to the start",
   dark: "Dark mode",
   now: "now",
-  compass: ["N", "E", "S", "W"],
+  southOf: "south of Jakarta",
   online: "online",
   // Shown next to the pointer over things worth clicking.
   cursor: { open: "open", view: "view", play: "play", pause: "pause", press: "press", drag: "drag" },
@@ -120,7 +120,7 @@ const id: typeof en = {
   home: "Ferrel, kembali ke awal",
   dark: "Mode gelap",
   now: "sekarang",
-  compass: ["U", "T", "S", "B"],
+  southOf: "di selatan Jakarta",
   online: "online",
   cursor: { open: "buka", view: "lihat", play: "putar", pause: "jeda", press: "tekan", drag: "geser" },
   hero: {
