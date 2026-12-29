@@ -20,7 +20,8 @@ const en = {
   // word, and [br] starts a new line on phones.
   hero: {
     lines: ["Hi, I'm [photo] Ferrel. [open]", "_I [verb] [web] websites,", "[mac] apps _and [br] [game] 3D worlds."],
-    verbs: ["build", "code", "animate"], // the last one needs an "i" for the ball to land on
+    verbs: ["build", "code", "animate", "ship"], // the third needs an "i" for the ball to land on
+    trim: ["", "ping"], // what gets cut off before and after the last verb
     fit: 1, // shrinks the headline when a language needs longer lines
     role: "Full-stack and creative developer. Code with precision, design for people.",
     web: "Websites: shrink this page into a browser",
@@ -120,7 +121,8 @@ const id: typeof en = {
   cursor: { open: "buka", view: "lihat", play: "putar", pause: "jeda", press: "tekan", drag: "geser" },
   hero: {
     lines: ["Hai, aku [photo] Ferrel. [open]", "_Aku [verb] [web] website,", "[mac] aplikasi _dan [br] [game] dunia 3D."],
-    verbs: ["bikin", "koding", "hidupkan"],
+    verbs: ["bikin", "koding", "hidupkan", "rilis"],
+    trim: ["me", ""],
     fit: 0.86,
     role: "Full-stack dan creative developer. Ngoding dengan presisi, mendesain untuk manusia.",
     web: "Website: kecilkan halaman ini ke dalam browser",

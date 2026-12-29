@@ -724,20 +724,6 @@
   letter-spacing: -0.06em;
   line-height: calc(1.27em / 0.78);
 }
-.caret {
-  display: inline-block;
-  width: 0.06em;
-  height: 1em;
-  margin: 0 0.03em;
-  vertical-align: -0.16em;
-  background: #f2604f;
-  animation: blink 0.9s steps(2, jump-none) infinite;
-}
-@keyframes blink {
-  50% {
-    opacity: 0;
-  }
-}
 
 /* Keycaps: a stack of thin layers in 3D, with the face on top. */
 .key {
@@ -904,11 +890,6 @@
 /* Drawn once ahead of time, too faint for the eye. See use-rehearsal.ts. */
 [data-rehearse] {
   visibility: visible !important;
-/*
- * The loading screen. Its background clears first. Then the picture goes, and the same one below it
- * takes off: into the notification, or into the headline when back again today. Everything but the
- * picture's entrance waits while the page is on "hold", see layout.tsx.
- */
   opacity: 0.004 !important;
   pointer-events: none !important;
 }
@@ -923,6 +904,11 @@
   width: 60vw !important;
   height: 60vh !important;
 }
+/*
+ * The loading screen. Its background clears first. Then the picture goes, and the same one below it
+ * takes off: into the notification, or into the headline when back again today. Everything but the
+ * picture's entrance waits while the page is on "hold", see layout.tsx.
+ */
 .boot {
   animation: boot-stay 0.8s steps(1, end) forwards;
 }
@@ -1242,7 +1228,6 @@
   .project-words > * {
     transition: none !important;
   }
-  .caret,
   .disc,
   .typing i,
   .bars i {
