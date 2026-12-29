@@ -102,23 +102,29 @@ export function AppIcon({ id, className }: { id: AppIconId; className?: string }
 }
 
 export function TrafficLights({ onClose, label }: { onClose?: () => void; label?: string }) {
-  const dot = "size-3 rounded-full shadow-[inset_0_0_0_.5px_rgb(0_0_0/.2)]";
+  const dot = "relative block size-3 rounded-full shadow-[inset_0_0_0_.5px_rgb(0_0_0/.2)]";
+  // Drawn, not typed: a character sits wherever its font puts it.
+  const sign = (d: string) =>
+    onClose && (
+      <svg
+        viewBox="0 0 12 12"
+        aria-hidden
+        className="absolute inset-0 size-full stroke-black/60 stroke-[1.3] opacity-0 transition-opacity group-focus-within/lights:opacity-100 group-hover/lights:opacity-100"
+      >
+        <path d={d} strokeLinecap="round" />
+      </svg>
+    );
   return (
-    <div className="flex items-center gap-2">
+    <div className="group/lights flex items-center gap-2">
       {onClose ? (
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label={label}
-          className={`${dot} relative grid place-items-center bg-[#ff5f57] text-[11px] leading-none font-bold text-black/0 transition-colors after:absolute after:-inset-3.5 hover:text-black/60`}
-        >
-          ×
+        <button type="button" onClick={onClose} aria-label={label} className={`${dot} bg-[#ff5f57] after:absolute after:-inset-3.5`}>
+          {sign("M4 4l4 4M8 4l-4 4")}
         </button>
       ) : (
         <span className={`${dot} bg-[#ff5f57]`} />
       )}
-      <span className={`${dot} bg-[#febc2e]`} />
-      <span className={`${dot} bg-[#28c840]`} />
+      <span className={`${dot} bg-[#febc2e]`}>{sign("M3.5 6h5")}</span>
+      <span className={`${dot} bg-[#28c840]`}>{sign("M6 3.5v5M3.5 6h5")}</span>
     </div>
   );
 }
