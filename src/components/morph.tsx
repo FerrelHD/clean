@@ -15,6 +15,7 @@ import { Words } from "./words";
 export const spots = ["note", "hey", "typing", "photo", "compass"] as const;
 export type Spot = (typeof spots)[number];
 
+const easeOut = [0.33, 1, 0.68, 1] as const;
 const TILT = -6; // degrees, the photo only
 
 function measure(page: HTMLElement, spot: Spot): Box | null {
@@ -65,6 +66,8 @@ export function Morph({ spot, beat, happy }: { spot: Spot; beat: MotionValue<num
       if (at !== "hey" && at !== "compass") return;
       hand(`--${at}`, true);
       opacity.jump(0);
+      // Now, not with the next frame, or both would show at once and their shadows add up.
+      if (root.current) root.current.style.opacity = "0";
     },
     [hand, opacity],
   );
@@ -138,8 +141,12 @@ export function Morph({ spot, beat, happy }: { spot: Spot; beat: MotionValue<num
     if (spot === "compass" || (spot === "typing" && !emerging)) delay = 0.26; // let the hero fall into the photo first
 
     flying.current = true;
-    const spring = { ...springs.morph, visualDuration: spot === "compass" ? 0.52 : 0.6, delay } as const;
-    const runs = fly(to, spring);
+    // Into the compass it comes to a stop all at once. A spring would keep on settling by less than
+    // a pixel, some sides longer than others, and make the fine lines of the dial tremble.
+    const runs = fly(
+      to,
+      spot === "compass" ? { duration: 0.58, ease: easeOut, delay } : { ...springs.morph, visualDuration: 0.6, delay },
+    );
     let current = true;
     Promise.all(runs).then(() => current && land(spot));
     // Scrolled ahead before it arrived: hand over now, or it would hang over the next scene.
