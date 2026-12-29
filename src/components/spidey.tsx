@@ -50,22 +50,35 @@ export function useOpenCard(beat: MotionValue<number>) {
 /**
  * The friendly neighborhood card. Closed, it is a square close-up of the mask. Opened, the web
  * runs on to the right and the distance to Jakarta counts up on it. With `plain` only the red card
- * is left, on its way to becoming something else.
+ * is left, on its way to becoming something else. `bare` is that same red card at the start, before
+ * the web and the eyes are on it.
  */
-export function Spidey({ open, plain, className = "" }: { open: boolean; plain?: boolean; className?: string }) {
+export function Spidey({
+  open,
+  plain,
+  bare,
+  className = "",
+}: {
+  open: boolean;
+  plain?: boolean;
+  bare?: boolean;
+  className?: string;
+}) {
   const { t } = useOS();
   const id = useId();
   const blinks = useSyncExternalStore(watch, () => winks, () => 0);
   const again = useSyncExternalStore(watch, () => counting, () => false);
   return (
-    <span className={`spidey ${className}`} data-open={open} data-plain={plain}>
-      <svg viewBox="0 0 280 100" className="spidey-mask">
+    <span className={`spidey ${className}`} data-open={open} data-plain={plain} data-bare={bare}>
+      <svg viewBox="0 0 280 100" className="spidey-mask spidey-web">
         {/* Fainter where the text goes. */}
         <linearGradient id={id} gradientUnits="userSpaceOnUse" x1="96" x2="150">
           <stop stopColor="#4d060b" stopOpacity=".7" />
           <stop offset="1" stopColor="#4d060b" stopOpacity=".16" />
         </linearGradient>
         <path d={web} fill="none" stroke={`url(#${id})`} strokeWidth="1.3" />
+      </svg>
+      <svg viewBox="0 0 280 100" className="spidey-mask">
         {["", "translate(100) scale(-1 1) "].map((side) => (
           <g key={side} transform={`${side}translate(-8 -9.5) scale(1.16)`}>
             <g key={blinks} className="spidey-eye" data-wink={blinks > 0}>

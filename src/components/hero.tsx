@@ -138,7 +138,7 @@ export function Hero({
     >
       <Stickers stage={root} />
       <div className="hero-block">
-        <div className="headline" style={{ "--fit": t.hero.fit } as React.CSSProperties}>
+        <div className="headline">
           {t.hero.lines.map((line, l) => (
             <span key={l} className="block whitespace-nowrap">
               {line.split(" ").map((token, i) => {
@@ -151,7 +151,7 @@ export function Hero({
                       data-slot="photo"
                       onPointerEnter={() => onPhoto(true)}
                       onPointerLeave={() => onPhoto(false)}
-                      className={`${space} relative -top-[.06em] inline-block size-[1.12em] align-middle`}
+                      className={`${space} relative -top-[.06em] -my-[.1em] inline-block size-(--face) align-middle`}
                     />
                   );
                 if (token === "[verb]")

@@ -40,7 +40,12 @@ export default async function Layout({ children, params }: LayoutProps<"/[lang]"
   const { lang } = await params;
   if (!isLang(lang)) notFound();
   return (
-    <html lang={lang} className={inter.variable} suppressHydrationWarning>
+    <html
+      lang={lang}
+      className={inter.variable}
+      style={{ "--fit": dict[lang].hero.fit } as React.CSSProperties}
+      suppressHydrationWarning
+    >
       <head>
         <script dangerouslySetInnerHTML={{ __html: setup }} />
       </head>

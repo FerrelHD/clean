@@ -353,7 +353,7 @@ export function WindowMorph({ beat }: { beat: MotionValue<number> }) {
         className="absolute top-0 left-0"
       >
         <span {...look("card")}>
-          <span className="intro-size absolute inset-0 rounded-[inherit]">
+          <span className="spidey-size absolute inset-0 rounded-[inherit]">
             <Spidey open={unfolded} plain={face.spot !== "card"} className="size-full rounded-[inherit]" />
           </span>
         </span>

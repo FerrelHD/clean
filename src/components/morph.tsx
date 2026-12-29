@@ -253,7 +253,7 @@ export function Morph({ spot, beat, happy }: { spot: Spot; beat: MotionValue<num
         </span>
       </span>
       <span {...layer("card")}>
-        <Spidey open={unfolded} className="intro-size size-full rounded-[inherit]" />
+        <Spidey open={unfolded} bare={face.spot !== "card"} className="spidey-size size-full rounded-[inherit]" />
       </span>
     </motion.div>
   );

@@ -4,6 +4,10 @@
 
 :root {
   --red: linear-gradient(100deg, #ee3d38, #d2201f 52%, #960f16); /* behind the portraits, which have it in their files, and the Spidey card */
+  /* The headline of the hero, and the one size that the photo in it and the card it turns into share.
+     --fit comes from the language, see the layout. */
+  --headline: calc(min(8.6vw, 8svh) * var(--fit, 1));
+  --face: max(var(--headline) * 1.2, 2.4rem);
   color-scheme: light;
   --bg: #f5f5f7;
   --bg-top: #ffffff;
@@ -671,6 +675,23 @@
 .spidey-reading {
   transition: opacity 0.16s 0.1s;
 }
+/* The photo turning into the card: on the bare red the web spreads out from the middle, and the
+   eyes open last. On the way back they close before the web draws in. */
+.spidey[data-bare] .spidey-web {
+  clip-path: circle(4em at 17.86% 52%);
+  transition: clip-path 0.46s 0.22s cubic-bezier(0.4, 0, 0.8, 0.7);
+}
+.spidey[data-bare] .spidey-eye {
+  transition: scale 0.24s 0.5s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.spidey[data-bare="true"] .spidey-web {
+  clip-path: circle(0 at 17.86% 52%);
+  transition: clip-path 0.34s 0.04s cubic-bezier(0.1, 0.4, 0.4, 1);
+}
+.spidey[data-bare="true"] .spidey-eye {
+  scale: 1 0;
+  transition: scale 0.14s ease-in;
+}
 /* It sets off as it is, and loses its contents and its shadow on the way. */
 .spidey[data-plain="true"] {
   box-shadow:
@@ -689,7 +710,7 @@
 }
 
 [data-beside] {
-  translate: calc((var(--grow, 0) - 1) * 2.16em);
+  translate: calc((var(--grow, 0) - 1) * var(--face) * 1.8);
 }
 
 /*
@@ -741,6 +762,10 @@
 .intro-size {
   font-size: clamp(2rem, 1.25rem + 3.4vw, 4.35rem);
 }
+/* Everything on the card is in em, and closed it is 1.2 of them high and wide. */
+.spidey-size {
+  font-size: calc(var(--face) / 1.2);
+}
 .hero-block {
   position: absolute;
   inset: 0;
@@ -757,7 +782,7 @@
   pointer-events: auto;
 }
 .headline {
-  font-size: calc(min(8.6vw, 8svh) * var(--fit, 1));
+  font-size: var(--headline);
   font-weight: 600;
   line-height: 1.27;
   letter-spacing: -0.045em;
@@ -766,8 +791,9 @@
   .hero-block {
     padding-left: 15.5vw;
   }
-  .headline {
-    font-size: calc(min(6.1vw, 12svh) * var(--fit, 1));
+  :root {
+    --headline: calc(min(6.1vw, 12svh) * var(--fit, 1));
+    --face: min(var(--headline) * 1.12, 7rem);
   }
 }
 .verb-mono {

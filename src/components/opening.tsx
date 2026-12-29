@@ -346,13 +346,18 @@ function Intro({ beat }: Scene) {
         {words.map((word, w) => {
           if (word === "[time]")
             return (
-              // Room for the open card from the start, so the lines never break anew.
-              <span key={w} data-room className="relative -top-[.06em] z-1 mr-[.24em] inline-block h-[1.2em] w-[3.36em] align-middle">
+              // Room for the open card from the start, so the lines never break anew. The card can be
+              // a little higher than a line, and must not push the lines apart.
+              <span
+                key={w}
+                data-room
+                className="relative -top-[.06em] z-1 mr-[.24em] inline-block h-[1.2em] w-[calc(var(--face)*2.8)] align-middle"
+              >
                 <span
                   data-slot="card"
                   data-cursor={unfolded ? t.cursor.press : undefined}
                   onClick={unfolded ? wink : undefined}
-                  className="block h-full w-[calc(1.2em+var(--grow,0)*2.16em)] opacity-[calc(var(--card,0)*var(--show-card,1))]"
+                  className="spidey-size absolute top-1/2 left-0 block h-(--face) w-[calc(var(--face)*(1+var(--grow,0)*1.8))] -translate-y-1/2 opacity-[calc(var(--card,0)*var(--show-card,1))]"
                 >
                   <Spidey open={unfolded} className="size-full rounded-[.28em]" />
                 </span>
