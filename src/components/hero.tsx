@@ -10,6 +10,12 @@ import { Verb } from "./verb";
 
 type Kind = "word" | "key" | "extra" | "sticker";
 
+/** Fades a word in, still blurred until it is half there. */
+const focus = (node: HTMLElement, delay: number) => {
+  animate(node, { opacity: 1 }, { duration: 0.3, delay, ease: "linear" });
+  animate(node, { filter: ["blur(8px)", "blur(6px)", "blur(0px)"] }, { duration: 0.4, delay, times: [0, 0.4, 1], ease: "linear" });
+};
+
 /**
  * Everything marked `data-fly` lives around the photo. Leaving the hero, it all falls into
  * the photo, and coming back it bursts out again. The very first time it is told in order: the
@@ -74,12 +80,12 @@ function useFly(root: React.RefObject<HTMLElement | null>, on: boolean) {
       } else if (kind === "word" && line === 0) {
         const delay = start;
         animate(node, { x: [Math.max(-170, Math.min(170, away.x)), 0] }, { type: "spring", duration: 0.55, bounce: 0.1, delay });
-        animate(node, { opacity: 1 }, { duration: 0.22, delay });
+        focus(node, delay);
         ready[0] = delay + 0.2;
       } else if (kind === "word") {
-        const delay = start + 0.24 + words++ * 0.08;
+        const delay = start + 0.24 + words++ * 0.06;
         animate(node, { y: [44, 0] }, { type: "spring", duration: 0.6, bounce: 0.12, delay });
-        animate(node, { filter: ["blur(8px)", "blur(0px)"], opacity: 1 }, { duration: 0.32, delay, ease: "easeOut" });
+        focus(node, delay);
         ready[line] = delay + 0.12;
       } else if (kind === "extra") {
         const delay = start + 0.95 + i * 0.09;
