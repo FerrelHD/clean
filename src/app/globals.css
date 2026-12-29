@@ -349,54 +349,41 @@
   }
 }
 
-/* Wallpaper, see wallpaper.tsx: a blue sky, and a night sky with stars in the dark theme. */
+/*
+ * Wallpaper, see wallpaper.tsx. The clock hangs in the middle, so on a wide screen the picture keeps
+ * to the right, which leaves his face to the left of the digits. A very wide one also enlarges it.
+ */
 .wallpaper {
   container-type: size;
   overflow: hidden;
-  background: linear-gradient(#1c62d6, #3d8bea 55%, #9fd0fa);
+  background: #2b2620;
 }
-.dark .wallpaper {
-  background:
-    url("/stars.svg") 50% 0 repeat-x,
-    linear-gradient(#060a1c, #0d1738 55%, #24386f);
-}
-/* Two copies of one picture that repeats sideways, so moving by one copy looks endless. */
-.clouds {
-  --width: max(110cqw, 175cqh);
+.photo {
   position: absolute;
-  bottom: 0;
-  left: 0;
-  width: calc(var(--width) * 2);
-  height: calc(var(--width) * 0.42);
-  background: url("/clouds.avif") 0 0 / 50% 100%;
+  top: 0;
+  right: 0;
+  width: max(251.6cqh, 103cqw + 56cqh);
+  aspect-ratio: 5433 / 2160;
+  background: url("/spider-man.avif") 0 0 / 100% 100%;
 }
-.clouds-thin {
-  background-image: url("/clouds-thin.avif");
+.dark .wallpaper::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgb(8 8 14 / 0.45);
 }
-.dark .clouds {
-  opacity: 0.26;
-}
-/* In a wide, low window the thin ones would pass right behind the clock. */
-@media (min-aspect-ratio: 2/1) {
-  .clouds-thin {
-    bottom: -20cqh;
-  }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .lock .clouds {
-    animation: clouds 110s linear infinite;
-  }
-  /* Higher up, so they seem slower. */
-  .lock .clouds-thin {
-    animation-duration: 190s;
-  }
-  .lock[inert] .clouds {
-    animation-play-state: paused;
-  }
-}
-@keyframes clouds {
-  from {
-    transform: translateX(-50%);
+/* A tall screen gets its own cut of the picture, hung low enough to leave the clock above his head. */
+@media (max-aspect-ratio: 1/1) {
+  .photo {
+    top: calc(2rem + min(25cqw, 21cqh) - 5.5cqh);
+    right: auto;
+    left: 50%;
+    width: 101cqh;
+    margin-left: -50.5cqh;
+    aspect-ratio: 1;
+    background:
+      linear-gradient(#2b2620, rgb(43 38 32 / 0) 14%),
+      url("/spider-man-tall.avif") 0 0 / 100% 100%;
   }
 }
 /* Turns around the middle of the notification, which sits at three quarters of the screen. */
