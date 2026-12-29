@@ -5,6 +5,7 @@ export type CaseStudy = {
   tagline: string;
   role: string;
   context: string;
+  credit?: string;
   metrics: { label: string; value: string }[];
   problem: { headline: string; description: string };
   architecture: {

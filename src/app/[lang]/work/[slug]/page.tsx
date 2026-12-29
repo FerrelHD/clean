@@ -47,6 +47,7 @@ export default async function Page({ params }: Props) {
     [t.project.role, p.role],
     [t.project.context, p.context],
     [t.project.year, p.year],
+    ...(p.credit ? [[t.project.credit, p.credit]] : []),
   ];
   const h2 = "text-sm font-medium text-soft";
 
@@ -104,7 +105,11 @@ export default async function Page({ params }: Props) {
           {t.project.note && <p className="mt-8 rounded-2xl bg-side px-4 py-3 text-sm text-soft">{t.project.note}</p>}
 
           <div lang="en">
-            <dl className="mt-8 grid gap-4 border-y border-line py-5 sm:grid-cols-[1fr_1fr_auto] sm:gap-8">
+            <dl
+              className={`mt-8 grid gap-4 border-y border-line py-5 sm:gap-8 ${
+                facts.length > 3 ? "sm:grid-cols-2 lg:grid-cols-4" : "sm:grid-cols-[1fr_1fr_auto]"
+              }`}
+            >
               {facts.map(([k, v]) => (
                 <div key={k}>
                   <dt className="text-sm text-soft">{k}</dt>
