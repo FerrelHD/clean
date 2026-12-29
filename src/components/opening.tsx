@@ -39,7 +39,7 @@ type Scene = { beat: MotionValue<number> };
 /** The desktop's wallpaper, which fades in as the folder opens. */
 export function DeskWallpaper({ beat }: Scene) {
   const opacity = useCue(beat, cues.open, { bounce: 0 });
-  const visibility = useVisibility(opacity); // no weather while nobody can see it
+  const visibility = useVisibility(opacity);
   return (
     <motion.div data-scene className="fixed inset-0 -z-10" style={{ opacity, visibility }}>
       <Wallpaper />

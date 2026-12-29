@@ -350,66 +350,21 @@
 }
 
 /*
- * Wallpaper, see wallpaper.tsx. Clouds and mist are seamless textures twice as wide as they are
- * high, moving by exactly one texture, so the loop never shows.
+ * Wallpaper, see wallpaper.tsx. Each theme has its own drawing. The colors behind them match their
+ * paper, so a drawing smaller than the screen has no visible edge.
  */
 .wallpaper {
-  container-type: size;
-  background: #9a9a9a url("/mountain.webp") 62% 50% / cover no-repeat;
+  background: #fff url("/wall-light.webp") 16% 50% / cover no-repeat;
 }
-.wall-sky,
-.wall-mist {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
+.dark .wallpaper {
+  background-color: #0e0e0e;
+  background-image: url("/wall-dark.webp");
 }
-.wall-sky {
-  mask: url("/mountain-sky.webp") 62% 50% / cover no-repeat;
-}
-.wall-mist {
-  mask: linear-gradient(transparent 28%, #000 55%, #000 80%, transparent);
-}
-/* Shade at the top keeps the clock readable. In dark mode, night falls over all of it. */
-.wallpaper::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(rgb(18 20 26 / 0.5), rgb(18 20 26 / 0.12) 60%, transparent);
-  background-color: rgb(7 10 20 / 0);
-  transition: background-color 0.7s;
-}
-.dark .wallpaper::after {
-  background-color: rgb(7 10 20 / 0.72);
-}
-.drift {
-  --tile: max(200cqh, 100cqw);
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: calc(100cqw + var(--tile));
-  height: 100%;
-  background: 0 50% / var(--tile) auto repeat;
-  animation: drift 60s linear infinite;
-}
-.drift[data-kind="clouds"] {
-  background-image: url("/clouds.webp");
-  opacity: 0.6;
-}
-.drift[data-kind="shade"] {
-  background-image: url("/clouds.webp");
-  background-position-y: 0;
-  filter: invert(1);
-  opacity: 0.24;
-  animation-duration: 96s;
-}
-.drift[data-kind="fog"] {
-  background-image: url("/fog.webp");
-  opacity: 0.5;
-  animation-duration: 42s;
-}
-@keyframes drift {
-  to {
-    transform: translateX(calc(var(--tile) * -1));
+/* On a phone the clock would land on the mask, so the drawing starts below it. */
+@media (max-aspect-ratio: 1) {
+  .wallpaper {
+    background-position: 14% 100%;
+    background-size: auto 76%;
   }
 }
 /* Turns around the middle of the notification, which sits at three quarters of the screen. */
@@ -1284,7 +1239,6 @@
   .project-words > * {
     transition: none !important;
   }
-  .drift,
   .caret,
   .disc,
   .typing i,

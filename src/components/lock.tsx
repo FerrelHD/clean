@@ -48,7 +48,7 @@ export function Lock({ beat, hand }: { beat: MotionValue<number>; hand: ReturnTy
       }
       transition={{ type: "spring", duration: 0.95, bounce: 0 }}
       // Its round corners wait just below the screen, so they are there from the first pixel.
-      className="lock absolute inset-x-0 top-0 -bottom-14 z-20 flex flex-col items-center overflow-hidden rounded-b-[56px] px-4 pt-[7svh] pb-[calc(25svh+3.5rem)] text-center text-white shadow-2xl"
+      className="lock absolute inset-x-0 top-0 -bottom-14 z-20 flex flex-col items-center overflow-hidden rounded-b-[56px] px-4 pt-[7svh] pb-[calc(25svh+3.5rem)] text-center text-ink shadow-2xl"
     >
       <Wallpaper />
       <div className="relative">
