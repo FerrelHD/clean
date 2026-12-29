@@ -22,7 +22,7 @@ const en = {
     verbs: ["build", "code", "animate", "ship"], // the third needs an "i" for the ball to land on
     trim: ["", "ping"], // what gets cut off before and after the last verb
     fit: 1, // shrinks the headline when a language needs longer lines
-    role: "Full-stack and creative developer. Code with precision, design for people.",
+    role: "Code with precision, design for people.",
     web: "Websites: shrink this page into a browser",
     mac: "Mac apps: shrink this page into a MacBook",
     game: "3D worlds: shrink this page into a console",
@@ -45,7 +45,7 @@ const en = {
   kinds: { web: "Web & apps", creative: "Creative", ml: "Machine learning", games: "3D & games" },
   journey: "Journey",
   degree: "Information Systems graduate, GPA 3.69",
-  open: "At Exzellenz",
+  open: "Fullstack Dev at Exzellenz",
   stack: "Stack",
   nowPlaying: "Now playing",
   play: "Play",
@@ -128,7 +128,7 @@ const id: typeof en = {
     verbs: ["bikin", "koding", "hidupkan", "rilis"],
     trim: ["me", ""],
     fit: 0.86,
-    role: "Full-stack dan creative developer. Ngoding dengan presisi, mendesain untuk manusia.",
+    role: "Ngoding dengan presisi, mendesain untuk manusia.",
     web: "Website: kecilkan halaman ini ke dalam browser",
     mac: "Aplikasi Mac: kecilkan halaman ini ke dalam MacBook",
     game: "Dunia 3D: kecilkan halaman ini ke dalam konsol",
@@ -150,7 +150,7 @@ const id: typeof en = {
   kinds: { web: "Web & aplikasi", creative: "Kreatif", ml: "Machine learning", games: "3D & game" },
   journey: "Perjalanan",
   degree: "Lulusan Sistem Informasi, IPK 3,69",
-  open: "Di Exzellenz",
+  open: "Fullstack Dev di Exzellenz",
   stack: "Stack",
   nowPlaying: "Sedang diputar",
   play: "Putar",

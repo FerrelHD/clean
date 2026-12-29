@@ -163,7 +163,12 @@ export function Hero({
                 if (token === "[br]") return <br key={i} className="md:hidden" />;
                 if (token === "[open]")
                   return (
-                    <span key={i} data-fly="extra" className={`${fly} ml-2 inline-block align-middle tracking-normal sm:ml-5`}>
+                    // Next to the name there is no room for it on phones, so it goes below the headline.
+                    <span
+                      key={i}
+                      data-fly="extra"
+                      className={`${fly} inline-block align-middle tracking-normal max-md:absolute max-md:top-full max-md:left-0 max-md:mt-4 md:ml-5`}
+                    >
                       <button
                         type="button"
                         onClick={() => goTo("chat")}
@@ -198,7 +203,7 @@ export function Hero({
             </span>
           ))}
         </div>
-        <div className="mt-[4.5svh] flex flex-wrap items-center gap-x-6 gap-y-4">
+        <div className="mt-[4.5svh] flex flex-wrap items-center gap-x-6 gap-y-4 max-md:mt-[calc(4.5svh+3rem)]">
           <span data-fly="extra" className={`${fly} inline-block`}>
             <button
               type="button"
