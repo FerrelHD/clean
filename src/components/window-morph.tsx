@@ -273,7 +273,12 @@ export function WindowMorph({ beat }: { beat: MotionValue<number> }) {
     let current = true;
     // The window hands over just before it settles, so it isn't seen empty for long.
     const sooner = spot === "window" ? setTimeout(land, (delay + 0.42) * 1000) : undefined;
-    if (!sooner) Promise.all(runs).then(() => current && land());
+    if (!sooner)
+      Promise.all(runs).then(() => {
+        if (!current) return;
+        clearTimeout(hide); // turned back before it had moved, it lands at once
+        land();
+      });
     return () => {
       current = false;
       clearTimeout(hide);
