@@ -17,85 +17,231 @@ export function LogoTile({ id, className = "" }: { id: LogoId; className?: strin
 
 export type AppIconId = "work" | "chat" | "notes" | "music" | "terminal" | "photos" | "leclerc";
 
-const petals = ["#ff9f0a", "#ffd60a", "#8fd14f", "#34c7a5", "#3f9bff", "#7d6bff", "#d45bd0", "#ff4f5e"];
+const petals = [
+  "#ff9500",
+  "#ffd000",
+  "#7fd323",
+  "#00c7be",
+  "#0a84ff",
+  "#5e5ce6",
+  "#bf5af2",
+  "#ff2d55",
+];
 
-const tiles: Partial<Record<AppIconId, [string, string]>> = {
-  chat: ["#6be675", "#17b52f"],
-  notes: ["#ffffff", "#f1f0ec"],
-  music: ["#ff6d85", "#f2203e"],
-  terminal: ["#3a3a3d", "#161618"],
-  photos: ["#ffffff", "#f0f0f3"],
-  work: ["#8fd3fb", "#5fb9f3"],
-  leclerc: ["#ff3b2f", "#c40d12"],
+const tiles: Record<Exclude<AppIconId, "work">, [string, string]> = {
+  chat: ["#7cf76a", "#13ab2e"],
+  notes: ["#ffffff", "#f4f3ee"],
+  music: ["#fd657b", "#fa233b"],
+  terminal: ["#f0f1f4", "#8e929c"],
+  photos: ["#ffffff", "#f2f3f7"],
+  leclerc: ["#ff3222", "#be0810"],
 };
 
 export function AppIcon({ id, className }: { id: AppIconId; className?: string }) {
-  const g = useId();
-  const tile = tiles[id];
+  const uid = useId();
+  const bg = `${uid}-bg`;
+  const alt = `${uid}-alt`;
+  const clip = `${uid}-clip`;
+  const gloss = `${uid}-gloss`;
+  const tile = id === "work" ? null : tiles[id];
+
   return (
     <svg viewBox="0 0 64 64" className={className} aria-hidden>
-      {tile && (
-        <linearGradient id={g} x1="0" y1="0" x2="0" y2="1">
-          <stop stopColor={tile[0]} />
-          <stop offset="1" stopColor={tile[1]} />
+      <defs>
+        {tile && (
+          <linearGradient id={bg} x1="0" y1="0" x2="0" y2="1">
+            <stop stopColor={tile[0]} />
+            <stop offset="1" stopColor={tile[1]} />
+          </linearGradient>
+        )}
+        <linearGradient id={gloss} x1="0" y1="0" x2="0" y2="1">
+          <stop stopColor="#fff" stopOpacity=".35" />
+          <stop offset=".45" stopColor="#fff" stopOpacity="0" />
         </linearGradient>
+        {id === "work" && (
+          <>
+            <linearGradient id={bg} x1="0" y1="0" x2="0" y2="1">
+              <stop stopColor="#8ed7ff" />
+              <stop offset=".55" stopColor="#52b2f3" />
+              <stop offset="1" stopColor="#3597e4" />
+            </linearGradient>
+            <linearGradient id={alt} x1="0" y1="0" x2="0" y2="1">
+              <stop stopColor="#5ac0f9" />
+              <stop offset="1" stopColor="#2a8bd5" />
+            </linearGradient>
+          </>
+        )}
+        {id === "notes" && (
+          <>
+            <linearGradient id={alt} x1="0" y1="0" x2="0" y2="1">
+              <stop stopColor="#ffd93d" />
+              <stop offset="1" stopColor="#f2b506" />
+            </linearGradient>
+            <clipPath id={clip}>
+              <rect x="4" y="4" width="56" height="56" rx="13.5" />
+            </clipPath>
+          </>
+        )}
+        {id === "terminal" && (
+          <linearGradient id={alt} x1="0" y1="0" x2="0" y2="1">
+            <stop stopColor="#2d2e33" />
+            <stop offset="1" stopColor="#121215" />
+          </linearGradient>
+        )}
+      </defs>
+
+      {tile && (
+        <rect x="4" y="4" width="56" height="56" rx="13.5" fill={`url(#${bg})`} />
       )}
-      {tile && id !== "work" && (
-        <rect x="4" y="4" width="56" height="56" rx="14" fill={`url(#${g})`} />
-      )}
+
       {id === "work" && (
         <>
-          <path d="M4 17a5 5 0 0 1 5-5h14l6 6h26a5 5 0 0 1 5 5v8H4z" fill="#3b9fe0" />
-          <rect x="4" y="22" width="56" height="32" rx="5" fill={`url(#${g})`} />
+          <path
+            d="M4 16.5A5.5 5.5 0 0 1 9.5 11h11.6a5 5 0 0 1 3.7 1.6l2.4 2.7a3 3 0 0 0 2.2 1h25.1A5.5 5.5 0 0 1 60 21.8V30H4z"
+            fill={`url(#${alt})`}
+          />
+          <rect x="4" y="20.5" width="56" height="33.5" rx="5.5" fill={`url(#${bg})`} />
+          <path d="M9.5 21.2h45" stroke="#fff" strokeOpacity=".55" strokeWidth="1" strokeLinecap="round" />
+          <path d="M4.8 48.2h54.4" stroke="#1868ae" strokeOpacity=".22" strokeWidth="1" />
+          <path d="M4.8 49.2h54.4" stroke="#fff" strokeOpacity=".35" strokeWidth="1" />
+          <rect
+            x="4.25"
+            y="20.75"
+            width="55.5"
+            height="33"
+            rx="5.25"
+            fill="none"
+            stroke="#000"
+            strokeOpacity=".08"
+            strokeWidth=".5"
+          />
         </>
       )}
+
       {id === "chat" && (
-        <path
-          d="M32 17c-10.500 0-18 6.300-18 14.300 0 4.800 2.700 8.800 7 11.400-.3 2-1.400 3.900-3.200 5.500 3.600-.2 6.600-1.400 8.900-3.200 1.700.4 3.500.6 5.300.6 10.500 0 18-6.300 18-14.300S42.500 17 32 17z"
-          fill="#fff"
-        />
-      )}
-      {id === "notes" && (
         <>
-          <path d="M4 18a14 14 0 0 1 14-14h28a14 14 0 0 1 14 14v3H4z" fill="#ffcf24" />
-          <path d="M14 32h36M14 41h36M14 50h22" stroke="#c9c7c0" strokeWidth="2.5" strokeLinecap="round" />
+          <path
+            d="M32 17.5c-10.7 0-19.3 6.7-19.3 15 0 4.7 2.8 8.9 7.2 11.7-.4 2.4-1.6 4.5-3.7 6.2 4-.2 7.4-1.5 9.9-3.4 1.9.4 3.9.6 5.9.6 10.7 0 19.3-6.7 19.3-15s-8.6-15.1-19.3-15.1z"
+            fill="#0b6e1c"
+            opacity=".22"
+          />
+          <path
+            d="M32 16c-10.7 0-19.3 6.7-19.3 15 0 4.7 2.8 8.9 7.2 11.7-.4 2.4-1.6 4.5-3.7 6.2 4-.2 7.4-1.5 9.9-3.4 1.9.4 3.9.6 5.9.6 10.7 0 19.3-6.7 19.3-15S42.7 16 32 16z"
+            fill="#fff"
+          />
         </>
       )}
+
+      {id === "notes" && (
+        <g clipPath={`url(#${clip})`}>
+          <rect x="4" y="4" width="56" height="16" fill={`url(#${alt})`} />
+          <rect x="4" y="20" width="56" height="1.5" fill="#000" opacity=".08" />
+          <line x1="6" y1="24" x2="58" y2="24" stroke="#d5d2c9" strokeWidth="1.2" strokeDasharray="1.5 2.7" />
+          <line x1="4" y1="32" x2="60" y2="32" stroke="#e4e2db" strokeWidth="1.2" />
+          <line x1="4" y1="41.5" x2="60" y2="41.5" stroke="#e4e2db" strokeWidth="1.2" />
+          <line x1="4" y1="51" x2="60" y2="51" stroke="#e4e2db" strokeWidth="1.2" />
+        </g>
+      )}
+
       {id === "music" && (
         <>
-          <path d="M26 44V22l18-4v21" fill="none" stroke="#fff" strokeWidth="4" strokeLinejoin="round" />
-          <ellipse cx="21.5" cy="44.5" rx="5.5" ry="4.5" fill="#fff" />
-          <ellipse cx="39.5" cy="40" rx="5.5" ry="4.5" fill="#fff" />
+          <g transform="translate(0 1.4)" fill="#8c081a" opacity=".24">
+            <path d="M26 20.5 44.5 16.5a1.5 1.5 0 0 1 1.8 1.45V39.5h-3.6V24.2l-13.1 2.85V43.5H26z" />
+            <ellipse cx="22.8" cy="44" rx="5.6" ry="4.1" transform="rotate(-16 22.8 44)" />
+            <ellipse cx="39.5" cy="40.3" rx="5.6" ry="4.1" transform="rotate(-16 39.5 40.3)" />
+          </g>
+          <g fill="#fff">
+            <path d="M26 20.5 44.5 16.5a1.5 1.5 0 0 1 1.8 1.45V39.5h-3.6V24.2l-13.1 2.85V43.5H26z" />
+            <ellipse cx="22.8" cy="44" rx="5.6" ry="4.1" transform="rotate(-16 22.8 44)" />
+            <ellipse cx="39.5" cy="40.3" rx="5.6" ry="4.1" transform="rotate(-16 39.5 40.3)" />
+          </g>
         </>
       )}
+
       {id === "terminal" && (
-        <path
-          d="m15 20 8 7-8 7M27 35h11"
-          fill="none"
-          stroke="#fff"
-          strokeWidth="3.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
+        <>
+          <rect
+            x="7.5"
+            y="7.5"
+            width="49"
+            height="49"
+            rx="10.2"
+            fill={`url(#${alt})`}
+            stroke="#000"
+            strokeOpacity=".35"
+            strokeWidth=".8"
+          />
+          <rect x="8" y="8" width="48" height="24" rx="9.5" fill={`url(#${gloss})`} opacity=".35" />
+          <path
+            d="m15 21.5 6.4 5-6.4 5M24.5 32.5h9.5"
+            fill="none"
+            stroke="#fff"
+            strokeWidth="2.9"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </>
       )}
+
       {id === "photos" &&
         petals.map((c, i) => (
           <rect
             key={c}
-            x="26.5"
-            y="12"
-            width="11"
-            height="19"
-            rx="5.5"
+            x="27.2"
+            y="10.2"
+            width="9.6"
+            height="17.8"
+            rx="4.8"
             fill={c}
-            opacity=".86"
+            opacity=".84"
+            style={{ mixBlendMode: "multiply" }}
             transform={`rotate(${i * 45} 32 32)`}
           />
         ))}
+
       {id === "leclerc" && (
-        <text x="31" y="43" textAnchor="middle" fontSize="31" fontWeight="800" fontStyle="italic" letterSpacing="-2" fill="#fff">
-          16
-        </text>
+        <>
+          <text
+            x="31"
+            y="43.5"
+            textAnchor="middle"
+            fontSize="30"
+            fontWeight="800"
+            fontStyle="italic"
+            letterSpacing="-2"
+            fill="#6b0005"
+            opacity=".32"
+          >
+            16
+          </text>
+          <text
+            x="31"
+            y="42"
+            textAnchor="middle"
+            fontSize="30"
+            fontWeight="800"
+            fontStyle="italic"
+            letterSpacing="-2"
+            fill="#fff"
+          >
+            16
+          </text>
+          <rect x="20" y="47.5" width="24" height="2.4" rx="1.2" fill="#ffd60a" />
+        </>
+      )}
+
+      {tile && (
+        <rect
+          x="4.5"
+          y="4.5"
+          width="55"
+          height="55"
+          rx="13"
+          fill="none"
+          stroke="#fff"
+          strokeOpacity={id === "notes" || id === "photos" ? ".7" : ".28"}
+          strokeWidth="1"
+        />
       )}
     </svg>
   );
