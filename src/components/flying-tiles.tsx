@@ -124,7 +124,7 @@ export function readCards(layer: HTMLElement) {
     const style = getComputedStyle(card);
     const m = new DOMMatrix(style.transform);
     const at = card.getBoundingClientRect();
-    const scene = card.parentElement!.getBoundingClientRect();
+    const scene = card.closest<HTMLElement>("[data-scene]")!.getBoundingClientRect();
     const pose = (cx: number, cy: number, scale: number, turn: number, opacity: number): Pose => {
       const w = card.offsetWidth * scale;
       const h = card.offsetHeight * scale;

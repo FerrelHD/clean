@@ -508,9 +508,6 @@ function OpenFolder({ beat }: Scene) {
       style={{ opacity: shown, visibility }}
       className="absolute inset-0 grid place-items-center [container-type:size]"
     >
-      {cardFlights.map((f, i) => (
-        <FlyingCard key={i} beat={beat} index={i} wide={wide} {...f} />
-      ))}
       <motion.button
         type="button"
         data-cursor={t.cursor.open}
@@ -543,6 +540,9 @@ function OpenFolder({ beat }: Scene) {
             <span aria-hidden className="pointer-events-none absolute inset-0 z-1 block">
               {cardPeeks.map((peek, i) => (
                 <PeekCard key={projects[i].slug} index={i} peeking={peeking} isOpen={scene.isOpen} {...peek} />
+              ))}
+              {cardFlights.map((f, i) => (
+                <FlyingCard key={projects[i].slug} beat={beat} index={i} wide={wide} {...f} />
               ))}
             </span>
           </FolderArt>
@@ -632,14 +632,18 @@ function FlyingCard({
   });
   const opacity = useMotionTemplate`calc(${go} * var(--show-cards, 1))`;
   const tx = useTransform(go, (g) => `calc(-50% + ${(x * 100 * g).toFixed(3)}cqw)`);
-  const ty = useTransform(go, (g) => `calc(-50% + ${((y * 100 - 8) * g).toFixed(3)}cqh)`);
+  // Lift out of the folder's top opening first, especially for cards landing lower on the sides.
+  const ty = useTransform(go, (g) => {
+    const arc = Math.sin(clamp(g) * Math.PI) * (y > -0.1 ? -26 : -8);
+    return `calc(-50% + ${((y * 100 - 8) * g + arc).toFixed(3)}cqh)`;
+  });
   const rotate = useTransform(go, (g) => r * g);
   const scale = useTransform(go, (g) => 0.35 + g * 0.65);
   return (
-    <motion.div
+    <motion.span
       data-card={projects[index].slug}
       style={{ x: tx, y: ty, rotate, scale, opacity }}
-      className="absolute top-[58%] left-1/2 w-36 overflow-hidden rounded-xl border-4 border-white bg-white shadow-xl will-change-transform sm:w-64"
+      className="pointer-events-none absolute top-[58%] left-1/2 block w-36 overflow-hidden rounded-xl border-4 border-white bg-white shadow-xl will-change-transform sm:w-64"
     >
       <Image
         src={`/projects/${projects[index].slug}.webp`}
@@ -649,6 +653,6 @@ function FlyingCard({
         sizes="256px"
         className="aspect-[16/10] rounded-md object-cover"
       />
-    </motion.div>
+    </motion.span>
   );
 }
