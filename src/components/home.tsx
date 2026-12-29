@@ -1,6 +1,7 @@
 "use client";
 
 import { MotionConfig } from "motion/react";
+import { useLayoutEffect } from "react";
 import { shell } from "@/lib/timeline";
 import { useRehearsal } from "@/lib/use-rehearsal";
 import { useWide } from "@/lib/use-wide";
@@ -18,6 +19,8 @@ export function Home() {
   const beat = useBeat();
   const wide = useWide();
   useRehearsal(beat);
+  // The page works from here on, so the loading screen may go. The layout's script holds it.
+  useLayoutEffect(() => document.documentElement.classList.remove("hold"), []);
   return (
     <MotionConfig reducedMotion="user">
       <DeskWallpaper beat={beat} />
@@ -33,7 +36,7 @@ export function Home() {
       </main>
       <div
         aria-hidden
-        className="boot pointer-events-none fixed inset-0 z-55 grid place-items-center bg-bg"
+        className="boot pointer-events-none fixed inset-0 z-55 grid place-items-center"
       >
         <Avatar className="size-44 rounded-[26%]! shadow-xl" />
       </div>

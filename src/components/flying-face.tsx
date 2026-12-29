@@ -1,8 +1,9 @@
 "use client";
 
-import { motion, useReducedMotionConfig } from "motion/react";
+import { animate, motion, useReducedMotionConfig } from "motion/react";
 import { useLayoutEffect, useRef } from "react";
-import { slotRect, useBox } from "@/lib/use-box";
+import { bootLeft } from "@/lib/timeline";
+import { bootBox, slotRect, useBox } from "@/lib/use-box";
 import { AppIcon } from "./icons";
 import { Avatar } from "./menu-bar";
 import { useOS } from "./os-provider";
@@ -22,20 +23,23 @@ export const chatMotion = (phase: Phase) => ({
 });
 
 /**
- * The one portrait shared by the notification and the head of the chat. It lifts off the
- * notification and grows, dropping the app icon, and flies back when the screen locks.
+ * The one portrait shared by the loading screen, the notification and the head of the chat. It
+ * lands on the notification as the loading screen goes, lifts off it and grows, dropping the app
+ * icon, and flies back when the screen locks.
  */
 export function FlyingFace() {
   const { phase } = useOS();
   const root = useRef<HTMLDivElement>(null);
+  const badge = useRef<HTMLSpanElement>(null);
   const calm = useReducedMotionConfig();
   const { style, jump, fly } = useBox();
   const locked = phase === "lock";
   const last = useRef<boolean | null>(null);
   const flying = useRef(false);
+  const redo = useRef(false);
 
   useLayoutEffect(() => {
-    const page = root.current?.closest("[data-page]");
+    const page = root.current?.closest<HTMLElement>("[data-page]");
     if (!page) return;
     const measure = () => {
       const lock = locked && page.parentElement?.querySelector(".lock");
@@ -43,17 +47,29 @@ export function FlyingFace() {
       return slot && { ...slot, r: slot.w / 2, turn: 0 };
     };
     const to = measure();
-    const from = last.current;
+    const from = redo.current && last.current === locked ? null : last.current;
+    redo.current = false;
     last.current = locked;
     let stop = () => {};
-    if (to && from !== null && from !== locked && !calm) {
+    const wait = from === null && locked ? bootLeft() : 0;
+    if (to && !calm && (wait || (from !== null && from !== locked))) {
       flying.current = true;
-      const runs = fly(to, { type: "spring", duration: 0.75, bounce: 0.14 });
+      if (wait) jump(bootBox(page));
+      const runs = fly(to, { type: "spring", duration: 0.75, bounce: 0.14, delay: wait });
+      const pop =
+        wait && badge.current
+          ? animate(badge.current, { scale: [0, 1] }, { type: "spring", duration: 0.45, bounce: 0.35, delay: wait + 0.5 })
+          : null;
       let current = true;
-      Promise.all(runs).then(() => current && (flying.current = false));
+      Promise.all(runs).then(() => {
+        if (current) flying.current = false;
+      });
       stop = () => {
         current = false;
         runs.forEach((run) => run.stop());
+        pop?.complete();
+        // React runs effects twice while developing. The second run has to start over.
+        if (wait && flying.current) redo.current = true;
       };
     } else if (to) jump(to);
 
@@ -83,12 +99,14 @@ export function FlyingFace() {
       className="pointer-events-none absolute inset-0 z-10"
     >
       <motion.div id="face" style={style} className="absolute top-0 left-0">
-        <Avatar className="size-full" />
+        <Avatar className="size-full rounded-[inherit]!" />
         <span
           className="absolute -right-[11.5%] -bottom-[7.7%] size-[46%] transition-[scale] duration-300"
           style={{ scale: locked ? 1 : 0, transitionDelay: locked ? ".3s" : "0s" }}
         >
-          <AppIcon id="chat" className="size-full" />
+          <span ref={badge} className="block size-full">
+            <AppIcon id="chat" className="size-full" />
+          </span>
         </span>
       </motion.div>
     </motion.div>

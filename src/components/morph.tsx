@@ -4,7 +4,7 @@ import { animate, motion, useMotionValue, useReducedMotionConfig, useTransform, 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { site } from "@/data/site";
 import { bootLeft, cues } from "@/lib/timeline";
-import { slotRect, useBox, useSkipped, type Box } from "@/lib/use-box";
+import { bootBox, slotRect, useBox, useSkipped, type Box } from "@/lib/use-box";
 import { Clock, useOpenSky } from "./clock";
 import { Avatar } from "./menu-bar";
 import { useOS } from "./os-provider";
@@ -46,6 +46,7 @@ export function Morph({ spot, beat, happy }: { spot: Spot; beat: MotionValue<num
   });
   const last = useRef<Spot | null>(null);
   const flying = useRef(false);
+  const redo = useRef(false);
 
   // Which way it travels decides which layer has to cover the other while they swap.
   const [face, setFace] = useState({ spot, from: spot, back: false });
@@ -70,7 +71,8 @@ export function Morph({ spot, beat, happy }: { spot: Spot; beat: MotionValue<num
     const page = root.current?.closest<HTMLElement>("[data-page]");
     const to = page && measure(page, spot);
     if (!to) return;
-    const from = last.current;
+    const from = redo.current && last.current === spot ? null : last.current;
+    redo.current = false;
     last.current = spot;
     if (from === spot) return jump(to);
     if (spot !== "clock") hand("--clock", false);
@@ -97,19 +99,35 @@ export function Morph({ spot, beat, happy }: { spot: Spot; beat: MotionValue<num
     if (popping || !from || calm) jump(to);
     opacity.jump(1);
 
+    const wait = from || calm ? 0 : bootLeft();
+    const at = spot === "note" && wait && slotRect("note-face", page.parentElement?.querySelector(".lock") || page);
+    if (at) {
+      // The portrait lands here first, see flying-face.tsx. Then the notification opens around it.
+      const gap = at.x - to.x;
+      jump({ ...to, w: at.w + gap * 2 });
+      opacity.jump(0);
+      flying.current = true;
+      const delay = wait + 0.42;
+      const text = root.current?.querySelector("[data-note-text]");
+      const runs = fly(to, { type: "spring", duration: 0.6, bounce: 0.2, delay });
+      runs.push(animate(opacity, 1, { duration: 0.16, delay }));
+      const fade = text && animate(text, { opacity: [0, 1] }, { duration: 0.25, delay: delay + 0.22 });
+      let current = true;
+      Promise.all(runs).then(() => current && land(spot));
+      return () => {
+        current = false;
+        runs.forEach((run) => run.stop());
+        fade?.complete();
+        // React runs effects twice while developing. The second run has to start over.
+        redo.current = flying.current;
+      };
+    }
+
     let delay = 0;
     if (!from && spot === "photo" && !calm) {
       // Take over from the loading picture, which sits in the middle of the screen.
-      const size = 176;
-      jump({
-        x: (page.offsetWidth - size) / 2,
-        y: (page.offsetHeight - size) / 2,
-        w: size,
-        h: size,
-        r: size * 0.26,
-        turn: 0,
-      });
-      delay = bootLeft();
+      jump(bootBox(page));
+      delay = wait;
     } else if (!from || calm) return land(spot);
     if (popping) {
       const pop = animate(scale, [0.4, 1], { type: "spring", duration: 0.45, bounce: 0.35 });
@@ -239,7 +257,7 @@ export function Note({
   return (
     <span className="flex size-full items-center gap-3.5 rounded-[inherit] bg-white/80 p-4 text-left text-[#1d1d1f] shadow-[0_12px_40px_-12px_rgb(0_0_0/.5)] backdrop-blur-xl">
       <span data-slot={slot} className="size-13 shrink-0" />
-      <span className="flex-1 whitespace-nowrap" style={words}>
+      <span data-note-text className="flex-1 whitespace-nowrap" style={words}>
         <span className="flex items-baseline justify-between font-semibold">
           {site.name} <span className="text-sm font-normal opacity-70">{t.now}</span>
         </span>

@@ -904,6 +904,11 @@
 /* Drawn once ahead of time, too faint for the eye. See use-rehearsal.ts. */
 [data-rehearse] {
   visibility: visible !important;
+/*
+ * The loading screen. Its background clears first. Then the picture goes, and the same one below it
+ * takes off: into the notification, or into the headline when back again today. Everything but the
+ * picture's entrance waits while the page is on "hold", see layout.tsx.
+ */
   opacity: 0.004 !important;
   pointer-events: none !important;
 }
@@ -919,38 +924,40 @@
   height: 60vh !important;
 }
 .boot {
-  animation: boot 1.25s ease-in-out forwards;
+  animation: boot-stay 0.8s steps(1, end) forwards;
+}
+.boot::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--bg);
+  animation: boot-clear 0.36s 0.12s ease-out forwards;
 }
 .boot > * {
-  animation: boot-tile 1.25s cubic-bezier(0.6, 0, 0.2, 1) forwards;
+  animation:
+    boot-in 0.4s cubic-bezier(0.2, 0.8, 0.2, 1),
+    boot-stay 0.5s steps(1, end) forwards;
 }
-/* Back again today: the picture stays full size and the hero picks it up from there. */
-.unlocked .boot > * {
-  animation: boot-stay 0.78s steps(1, end) forwards;
+.hold .boot,
+.hold .boot::before {
+  animation-play-state: paused;
+}
+.hold .boot > * {
+  animation-play-state: running, paused;
+}
+@keyframes boot-in {
+  from {
+    transform: scale(0.86);
+  }
 }
 @keyframes boot-stay {
   to {
     visibility: hidden;
   }
 }
-@keyframes boot {
-  60% {
-    opacity: 1;
-  }
-  100% {
+@keyframes boot-clear {
+  to {
     opacity: 0;
-    visibility: hidden;
-  }
-}
-@keyframes boot-tile {
-  0% {
-    transform: scale(0.86);
-  }
-  45% {
-    transform: scale(1);
-  }
-  100% {
-    transform: scale(0.4);
   }
 }
 

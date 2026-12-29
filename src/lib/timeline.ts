@@ -48,8 +48,10 @@ export const ramp = (a: number, b: number, x: number) => {
 
 export const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
+const BOOT = 0.5; // seconds the loading picture stays, the same as `boot-stay` in globals.css
+
 /** Seconds until the loading screen lets go, so entrances don't play behind it. */
 export const bootLeft = () => {
   const at = document.querySelector(".boot")?.getAnimations()[0]?.currentTime;
-  return typeof at === "number" ? Math.max(0, 0.78 - at / 1000) : 0;
+  return typeof at === "number" ? Math.max(0, BOOT - at / 1000) : 0;
 };

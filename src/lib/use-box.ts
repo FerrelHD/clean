@@ -27,6 +27,19 @@ export function useBox() {
 export const useSkipped = (opacity: MotionValue<number>) =>
   useTransform(opacity, (o) => (o > 0 ? "visible" : "hidden"));
 
+/** The loading picture in the middle of the screen, for whatever takes over from it. */
+export function bootBox(page: HTMLElement): Box {
+  const size = 176;
+  return {
+    x: (page.offsetWidth - size) / 2,
+    y: (page.offsetHeight - size) / 2,
+    w: size,
+    h: size,
+    r: size * 0.26,
+    turn: 0,
+  };
+}
+
 /**
  * Where a `data-slot` element sits, measured from the top left corner of `origin`. Inside
  * something that slides in and out (`data-slides`), this is where it will come to rest.
