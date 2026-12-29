@@ -37,13 +37,14 @@ export function useBeat() {
 }
 
 type Scene = { beat: MotionValue<number> };
+type FolderScene = Scene & { folderBeat: MotionValue<number> };
 
 /**
  * The desktop's wallpaper, which fades in as the folder opens. It is gone once the closing chat
  * covers it, or phones would show it below the chat when the page bounces at its end.
  */
-export function DeskWallpaper({ beat }: Scene) {
-  const opacity = useCue(beat, cues.open, { bounce: 0 });
+export function DeskWallpaper({ beat, folderBeat }: FolderScene) {
+  const opacity = useCue(folderBeat, cues.open, { bounce: 0 });
   const covered = useCue(beat, cues.chat, { delay: 0.8, duration: 0.01, back: 0.01, even: true });
   const visibility = useTransform([opacity, covered], ([o, c]: number[]) => (o > 0.01 && c < 1 ? "visible" : "hidden"));
   return (
@@ -53,7 +54,7 @@ export function DeskWallpaper({ beat }: Scene) {
   );
 }
 
-export function Opening({ beat }: Scene) {
+export function Opening({ beat, folderBeat }: FolderScene) {
   const { phase, setPhase } = useOS();
   const stage = useRef<HTMLDivElement>(null);
   const [past, setPast] = useState(false);
@@ -81,7 +82,7 @@ export function Opening({ beat }: Scene) {
         <Chat onTyping={useCallback(() => setTyping(true), [])} />
         <Intro beat={beat} />
         <Ask beat={beat} />
-        <OpenFolder beat={beat} />
+        <OpenFolder beat={beat} folderBeat={folderBeat} />
         <Lock beat={beat} hand={note.hand} />
         {view && <DeviceStage key={view.kind} view={view} p={p} q={q} close={close} />}
         {/* The page that shrinks into a device. It only needs a background while it does. */}
@@ -457,38 +458,40 @@ function Ask({ beat }: Scene) {
   );
 }
 
-function OpenFolder({ beat }: Scene) {
+function OpenFolder({ beat, folderBeat }: FolderScene) {
   const { t, goTo } = useOS();
   const wide = useWide();
   const calm = useReducedMotionConfig();
   // Fully there by the time the travelling folder hands over to this one.
   const shown = useCue(beat, cues.folder, { to: cues.desk, delay: 0.1, duration: 0.3, bounce: 0 });
   const label = useCue(beat, cues.folder, { delay: 0.4 });
-  const open = useCue(beat, cues.open, { delay: 0.1 });
+  const open = useCue(folderBeat, cues.open, { delay: 0.1 });
   const visibility = useVisibility(shown);
   // For the cards, the folder stays closed until they are free to come out.
-  const cardBeat = useTransform([beat, cardsFree], ([b, free]: number[]) => (free ? b : Math.min(b, cues.folder)));
+  const cardBeat = useTransform([folderBeat, cardsFree], ([b, free]: number[]) => (free ? b : Math.min(b, cues.folder)));
   const lid = useMotionValue(0);
   const [hovered, setHovered] = useState(false);
   const [pressed, setPressed] = useState(false);
   const [scene, setScene] = useState(() => {
     const b = beat.get();
-    return { active: b >= cues.folder && b < cues.desk, isOpen: b >= cues.open };
+    return { active: b >= cues.folder && b < cues.desk, isOpen: folderBeat.get() >= cues.open };
   });
 
   useEffect(() => {
-    const sync = (b: number) => {
+    const sync = () => {
+      const b = beat.get();
       const active = b >= cues.folder && b < cues.desk;
-      const isOpen = b >= cues.open;
+      const isOpen = folderBeat.get() >= cues.open;
       setScene((prev) => (prev.active === active && prev.isOpen === isOpen ? prev : { active, isOpen }));
       if (!active || isOpen) {
         setHovered(false);
         setPressed(false);
       }
     };
-    sync(beat.get());
-    return beat.on("change", sync);
-  }, [beat]);
+    sync();
+    const stops = [beat.on("change", sync), folderBeat.on("change", sync)];
+    return () => stops.forEach((stop) => stop());
+  }, [beat, folderBeat]);
 
   const peeking = hovered && scene.active && !scene.isOpen;
 
