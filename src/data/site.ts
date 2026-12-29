@@ -7,8 +7,8 @@ export const site = {
   email: "ferrelrashadakeyla2014@gmail.com",
   github: "https://github.com/FerrelHD",
   linkedin: "https://www.linkedin.com/in/ferrel-rashad/",
-  photo: "/ferrel.webp",
-  smile: "/ferrel-smile.webp",
+  photo: "/portrait.webp",
+  smile: "/portrait-smile.webp",
   city: "Depok",
   timeZone: "Asia/Jakarta",
   // Vercel sets this during the build. Replace it once there is a custom domain.

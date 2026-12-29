@@ -243,8 +243,12 @@ export function Morph({ spot, beat, happy }: { spot: Spot; beat: MotionValue<num
           <Avatar className="size-full rounded-[24%]!" happy={happy} />
           {/* The face goes before the mask comes, or both would show at once. */}
           <span
-            className="absolute inset-[4%] rounded-[24%] bg-linear-to-b from-[#b1bad5] to-[#747fa2]"
-            style={{ opacity: face.spot === "card" ? 1 : 0, transition: `opacity .14s ${face.spot === "card" ? 0.12 : 0.2}s` }}
+            className="absolute inset-[4%] rounded-[24%]"
+            style={{
+              background: "var(--red)",
+              opacity: face.spot === "card" ? 1 : 0,
+              transition: `opacity .14s ${face.spot === "card" ? 0.12 : 0.2}s`,
+            }}
           />
         </span>
       </span>
