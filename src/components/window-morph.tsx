@@ -11,7 +11,7 @@ import {
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { cues, PULL } from "@/lib/timeline";
 import { slotRect, useBox, useSkipped, type Box } from "@/lib/use-box";
-import { useCue } from "@/lib/use-cue";
+import { springs, useCue } from "@/lib/use-cue";
 import { useWide } from "@/lib/use-wide";
 import { Compass, useOpenCompass } from "./compass";
 import { FlyingTile, readCards, readWindow, TILES, waitFor, type Tile } from "./flying-tiles";
@@ -165,7 +165,7 @@ export function WindowMorph({ beat }: { beat: MotionValue<number> }) {
       turn: lean[i],
       edge: 2,
     });
-    const spring = (i: number) => ({ type: "spring", duration: 0.62, bounce: 0.14, delay: delay + i * STEP }) as const;
+    const spring = (i: number) => ({ ...springs.move, bounce: 0.18, delay: delay + i * STEP }) as const;
 
     if (to === "window") {
       showCards(false);
@@ -207,7 +207,7 @@ export function WindowMorph({ beat }: { beat: MotionValue<number> }) {
         ? tile.fly(cards[i].rest, { ...spring(i), delay: delay + i * 0.03 })
         : tile.fly(
             pile(i),
-            { type: "spring", duration: 0.48, bounce: 0, delay: delay + i * 0.022 },
+            { type: "spring", visualDuration: 0.42, bounce: 0, delay: delay + i * 0.022 },
             { duration: 0.12, delay: delay + i * 0.022 + 0.22 },
           );
     });
@@ -260,7 +260,7 @@ export function WindowMorph({ beat }: { beat: MotionValue<number> }) {
       if (spot !== "window") waitForNone();
     }, cover * 1000);
     const delay = delayTo(spot, start, wide);
-    const spring = { type: "spring", duration: 0.66, bounce: 0.16, delay } as const;
+    const spring = { ...springs.morph, delay } as const;
     const runs: { stop: () => void }[] = [
       ...box.fly(to, spring),
       animate(stand, spot === "window" || spot === "bubble" ? 0 : 1, spring),

@@ -1,6 +1,15 @@
 import { animate, useMotionValue, useReducedMotionConfig, type MotionValue } from "motion/react";
 import { useEffect } from "react";
 
+/** Shared spring physics tuned by role: snappy press, bouncy reveal, controlled settle. */
+export const springs = {
+  press: { type: "spring", visualDuration: 0.18, bounce: 0.15 },
+  pop: { type: "spring", visualDuration: 0.4, bounce: 0.32 },
+  move: { type: "spring", visualDuration: 0.5, bounce: 0.2 },
+  morph: { type: "spring", visualDuration: 0.56, bounce: 0.2 },
+  bounce: { type: "spring", visualDuration: 0.5, bounce: 0.42 },
+} as const;
+
 type Options = {
   /** Beat at which it leaves again. By default it stays until you scroll back. */
   to?: number;
@@ -23,7 +32,7 @@ type Options = {
 export function useCue(
   beat: MotionValue<number>,
   from: number,
-  { to = Infinity, delay = 0, duration = 0.65, bounce = 0.2, linger = 0, back = 0.4, even }: Options = {},
+  { to = Infinity, delay = 0, duration = 0.52, bounce = 0.24, linger = 0, back = 0.42, even }: Options = {},
 ) {
   const value = useMotionValue(from <= 0 ? 1 : 0);
   const calm = useReducedMotionConfig();
@@ -41,8 +50,8 @@ export function useCue(
           even
             ? { ease: "linear", duration: on ? duration : back, delay: on ? delay : linger }
             : on
-            ? { type: "spring", duration, bounce, delay }
-            : { type: "spring", duration: back, bounce: 0, delay: linger },
+            ? { type: "spring", visualDuration: duration, bounce, delay, restDelta: 0.001, restSpeed: 0.01 }
+            : { type: "spring", visualDuration: back, bounce: 0, delay: linger, restDelta: 0.001, restSpeed: 0.01 },
         );
     };
     check(beat.get());

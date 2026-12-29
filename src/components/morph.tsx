@@ -5,6 +5,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { site } from "@/data/site";
 import { bootLeft, cues } from "@/lib/timeline";
 import { bootBox, slotRect, useBox, useSkipped, type Box } from "@/lib/use-box";
+import { springs } from "@/lib/use-cue";
 import { Compass, useOpenCompass } from "./compass";
 import { Avatar } from "./menu-bar";
 import { useOS } from "./os-provider";
@@ -110,7 +111,7 @@ export function Morph({ spot, beat, happy }: { spot: Spot; beat: MotionValue<num
       flying.current = true;
       const delay = wait + 0.42;
       const text = root.current?.querySelector("[data-note-text]");
-      const runs = fly(to, { type: "spring", duration: 0.6, bounce: 0.2, delay });
+      const runs = fly(to, { ...springs.morph, delay });
       runs.push(animate(opacity, 1, { duration: 0.16, delay }));
       const fade = text && animate(text, { opacity: [0, 1] }, { duration: 0.25, delay: delay + 0.22 });
       let current = true;
@@ -131,13 +132,13 @@ export function Morph({ spot, beat, happy }: { spot: Spot; beat: MotionValue<num
       delay = wait;
     } else if (!from || calm) return land(spot);
     if (popping) {
-      const pop = animate(scale, [0.4, 1], { type: "spring", duration: 0.45, bounce: 0.35 });
+      const pop = animate(scale, [0.4, 1], springs.pop);
       return () => pop.complete();
     }
     if (spot === "compass" || (spot === "typing" && !emerging)) delay = 0.26; // let the hero fall into the photo first
 
     flying.current = true;
-    const spring = { type: "spring", duration: spot === "compass" ? 0.6 : 0.7, bounce: 0.18, delay } as const;
+    const spring = { ...springs.morph, visualDuration: spot === "compass" ? 0.52 : 0.6, delay } as const;
     const runs = fly(to, spring);
     let current = true;
     Promise.all(runs).then(() => current && land(spot));
