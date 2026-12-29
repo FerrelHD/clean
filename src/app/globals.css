@@ -350,22 +350,18 @@
 }
 
 /*
- * Wallpaper, see wallpaper.tsx. Each theme has its own drawing. The colors behind them match their
- * paper, so a drawing smaller than the screen has no visible edge.
+ * Wallpaper, see wallpaper.tsx. A phone only shows a third of its width: the part with two whole
+ * faces, and trees and sky behind the clock.
  */
 .wallpaper {
-  background: #fff url("/wall-light.webp") 16% 50% / cover no-repeat;
+  background: #6d8f5a url("/wallpaper.webp") 49% 50% / cover no-repeat;
 }
 .dark .wallpaper {
-  background-color: #0e0e0e;
-  background-image: url("/wall-dark.webp");
+  background-image: linear-gradient(rgb(7 10 20 / 0.6), rgb(7 10 20 / 0.6)), url("/wallpaper.webp");
 }
-/* On a phone the clock would land on the mask, so the drawing starts below it. */
-@media (max-aspect-ratio: 1) {
-  .wallpaper {
-    background-position: 14% 100%;
-    background-size: auto 76%;
-  }
+/* The wallpaper is bright and busy, so the clock brings its own dark behind it. */
+.lock-clock {
+  filter: drop-shadow(0 0 1.5px rgb(0 0 0 / 0.8)) drop-shadow(0 1px 9px rgb(0 0 0 / 0.75));
 }
 /* Turns around the middle of the notification, which sits at three quarters of the screen. */
 .note-nudge {
