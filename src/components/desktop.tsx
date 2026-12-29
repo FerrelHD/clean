@@ -252,8 +252,11 @@ function DepokMap() {
   );
 }
 
+/** The project with its own place in the dock. */
+const featured = { slug: "charles-leclerc", title: "Charles Leclerc #16" };
+
 function Dock({ beat }: { beat: MotionValue<number> }) {
-  const { t, app, openApp, goTo } = useOS();
+  const { t, lang, app, openApp, goTo } = useOS();
   const mouse = useMotionValue(Infinity);
   const items: { id: AppIconId; label: string }[] = [
     { id: "work", label: t.folder },
@@ -284,6 +287,15 @@ function Dock({ beat }: { beat: MotionValue<number> }) {
             />
           </DockIcon>
         ))}
+        <span className="mx-1 h-11 w-px self-center bg-ink/20" />
+        <DockIcon beat={beat} index={items.length} id="leclerc" label={featured.title} mouse={mouse}>
+          <Link
+            href={`/${lang}/work/${featured.slug}`}
+            scroll={false}
+            aria-label={featured.title}
+            className="absolute inset-0 rounded-2xl"
+          />
+        </DockIcon>
       </nav>
     </motion.div>
   );

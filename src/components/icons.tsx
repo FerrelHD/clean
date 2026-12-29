@@ -15,7 +15,7 @@ export function LogoTile({ id, className = "" }: { id: LogoId; className?: strin
   );
 }
 
-export type AppIconId = "work" | "chat" | "notes" | "music" | "terminal" | "photos";
+export type AppIconId = "work" | "chat" | "notes" | "music" | "terminal" | "photos" | "leclerc";
 
 const petals = ["#ff9f0a", "#ffd60a", "#8fd14f", "#34c7a5", "#3f9bff", "#7d6bff", "#d45bd0", "#ff4f5e"];
 
@@ -26,6 +26,7 @@ const tiles: Partial<Record<AppIconId, [string, string]>> = {
   terminal: ["#3a3a3d", "#161618"],
   photos: ["#ffffff", "#f0f0f3"],
   work: ["#8fd3fb", "#5fb9f3"],
+  leclerc: ["#ff3b2f", "#c40d12"],
 };
 
 export function AppIcon({ id, className }: { id: AppIconId; className?: string }) {
@@ -91,6 +92,11 @@ export function AppIcon({ id, className }: { id: AppIconId; className?: string }
             transform={`rotate(${i * 45} 32 32)`}
           />
         ))}
+      {id === "leclerc" && (
+        <text x="31" y="43" textAnchor="middle" fontSize="31" fontWeight="800" fontStyle="italic" letterSpacing="-2" fill="#fff">
+          16
+        </text>
+      )}
     </svg>
   );
 }
