@@ -140,14 +140,16 @@ function Journey() {
         <span className="line-in absolute top-1.5 bottom-6 left-[5px] w-px bg-linear-to-b from-accent to-transparent" />
         <li className="row-in relative">
           <span className="absolute top-0.5 -left-5 size-[11px] rounded-full bg-accent ring-3 ring-accent/20" />
-          <p className="font-semibold">Universitas Indonesia</p>
-          <p className="mt-0.5 text-xs text-soft">{t.journeyNow}</p>
-          <p className="mt-1.5 inline-flex items-center gap-1.5 rounded-full bg-[#30d158]/18 px-2 py-0.5 text-[11px] font-medium text-[#14702d] dark:text-[#6fe38b]">
-            <span className="size-1.5 rounded-full bg-current" /> {t.open}
-          </p>
+          <p className="font-semibold">Exzellenz</p>
+          <p className="mt-0.5 text-xs text-soft">Fullstack Developer</p>
+        </li>
+        <li style={{ "--i": 1 } as React.CSSProperties} className="row-in relative">
+          <span className="absolute top-1 -left-[17px] size-[5px] rounded-full bg-ghost" />
+          Universitas Gunadarma
+          <span className="block text-xs text-soft">{t.degree}</span>
         </li>
         {journey.map((j, i) => (
-          <li key={j.slug} style={{ "--i": i + 1 } as React.CSSProperties} className="row-in relative">
+          <li key={j.slug} style={{ "--i": i + 2 } as React.CSSProperties} className="row-in relative">
             <span className="absolute top-1 -left-[17px] size-[5px] rounded-full bg-ghost" />
             <Link
               href={`/${lang}/work/${j.slug}`}
