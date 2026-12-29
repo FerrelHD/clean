@@ -298,76 +298,46 @@ function NowPlaying() {
     return () => clearInterval(id);
   }, [music]);
 
-  const btn =
-    "grid size-8 place-items-center rounded-full text-white/85 transition-colors hover:bg-white/15 hover:text-white active:scale-95";
+  const btn = "grid size-8 place-items-center rounded-full transition-colors hover:bg-ink/8 active:scale-95";
 
   return (
-    <section className={`${card} relative flex flex-col justify-between bg-[#1c1c20]! p-4 text-white`}>
-      {/* Ambient Apple Music artwork backdrop */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -inset-6 bg-cover bg-center opacity-70 blur-2xl saturate-150 transition-[background-image] duration-700"
-        style={{ backgroundImage: `url("${track.cover}")` }}
-      />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/30 via-black/45 to-black/75"
-      />
-
-      {/* Top row: album art + Apple Music open trigger */}
-      <div className="relative z-1 flex items-start justify-between gap-2">
+    <section className={`${card} flex flex-col p-4`}>
+      <h2 className="shrink-0 text-xs font-medium text-soft">{t.nowPlaying}</h2>
+      {/* The cover takes whatever height is left, and stays square. */}
+      <div className="my-2 min-h-0 flex-1">
         <button
           type="button"
           onClick={() => openApp("music")}
           aria-label={t.openPlayer}
           data-cursor={t.cursor.open}
-          className="relative size-14 shrink-0 overflow-hidden rounded-xl bg-white/10 shadow-lg ring-1 ring-white/20 transition-transform hover:scale-105 active:scale-95"
-        >
-          <span
-            className="absolute inset-0 bg-cover bg-center"
-            style={{ backgroundImage: `url("${track.cover}")` }}
-          />
-        </button>
-        <button
-          type="button"
-          onClick={() => openApp("music")}
-          aria-label={t.openPlayer}
-          data-cursor={t.cursor.open}
-          className="rounded-full bg-white/15 px-2.5 py-1 text-[10px] font-semibold tracking-wide text-white/90 backdrop-blur-md transition-colors hover:bg-white/25"
-        >
-          {t.music}
-        </button>
+          style={{ backgroundImage: `url("${track.cover}")` }}
+          className="block aspect-square h-full max-w-full rounded-xl bg-side bg-cover bg-center shadow-md ring-1 ring-black/10 transition-transform hover:scale-[1.03] active:scale-97 dark:ring-white/12"
+        />
       </div>
-
-      {/* Bottom: track info + live progress bar + macOS transport controls */}
-      <div className="relative z-1 mt-auto pt-3">
-        <p className="truncate text-[13px] leading-tight font-semibold text-white">{track.title}</p>
-        <p className="mt-0.5 truncate text-xs text-white/75">{track.artist}</p>
-
-        <div className="mt-2.5 h-1 w-full overflow-hidden rounded-full bg-white/20" aria-hidden>
-          <span
-            className="block h-full rounded-full bg-white transition-[width] duration-200"
-            style={{ width: `${progress}%` }}
-          />
-        </div>
-
-        <div className="mt-2 flex items-center justify-center gap-1.5">
-          <button type="button" aria-label={t.prev} onClick={() => music.skip(-1)} className={btn}>
-            <Rewind className="size-3.5 fill-current" />
-          </button>
-          <button
-            type="button"
-            data-cursor={music.playing ? t.cursor.pause : t.cursor.play}
-            onClick={music.toggle}
-            aria-label={`${music.playing ? t.pause : t.play}: ${track.title}`}
-            className="grid size-9 place-items-center rounded-full bg-white text-[#141418] shadow-md transition-transform hover:scale-105 active:scale-95"
-          >
-            <Icon className={`size-4 fill-current ${music.playing ? "" : "translate-x-[1px]"}`} />
-          </button>
-          <button type="button" aria-label={t.next} onClick={() => music.skip(1)} className={btn}>
-            <FastForward className="size-3.5 fill-current" />
-          </button>
-        </div>
+      <p className="truncate text-[13px] leading-tight font-semibold">{track.title}</p>
+      <p className="mt-0.5 truncate text-xs text-soft">{track.artist}</p>
+      <div className="mt-2 h-1 shrink-0 overflow-hidden rounded-full bg-ink/12" aria-hidden>
+        <span
+          className="block h-full rounded-full bg-music transition-[width] duration-200"
+          style={{ width: `${progress}%` }}
+        />
+      </div>
+      <div className="mt-1.5 -mb-1.5 flex shrink-0 items-center justify-between">
+        <button type="button" aria-label={t.prev} onClick={() => music.skip(-1)} className={btn}>
+          <Rewind className="size-4 fill-current" />
+        </button>
+        <button
+          type="button"
+          data-cursor={music.playing ? t.cursor.pause : t.cursor.play}
+          onClick={music.toggle}
+          aria-label={`${music.playing ? t.pause : t.play}: ${track.title}`}
+          className={btn}
+        >
+          <Icon className={`size-5 fill-current ${music.playing ? "" : "translate-x-px"}`} />
+        </button>
+        <button type="button" aria-label={t.next} onClick={() => music.skip(1)} className={btn}>
+          <FastForward className="size-4 fill-current" />
+        </button>
       </div>
     </section>
   );

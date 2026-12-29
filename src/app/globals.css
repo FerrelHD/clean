@@ -17,6 +17,7 @@
   --bubble: #e6e6eb;
   --accent: #0071e3;
   --accent-ink: #0066cc;
+  --music: #d70f2c;
 }
 
 .dark {
@@ -34,6 +35,7 @@
   --bubble: #2c2c30;
   --accent: #0a6fd6;
   --accent-ink: #4aa8ff;
+  --music: #ff5c70;
 }
 
 @theme inline {
@@ -49,6 +51,7 @@
   --color-bubble: var(--bubble);
   --color-accent: var(--accent);
   --color-accent-ink: var(--accent-ink);
+  --color-music: var(--music);
   --font-sans: "SF Pro", -apple-system, BlinkMacSystemFont, var(--font-inter), sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --shadow-window: 0 0 0 0.5px rgb(0 0 0 / 0.12), 0 24px 60px -12px rgb(0 0 0 / 0.38);
