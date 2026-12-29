@@ -99,6 +99,10 @@ export function MapCanvas({
     import("maplibre-gl")
       .then((maplibregl) => {
         if (!alive || !container.current) return;
+        // The bundler hides where the package lives, so the map can't find its worker by itself.
+        maplibregl.setWorkerUrl(
+          new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).href,
+        );
         const map = new maplibregl.Map({
           container: container.current,
           style: darkRef.current ? DARK_STYLE : LIGHT_STYLE,
