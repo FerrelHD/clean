@@ -121,6 +121,7 @@ function dock(el: HTMLElement, docked: boolean, on: boolean, calm: boolean | nul
   const spring = { type: "spring", visualDuration: 0.42, bounce: 0.16 } as const;
   const box = phoneBox(el.offsetWidth, el.offsetHeight);
   const nodes = [...el.querySelectorAll<HTMLElement>("[data-fly]")];
+  let stuck = 0;
   const nameOf = (app: string) => nodes.filter((n) => n.dataset.fly === "word" && n.dataset.app === app);
   nodes.forEach((node) => {
     const app = node.dataset.app as Flown | undefined;
@@ -139,6 +140,19 @@ function dock(el: HTMLElement, docked: boolean, on: boolean, calm: boolean | nul
       if (!key) return;
     }
     if (!docked) {
+      if (!calm && node.dataset.fly === "sticker") {
+        // Stuck on again, one by one, once the line is back.
+        const i = stuck++;
+        const delay = 0.34 + i * 0.08;
+        animate(node, { x: 0, y: 0 }, { duration: 0 });
+        animate(
+          node,
+          { scale: [1.7, 1], rotate: [i % 2 ? 24 : -24, 0] },
+          { type: "spring", duration: 0.45, bounce: 0.35, delay },
+        );
+        animate(node, { opacity: 1 }, { duration: 0.1, delay });
+        return;
+      }
       const home = { x: 0, y: 0, scale: 1, rotate: 0 };
       animate(node, home, calm || !app ? { duration: 0 } : spring);
       if (!calm) animate(node, { opacity: 1 }, { duration: app ? 0.08 : 0.22, delay: app ? 0 : 0.16 });

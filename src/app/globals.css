@@ -840,6 +840,7 @@
   display: block;
   width: 1.12em;
   height: 1.12em;
+  border-radius: 28%; /* for the focus ring */
   letter-spacing: 0;
   perspective: 7em;
   touch-action: manipulation;

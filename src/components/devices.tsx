@@ -79,6 +79,11 @@ export function useDevice(stage: React.RefObject<HTMLElement | null>, beat: Moti
   );
 
   const shown = !!device;
+  // Closed on the spot, the keyboard is back on the key that opened it.
+  useEffect(() => {
+    if (shown || !view || next.current || beat.get() > 0.05) return;
+    stage.current?.querySelector<HTMLElement>(`.key[data-key="${view.kind}"]`)?.focus({ preventScroll: true });
+  }, [shown, view, beat, stage]);
   useEffect(() => {
     if (!view) return;
     let current = true;
