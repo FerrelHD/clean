@@ -46,10 +46,6 @@ const lines: Record<string, Record<Lang, string>> = {
     en: "Live pitch tracking and player scouting for football analysts",
     id: "Pelacakan lapangan dan pencarian pemain untuk analis sepak bola",
   },
-  ecobite: {
-    en: "Rescues leftover campus food before it gets thrown away",
-    id: "Menyelamatkan makanan sisa kampus sebelum terbuang",
-  },
   "fersya-shop": {
     en: "An organic shop with a proper back office for stock and staff",
     id: "Toko organik dengan back office untuk stok dan staf",

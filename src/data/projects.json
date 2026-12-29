@@ -104,21 +104,6 @@
     "github": "https://github.com/LuthfiMirza/TactIQ"
   },
   {
-    "slug": "ecobite",
-    "title": "EcoBite",
-    "year": "2026",
-    "kind": "web",
-    "description": "Campus food rescue platform with real-time GPS radar, dynamic QR rescue passes, and ESG carbon reduction & EcoPoints tracking.",
-    "tech": [
-      "Next.js 14",
-      "TypeScript",
-      "Prisma ORM",
-      "Tailwind CSS",
-      "PostgreSQL"
-    ],
-    "github": "https://github.com/FerrelHD/Eco-Bite"
-  },
-  {
     "slug": "fersya-shop",
     "title": "Fersya Shop",
     "year": "2025",

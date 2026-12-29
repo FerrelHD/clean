@@ -168,7 +168,7 @@ function BrowserFrame({ screen: s, close }: { screen: Screen; close: () => void 
   );
 }
 
-const sites = ["nusantara-observatory", "tactiq", "ecobite"];
+const sites = ["nusantara-observatory", "tactiq", "fersya-shop"];
 
 function Pictures({ q, screen: s }: Extras) {
   const gap = s.w * 0.025;
