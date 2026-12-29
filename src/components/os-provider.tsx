@@ -58,6 +58,8 @@ type OS = {
     elapsed: () => number;
     length: () => number | null;
     seek: (to: number) => void;
+    volume: number;
+    setVolume: (v: number) => void;
   };
 };
 
@@ -228,6 +230,12 @@ export function OSProvider({ lang, children }: { lang: Lang; children: React.Rea
 
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
+  const [volume, setVolumeState] = useState(0.7);
+  const setVolume = useCallback((v: number) => {
+    const next = Math.min(1, Math.max(0, v));
+    player.setVolume(next);
+    setVolumeState(next);
+  }, []);
   const start = useCallback(function start(i: number, from: number) {
     setIndex(i);
     setPlaying(true);
@@ -253,8 +261,10 @@ export function OSProvider({ lang, children }: { lang: Lang; children: React.Rea
       elapsed: player.elapsed,
       length: player.length,
       seek: player.seek,
+      volume,
+      setVolume,
     }),
-    [index, playing, pause, start],
+    [index, playing, pause, start, volume, setVolume],
   );
 
   const value = useMemo(

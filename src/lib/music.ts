@@ -57,12 +57,13 @@ export const tracks: Track[] = [
 ];
 
 let audio: HTMLAudioElement | null = null;
+let volumeLevel = 0.7;
 
 /** Plays a track from `from` seconds. `onFail` runs when it can't, for example offline. */
 export function play(track: Track, from: number, onEnd: () => void, onFail: () => void) {
   audio ??= new Audio();
   if (audio.src !== track.file) audio.src = track.file;
-  audio.volume = 0.7;
+  audio.volume = volumeLevel;
   audio.currentTime = from;
   audio.onended = onEnd;
   audio.play().catch((error: Error) => {
@@ -77,4 +78,8 @@ export const elapsed = () => audio?.currentTime ?? 0;
 export const length = () => (audio && Number.isFinite(audio.duration) ? audio.duration : null);
 export const seek = (to: number) => {
   if (audio) audio.currentTime = to;
+};
+export const setVolume = (v: number) => {
+  volumeLevel = Math.min(1, Math.max(0, v));
+  if (audio) audio.volume = volumeLevel;
 };
