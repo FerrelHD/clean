@@ -19,8 +19,8 @@ export type AppIconId = "work" | "chat" | "notes" | "music" | "terminal" | "phot
 
 const petals = [
   "#ff9500",
-  "#ffd000",
-  "#7fd323",
+  "#ffd60a",
+  "#78d629",
   "#00c7be",
   "#0a84ff",
   "#5e5ce6",
@@ -29,11 +29,11 @@ const petals = [
 ];
 
 const tiles: Record<Exclude<AppIconId, "work">, [string, string]> = {
-  chat: ["#7cf76a", "#13ab2e"],
-  notes: ["#ffffff", "#f4f3ee"],
-  music: ["#fd657b", "#fa233b"],
-  terminal: ["#f0f1f4", "#8e929c"],
-  photos: ["#ffffff", "#f2f3f7"],
+  chat: ["#6ef56d", "#18bf35"],
+  notes: ["#ffffff", "#eceae4"],
+  music: ["#fc5e76", "#fa233b"],
+  terminal: ["#f3f4f7", "#999da8"],
+  photos: ["#ffffff", "#f1f2f6"],
   leclerc: ["#ff3222", "#be0810"],
 };
 
@@ -41,8 +41,8 @@ export function AppIcon({ id, className }: { id: AppIconId; className?: string }
   const uid = useId();
   const bg = `${uid}-bg`;
   const alt = `${uid}-alt`;
+  const alt2 = `${uid}-alt2`;
   const clip = `${uid}-clip`;
-  const gloss = `${uid}-gloss`;
   const tile = id === "work" ? null : tiles[id];
 
   return (
@@ -54,28 +54,35 @@ export function AppIcon({ id, className }: { id: AppIconId; className?: string }
             <stop offset="1" stopColor={tile[1]} />
           </linearGradient>
         )}
-        <linearGradient id={gloss} x1="0" y1="0" x2="0" y2="1">
-          <stop stopColor="#fff" stopOpacity=".35" />
-          <stop offset=".45" stopColor="#fff" stopOpacity="0" />
-        </linearGradient>
         {id === "work" && (
           <>
-            <linearGradient id={bg} x1="0" y1="0" x2="0" y2="1">
-              <stop stopColor="#8ed7ff" />
-              <stop offset=".55" stopColor="#52b2f3" />
-              <stop offset="1" stopColor="#3597e4" />
-            </linearGradient>
             <linearGradient id={alt} x1="0" y1="0" x2="0" y2="1">
-              <stop stopColor="#5ac0f9" />
-              <stop offset="1" stopColor="#2a8bd5" />
+              <stop stopColor="#4db6f7" />
+              <stop offset="1" stopColor="#2382cf" />
             </linearGradient>
+            <linearGradient id={bg} x1="0" y1="0" x2="0" y2="1">
+              <stop stopColor="#8ed9ff" />
+              <stop offset=".75" stopColor="#65c4fb" />
+              <stop offset="1" stopColor="#4bb1f2" />
+            </linearGradient>
+            <clipPath id={clip}>
+              <rect x="4" y="19.5" width="56" height="35" rx="6.5" />
+            </clipPath>
           </>
+        )}
+        {id === "chat" && (
+          <radialGradient id={alt} cx="46%" cy="32%" r="68%">
+            <stop offset="0%" stopColor="#ffffff" />
+            <stop offset="68%" stopColor="#f4fbf5" />
+            <stop offset="100%" stopColor="#c5e2cc" />
+          </radialGradient>
         )}
         {id === "notes" && (
           <>
             <linearGradient id={alt} x1="0" y1="0" x2="0" y2="1">
-              <stop stopColor="#ffd93d" />
-              <stop offset="1" stopColor="#f2b506" />
+              <stop stopColor="#ffe14d" />
+              <stop offset=".8" stopColor="#f9c210" />
+              <stop offset="1" stopColor="#eab005" />
             </linearGradient>
             <clipPath id={clip}>
               <rect x="4" y="4" width="56" height="56" rx="13.5" />
@@ -83,10 +90,16 @@ export function AppIcon({ id, className }: { id: AppIconId; className?: string }
           </>
         )}
         {id === "terminal" && (
-          <linearGradient id={alt} x1="0" y1="0" x2="0" y2="1">
-            <stop stopColor="#2d2e33" />
-            <stop offset="1" stopColor="#121215" />
-          </linearGradient>
+          <>
+            <linearGradient id={alt} x1="0" y1="0" x2="0" y2="1">
+              <stop stopColor="#121214" />
+              <stop offset="1" stopColor="#050507" />
+            </linearGradient>
+            <linearGradient id={alt2} x1="0" y1="0" x2="0" y2="1">
+              <stop stopColor="#2b2c30" />
+              <stop offset="1" stopColor="#1c1d20" />
+            </linearGradient>
+          </>
         )}
       </defs>
 
@@ -97,19 +110,22 @@ export function AppIcon({ id, className }: { id: AppIconId; className?: string }
       {id === "work" && (
         <>
           <path
-            d="M4 16.5A5.5 5.5 0 0 1 9.5 11h11.6a5 5 0 0 1 3.7 1.6l2.4 2.7a3 3 0 0 0 2.2 1h25.1A5.5 5.5 0 0 1 60 21.8V30H4z"
+            d="M4 16.5A6 6 0 0 1 10 10.5h10.8a5.5 5.5 0 0 1 4 1.8l2.2 2.4a3.5 3.5 0 0 0 2.6 1.1H54a6 6 0 0 1 6 6V31H4z"
             fill={`url(#${alt})`}
           />
-          <rect x="4" y="20.5" width="56" height="33.5" rx="5.5" fill={`url(#${bg})`} />
-          <path d="M9.5 21.2h45" stroke="#fff" strokeOpacity=".55" strokeWidth="1" strokeLinecap="round" />
-          <path d="M4.8 48.2h54.4" stroke="#1868ae" strokeOpacity=".22" strokeWidth="1" />
-          <path d="M4.8 49.2h54.4" stroke="#fff" strokeOpacity=".35" strokeWidth="1" />
+          <g clipPath={`url(#${clip})`}>
+            <rect x="4" y="19.5" width="56" height="35" fill={`url(#${bg})`} />
+            <rect x="4" y="19.5" width="56" height="1.2" fill="#fff" opacity=".55" />
+            <rect x="4" y="48.5" width="56" height="1.1" fill="#186fb8" opacity=".18" />
+            <rect x="4" y="49.6" width="56" height="1" fill="#fff" opacity=".32" />
+            <rect x="4" y="52.5" width="56" height="2" fill="#186fb8" opacity=".16" />
+          </g>
           <rect
             x="4.25"
-            y="20.75"
+            y="19.75"
             width="55.5"
-            height="33"
-            rx="5.25"
+            height="34.5"
+            rx="6.25"
             fill="none"
             stroke="#000"
             strokeOpacity=".08"
@@ -121,62 +137,61 @@ export function AppIcon({ id, className }: { id: AppIconId; className?: string }
       {id === "chat" && (
         <>
           <path
-            d="M32 17.5c-10.7 0-19.3 6.7-19.3 15 0 4.7 2.8 8.9 7.2 11.7-.4 2.4-1.6 4.5-3.7 6.2 4-.2 7.4-1.5 9.9-3.4 1.9.4 3.9.6 5.9.6 10.7 0 19.3-6.7 19.3-15s-8.6-15.1-19.3-15.1z"
-            fill="#0b6e1c"
-            opacity=".22"
+            d="M32 18c-11.2 0-20.2 7-20.2 15.6 0 4.9 2.9 9.2 7.5 12-.4 2.4-1.6 4.5-3.7 6.1 4.1-.2 7.6-1.4 10.2-3.3 2 .4 4.1.7 6.2.7 11.2 0 20.2-7 20.2-15.6S43.2 18 32 18z"
+            fill="#0a6d1a"
+            opacity=".24"
           />
           <path
-            d="M32 16c-10.7 0-19.3 6.7-19.3 15 0 4.7 2.8 8.9 7.2 11.7-.4 2.4-1.6 4.5-3.7 6.2 4-.2 7.4-1.5 9.9-3.4 1.9.4 3.9.6 5.9.6 10.7 0 19.3-6.7 19.3-15S42.7 16 32 16z"
-            fill="#fff"
+            d="M32 15.8c-11.2 0-20.2 7-20.2 15.6 0 4.9 2.9 9.2 7.5 12-.4 2.4-1.6 4.5-3.7 6.1 4.1-.2 7.6-1.4 10.2-3.3 2 .4 4.1.7 6.2.7 11.2 0 20.2-7 20.2-15.6S43.2 15.8 32 15.8z"
+            fill={`url(#${alt})`}
           />
         </>
       )}
 
       {id === "notes" && (
         <g clipPath={`url(#${clip})`}>
-          <rect x="4" y="4" width="56" height="16" fill={`url(#${alt})`} />
-          <rect x="4" y="20" width="56" height="1.5" fill="#000" opacity=".08" />
-          <line x1="6" y1="24" x2="58" y2="24" stroke="#d5d2c9" strokeWidth="1.2" strokeDasharray="1.5 2.7" />
-          <line x1="4" y1="32" x2="60" y2="32" stroke="#e4e2db" strokeWidth="1.2" />
-          <line x1="4" y1="41.5" x2="60" y2="41.5" stroke="#e4e2db" strokeWidth="1.2" />
-          <line x1="4" y1="51" x2="60" y2="51" stroke="#e4e2db" strokeWidth="1.2" />
+          <rect x="4" y="4" width="56" height="15.5" fill={`url(#${alt})`} />
+          <rect x="4" y="19.5" width="56" height="1.5" fill="#000" opacity=".09" />
+          <line
+            x1="6"
+            y1="22.8"
+            x2="58"
+            y2="22.8"
+            stroke="#c6c3ba"
+            strokeWidth="1.6"
+            strokeLinecap="round"
+            strokeDasharray="0.1 3.1"
+          />
+          <line x1="4" y1="31.5" x2="60" y2="31.5" stroke="#dedcd5" strokeWidth="1.1" />
+          <line x1="4" y1="41" x2="60" y2="41" stroke="#dedcd5" strokeWidth="1.1" />
+          <line x1="4" y1="50.5" x2="60" y2="50.5" stroke="#dedcd5" strokeWidth="1.1" />
         </g>
       )}
 
       {id === "music" && (
         <>
           <g transform="translate(0 1.4)" fill="#8c081a" opacity=".24">
-            <path d="M26 20.5 44.5 16.5a1.5 1.5 0 0 1 1.8 1.45V39.5h-3.6V24.2l-13.1 2.85V43.5H26z" />
-            <ellipse cx="22.8" cy="44" rx="5.6" ry="4.1" transform="rotate(-16 22.8 44)" />
-            <ellipse cx="39.5" cy="40.3" rx="5.6" ry="4.1" transform="rotate(-16 39.5 40.3)" />
+            <path d="M25.5 20 45 15.8a1.6 1.6 0 0 1 1.9 1.55v22.4h-3.8V24l-13.8 3v17h-3.8z" />
+            <ellipse cx="22.2" cy="44.2" rx="5.9" ry="4.3" transform="rotate(-16 22.2 44.2)" />
+            <ellipse cx="39.8" cy="40.3" rx="5.9" ry="4.3" transform="rotate(-16 39.8 40.3)" />
           </g>
           <g fill="#fff">
-            <path d="M26 20.5 44.5 16.5a1.5 1.5 0 0 1 1.8 1.45V39.5h-3.6V24.2l-13.1 2.85V43.5H26z" />
-            <ellipse cx="22.8" cy="44" rx="5.6" ry="4.1" transform="rotate(-16 22.8 44)" />
-            <ellipse cx="39.5" cy="40.3" rx="5.6" ry="4.1" transform="rotate(-16 39.5 40.3)" />
+            <path d="M25.5 20 45 15.8a1.6 1.6 0 0 1 1.9 1.55v22.4h-3.8V24l-13.8 3v17h-3.8z" />
+            <ellipse cx="22.2" cy="44.2" rx="5.9" ry="4.3" transform="rotate(-16 22.2 44.2)" />
+            <ellipse cx="39.8" cy="40.3" rx="5.9" ry="4.3" transform="rotate(-16 39.8 40.3)" />
           </g>
         </>
       )}
 
       {id === "terminal" && (
         <>
-          <rect
-            x="7.5"
-            y="7.5"
-            width="49"
-            height="49"
-            rx="10.2"
-            fill={`url(#${alt})`}
-            stroke="#000"
-            strokeOpacity=".35"
-            strokeWidth=".8"
-          />
-          <rect x="8" y="8" width="48" height="24" rx="9.5" fill={`url(#${gloss})`} opacity=".35" />
+          <rect x="6.8" y="6.8" width="50.4" height="50.4" rx="11" fill={`url(#${alt})`} />
+          <rect x="9.6" y="9.6" width="44.8" height="44.8" rx="8.5" fill={`url(#${alt2})`} />
           <path
-            d="m15 21.5 6.4 5-6.4 5M24.5 32.5h9.5"
+            d="m15 19.5 6 4.6-6 4.6M23.5 29.8h7.8"
             fill="none"
             stroke="#fff"
-            strokeWidth="2.9"
+            strokeWidth="2.6"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
@@ -187,13 +202,13 @@ export function AppIcon({ id, className }: { id: AppIconId; className?: string }
         petals.map((c, i) => (
           <rect
             key={c}
-            x="27.2"
-            y="10.2"
-            width="9.6"
-            height="17.8"
-            rx="4.8"
+            x="26.2"
+            y="8.2"
+            width="11.6"
+            height="21.8"
+            rx="5.8"
             fill={c}
-            opacity=".84"
+            opacity=".88"
             style={{ mixBlendMode: "multiply" }}
             transform={`rotate(${i * 45} 32 32)`}
           />
