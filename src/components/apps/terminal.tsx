@@ -8,7 +8,8 @@ import { site, stack } from "@/data/site";
 import { useOS } from "../os-provider";
 import { AppWindow } from "./window";
 
-const chips = ["work", "stack", "contact", "deck", "play", "dark", "help"];
+const offered = (name: string) => name !== "deck" || site.deck;
+const chips = ["work", "stack", "contact", "deck", "play", "dark", "help"].filter(offered);
 
 const text = {
   en: {
@@ -65,7 +66,7 @@ export function Terminal() {
     setInput("");
     if (name === "clear") return setLog([]);
     let output = "";
-    if (name === "help") output = table(copy.help);
+    if (name === "help") output = table(copy.help.filter(([command]) => offered(command)));
     else if (name === "work") output = table(projects.map((p) => [p.slug, projectLine(p, lang)]));
     else if (name === "stack") output = table(stack.map((s) => [logos[s.id].name, s.use[lang]]));
     else if (name === "contact")
@@ -74,7 +75,7 @@ export function Terminal() {
         ["github", site.github],
         ["linkedin", site.linkedin],
       ]);
-    else if (name === "deck") {
+    else if (name === "deck" && site.deck) {
       window.open(site.deck, "_blank", "noopener");
       output = site.deck;
     } else if (name === "play") {

@@ -23,7 +23,7 @@ import { useOS } from "./os-provider";
 type Message = { me: true; text: string; from: DOMRect } | { me: false; reply: Reply };
 
 /** What a visitor can say with one click. Each can be said once. */
-const topics = ["deck", "github", "linkedin", "email"] as const;
+const topics = (["deck", "github", "linkedin", "email"] as const).filter((topic) => topic !== "deck" || site.deck);
 type Topic = (typeof topics)[number];
 const about: Record<Topic, Reply> = {
   deck: { kind: "file" },
@@ -39,7 +39,7 @@ const REPLY = 1.9;
 /** Simple keyword replies. Anything it doesn't know is offered as an email instead. */
 function answer(asked: string, r: Dict["replies"]): Reply {
   const has = (...words: string[]) => new RegExp(`\\b(${words.join("|")})`, "i").test(asked);
-  if (has("deck", "cv", "resume", "pdf")) return about.deck;
+  if (site.deck && has("deck", "cv", "resume", "pdf")) return about.deck;
   if (has("github", "repo")) return about.github;
   if (has("linkedin")) return about.linkedin;
   if (has("hire", "job", "freelance", "intern", "kerja", "magang", "loker", "rekrut"))

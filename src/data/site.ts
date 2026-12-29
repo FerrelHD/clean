@@ -7,7 +7,7 @@ export const site = {
   email: "ferrelrashadakeyla2014@gmail.com",
   github: "https://github.com/FerrelHD",
   linkedin: "https://www.linkedin.com/in/ferrel-rashad/",
-  deck: "/Ferrel_Rashad_Portfolio_Deck.pdf",
+  deck: "", // a PDF in public/. While this is empty, nothing on the site offers it.
   photo: "/ferrel.webp",
   smile: "/ferrel-smile.webp",
   city: "Depok",
