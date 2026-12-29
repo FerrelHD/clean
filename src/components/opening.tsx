@@ -13,7 +13,7 @@ import Image from "next/image";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { LogoId } from "@/data/logos";
 import { projects } from "@/data/projects";
-import { beatAt, clamp, cues, INK, mix, PULL, ramp } from "@/lib/timeline";
+import { beatAt, clamp, cues, INK, mix, PULL } from "@/lib/timeline";
 import { useCue } from "@/lib/use-cue";
 import { useNudge } from "@/lib/use-nudge";
 import { useWide } from "@/lib/use-wide";
@@ -173,14 +173,8 @@ function align(el: HTMLElement) {
 /** The resting layout of the paragraph, and each piece's way to the compass. */
 function measureIntro(el: HTMLElement) {
   const words = [...el.querySelectorAll<HTMLElement>("[data-word]")].map((node) => ({ node }));
-  const letters = words.flatMap(({ node }, word) =>
-    [...node.querySelectorAll<HTMLElement>("[data-letter]")].map((node) => ({ node, word })),
-  );
-  // The widgets between the words come in with the word before them.
-  const extras = [...el.querySelectorAll<HTMLElement>("[data-pulled]")].map((node) => ({
-    node,
-    word: words.findLastIndex((w) => w.node.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING),
-  }));
+  const letters = [...el.querySelectorAll<HTMLElement>("[data-letter]")].map((node) => ({ node }));
+  const extras = [...el.querySelectorAll<HTMLElement>("[data-pulled]")].map((node) => ({ node }));
   const spot = el.querySelector<HTMLElement>("[data-box]")!;
   const card = middle(el.querySelector<HTMLElement>("[data-room]")!, el);
   const stage = { width: el.offsetWidth, height: el.offsetHeight };
@@ -193,7 +187,6 @@ function measureIntro(el: HTMLElement) {
   const mid = middle(spot, el);
   const [width, height] = [spot.offsetWidth, spot.offsetHeight];
   return {
-    words,
     letters,
     extras,
     em: parseFloat(getComputedStyle(el.querySelector(".intro-size")!).fontSize),
@@ -214,7 +207,6 @@ function Intro({ beat }: Scene) {
   const { t } = useOS();
   const root = useRef<HTMLElement>(null);
   const opacity = useCue(beat, cues.intro, { delay: 0.2, bounce: 0 });
-  const enter = useCue(beat, cues.intro, { delay: 0.5, duration: 1.5, even: true });
   const pop = useCue(beat, cues.intro, { delay: 0.95 });
   const grow = useCue(beat, cues.grow);
   // The question about the work pulls the whole paragraph into the compass.
@@ -225,8 +217,8 @@ function Intro({ beat }: Scene) {
   const unfolded = useOpenCompass(beat);
 
   // About a hundred letters move at once, so this writes styles directly instead of
-  // giving every letter its own motion value. Entrances are springs, only the ink
-  // follows the scroll.
+  // giving every letter its own motion value. Only the ink follows the scroll. The words come
+  // in with `data-in`, see globals.css, so that costs nothing here.
   // Where everything rests. It only changes with the layout, so it is measured once per layout.
   const rest = useRef<ReturnType<typeof measureIntro> | null>(null);
   const bursting = useRef(false);
@@ -235,17 +227,19 @@ function Intro({ beat }: Scene) {
   const paint = useCallback(() => {
     const el = root.current;
     const b = beat.get();
-    if (!el || b > cues.folder + 0.3) return;
+    if (!el) return;
+    const inside = String(b >= cues.intro);
+    if (el.dataset.in !== inside) el.dataset.in = inside;
+    if (b > cues.folder + 0.3) return;
     const write = (node: HTMLElement, style: Record<string, string>) => {
       const all = Object.values(style).join();
       if (written.current.get(node) === all) return;
       written.current.set(node, all);
       for (const name in style) node.style.setProperty(name, style[name]);
     };
-    const entered = enter.get();
     write(el, { "--grow": String(grow.get()) });
     rest.current ??= measureIntro(el);
-    const { words, letters, extras, falls, card, box, stage, em } = rest.current;
+    const { letters, extras, falls, card, box, stage, em } = rest.current;
     const pulled = pull.get();
     // Which way it plays only changes at either end, so turning around halfway never jumps.
     if (pulled === 0) bursting.current = false;
@@ -267,28 +261,24 @@ function Intro({ beat }: Scene) {
         seen: clamp((1 - g) / 0.4),
       };
     };
-    // The words come in one after another, still blurred when they are half there.
-    const seenAt = words.map((_, i) => ramp((i / words.length) * 0.68, (i / words.length) * 0.68 + 0.3, entered));
-    words.forEach(({ node }, i) => write(node, { filter: seenAt[i] < 1 ? `blur(${8 * (1 - seenAt[i] ** 1.5)}px)` : "" }));
-    letters.forEach(({ node, word }, i) => {
+    letters.forEach(({ node }, i) => {
       const at = i / letters.length;
-      const seen = seenAt[word];
       const ink = clamp((b - cues.ink - at * INK) / 0.09);
       const n = Number(node.dataset.wobble ?? 0);
       const wobble = n ? 1 - ink : 0;
       // Letters hop as the ink reaches them, so it runs through the line as a small wave.
       const hop = n ? 0 : Math.sin(ink * Math.PI);
-      const y = (1 - seen) * 22 + Math.sin(n * 1.7) * 9 * wobble - hop * 0.13 * em;
-      const { move, spin, size, seen: left } = fall(i);
+      const y = Math.sin(n * 1.7) * 9 * wobble - hop * 0.13 * em;
+      const { move, spin, size, seen } = fall(i);
       write(node, {
-        opacity: String(seen * left),
+        opacity: String(seen),
         color: ink === 1 ? "" : `color-mix(in srgb, var(--ink) ${(ink * 100).toFixed()}%, var(--ghost))`,
         transform: `${move}translateY(${y}px) rotate(${Math.cos(n * 2.1) * 24 * wobble + spin - hop * 5}deg) scale(${size * (1 + hop * 0.05)})`,
       });
     });
-    extras.forEach(({ node, word }, i) => {
+    extras.forEach(({ node }, i) => {
       const { move, spin, size, seen } = fall(letters.length + i);
-      write(node, { transform: `${move}rotate(${spin}deg) scale(${size})`, "--seen": String(seen * seenAt[word]) });
+      write(node, { transform: `${move}rotate(${spin}deg) scale(${size})`, "--seen": String(seen) });
     });
     const toggled = String(b > cues.toggle);
     if (el.dataset.on !== toggled) el.dataset.on = toggled;
@@ -316,7 +306,7 @@ function Intro({ beat }: Scene) {
         "--float": loose > 0.01 ? "running" : "paused",
       });
     });
-  }, [beat, enter, pop, grow, tiles, pull]);
+  }, [beat, pop, grow, tiles, pull]);
   useEffect(() => {
     // Several springs can move in the same frame; this paints once for all of them.
     const repaint = () => frame.render(paint);
@@ -329,14 +319,15 @@ function Intro({ beat }: Scene) {
     const watch = new ResizeObserver(reflow);
     root.current?.parentElement?.querySelectorAll("[data-slot=photo], [data-room]").forEach((el) => watch.observe(el));
     if (root.current) watch.observe(root.current);
-    const stops = [beat, enter, pop, grow, pull, ...tiles].map((v) => v.on("change", repaint));
+    const stops = [beat, pop, grow, pull, ...tiles].map((v) => v.on("change", repaint));
     return () => {
       stops.forEach((stop) => stop());
       cancelFrame(paint);
       watch.disconnect();
     };
-  }, [beat, enter, pop, grow, pull, tiles, paint, words]);
+  }, [beat, pop, grow, pull, tiles, paint, words]);
 
+  const at = (w: number) => ({ "--i": w }) as React.CSSProperties;
   return (
     <motion.section
       data-scene
@@ -370,6 +361,7 @@ function Intro({ beat }: Scene) {
                 key={w}
                 data-box
                 data-pulled
+                style={at(w)}
                 className="mr-[.24em] inline-block size-[1.16em] rounded-[24%] relative -top-[.06em] bg-ink/12 align-middle opacity-(--seen,0)"
               />
             );
@@ -378,6 +370,7 @@ function Intro({ beat }: Scene) {
               <span
                 key={w}
                 data-pulled
+                style={at(w)}
                 className="mr-[.24em] inline-block h-[.96em] w-[1.6em] rounded-full bg-ink/15 relative -top-[.06em] p-[.07em] align-middle opacity-(--seen,0) transition-colors duration-300 group-data-[on=true]/intro:bg-[#30d158]"
               >
                 <span className="block aspect-square h-full rounded-full bg-white shadow-md transition-transform duration-300 group-data-[on=true]/intro:translate-x-[.64em]" />
@@ -385,13 +378,13 @@ function Intro({ beat }: Scene) {
             );
           const wobbly = word.startsWith("~");
           return (
-            <span key={w} data-word className="mr-[.24em] inline-block whitespace-nowrap">
+            <span key={w} data-word style={at(w)} className="mr-[.24em] inline-block whitespace-nowrap">
               {[...word.replace("~", "")].map((char, c) => (
                 <span
                   key={c}
                   data-letter
                   data-wobble={wobbly ? c + 1 : undefined}
-                  className="inline-block opacity-0"
+                  className="inline-block"
                 >
                   {char}
                 </span>

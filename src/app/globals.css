@@ -600,6 +600,51 @@
   translate: calc((var(--grow, 0) - 1) * 2em);
 }
 
+/*
+ * The paragraph's words come in one after another, still blurred when they are half there. The
+ * browser moves whole words by itself, so this stays smooth however busy the page is. Their
+ * letters only have the ink and the way into the compass, see opening.tsx.
+ */
+[data-word],
+[data-pulled] {
+  --in: calc(0.5s + var(--i) * 0.055s);
+}
+[data-word] {
+  opacity: 0;
+  filter: blur(6px);
+  transform: translateY(22px);
+  transition: 0.2s;
+  transition-property: opacity, filter, transform;
+}
+/* These use their opacity on the way into the compass. The switch also turns green. */
+[data-pulled] {
+  filter: opacity(0);
+  transition:
+    filter 0.2s,
+    background-color 0.3s;
+}
+[data-in="true"] [data-word] {
+  opacity: 1;
+  filter: none;
+  transform: none;
+  transition:
+    opacity 0.4s var(--in),
+    filter 0.35s calc(var(--in) + 0.1s),
+    transform 0.5s var(--in) cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+[data-in="true"] [data-pulled] {
+  filter: none;
+  transition:
+    filter 0.4s var(--in),
+    background-color 0.3s;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-word],
+  [data-pulled] {
+    transition: none !important;
+  }
+}
+
 /* The hero */
 .intro-size {
   font-size: clamp(2rem, 1.25rem + 3.4vw, 4.35rem);
