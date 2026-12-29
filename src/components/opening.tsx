@@ -643,7 +643,9 @@ function FlyingCard({
     bounce: 0.32,
     linger: index * 0.025,
   });
-  const opacity = useMotionTemplate`calc(${go} * var(--show-cards, 1))`;
+  // Small, it lies wholly behind the folder's front, so it can be there at once and slide out solid.
+  const out = useTransform(go, (g): number => (g > 0.01 ? 1 : 0));
+  const opacity = useMotionTemplate`calc(${out} * var(--show-cards, 1))`;
   const reach = wide ? x : x * PHONE_SPREAD;
   const tx = useTransform(go, (g) => `${(-50 + reach * 100 * g).toFixed(2)}%`);
   // Lift out of the folder's top opening first, especially for cards landing lower on the sides.
