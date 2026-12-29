@@ -790,9 +790,14 @@
 .sky-hours {
   transition: opacity 0.16s 0.1s;
 }
+/* It sets off as it is, and loses its words and its shadow on the way. */
+.sky[data-plain="true"] {
+  box-shadow: 0 0 0 0 transparent;
+  transition: box-shadow 0.3s 0.42s;
+}
 .sky[data-plain="true"] :is(.sky-now, .sky-hours) {
   opacity: 0;
-  transition-delay: calc(var(--pull, 0.38s) - 0.06s);
+  transition-delay: 0.42s;
 }
 @media (prefers-reduced-motion: reduce) {
   .sky :is(i, svg) {

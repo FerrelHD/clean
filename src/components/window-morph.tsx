@@ -306,7 +306,12 @@ export function WindowMorph({ beat }: { beat: MotionValue<number> }) {
 
   return (
     <div ref={layer} data-scene aria-hidden className="morph-layer pointer-events-none">
-      <motion.div id="window-morph" style={{ ...box.style, y, opacity, contentVisibility }} className="absolute top-0 left-0">
+      {/* While the paragraph's own card is up, this one is kept up to date to take over from it. */}
+      <motion.div
+        id="window-morph"
+        style={{ ...box.style, y, opacity, contentVisibility: place === "clock" ? "visible" : contentVisibility }}
+        className="absolute top-0 left-0"
+      >
         <span {...look("clock")}>
           <span className="intro-size absolute inset-0 rounded-[inherit]">
             <Clock open={sky} plain={face.spot !== "clock"} className="size-full rounded-[inherit]" />
