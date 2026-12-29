@@ -16,21 +16,23 @@ import {
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { logos } from "@/data/logos";
-import { journey, site, stack } from "@/data/site";
+import { journey, stack } from "@/data/site";
 import { animateGenie, clearGenieStyles } from "@/lib/genie";
 import { tracks } from "@/lib/music";
 import { cues, fitDesk } from "@/lib/timeline";
 import { useCue } from "@/lib/use-cue";
+import { Maps } from "./apps/maps";
 import { Music } from "./apps/music";
 import { Notes } from "./apps/notes";
 import { Photos } from "./apps/photos";
 import { Terminal } from "./apps/terminal";
 import { Work } from "./apps/work";
+import { MapCanvas } from "./depok-map";
 import { AppIcon, LogoTile, type AppIconId } from "./icons";
 import { Disc } from "./menu-bar";
 import { useOS, type AppId } from "./os-provider";
 
-const apps = { notes: Notes, music: Music, terminal: Terminal, photos: Photos };
+const apps = { notes: Notes, music: Music, terminal: Terminal, photos: Photos, maps: Maps };
 
 function GenieOverlay({
   id,
@@ -188,7 +190,13 @@ export function Desktop({ beat }: { beat: MotionValue<number> }) {
                 />
               )}
               {App && overlayApp && (
-                <GenieOverlay key={overlayApp} id={overlayApp} targetSelector={`[data-dock-id="${overlayApp}"]`}>
+                <GenieOverlay
+                  key={overlayApp}
+                  id={overlayApp}
+                  targetSelector={
+                    overlayApp === "maps" ? "[data-map-widget]" : `[data-dock-id="${overlayApp}"]`
+                  }
+                >
                   <App />
                 </GenieOverlay>
               )}
@@ -339,35 +347,22 @@ function NowPlaying() {
   );
 }
 
-/** A decorative map, not a survey: one river, a few roads and a pin. */
+/** Live 3D vector map of Depok via MapLibre GL, expandable into a full desktop window. */
 function DepokMap() {
-  const roads = "M-10 62 L250 20 M-10 178 L250 128 M48 -10 L86 270 M168 -10 L196 270 M-10 236 L250 196";
-  const blocks = [
-    [8, 78, 40, 26], [12, 116, 44, 40], [96, 60, 60, 30], [102, 100, 28, 34], [188, 48, 44, 40],
-    [190, 96, 40, 24], [22, 14, 24, 28], [90, 10, 34, 28], [134, 4, 30, 24], [104, 176, 40, 26],
-    [152, 168, 34, 24], [204, 152, 30, 34], [20, 190, 44, 22], [110, 220, 56, 26], [210, 212, 30, 30],
-  ];
+  const { openApp, lastAction } = useOS();
+  const calm = useReducedMotionConfig();
+  const ref = useRef<HTMLElement>(null);
+  const bounce = lastAction.type === "minimize" && lastAction.id === "maps" ? lastAction.seq : 0;
+
+  useEffect(() => {
+    if (!bounce || calm || !ref.current) return;
+    const c = animate(ref.current, { scale: [1, 1.03, 1] }, { duration: 0.34, delay: 0.32, ease: [0.22, 1, 0.36, 1] });
+    return () => c.stop();
+  }, [bounce, calm]);
+
   return (
-    <section className={`${card} bg-[#efe9d8]! dark:bg-[#232a36]!`}>
-      <svg viewBox="0 0 240 260" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 size-full" aria-hidden>
-        <g className="fill-[#c4dea2] dark:fill-[#29433a]">
-          <circle cx="120" cy="138" r="46" />
-          <path d="M178 -10h80v50l-60 12z M-10 200l50-10 10 80h-60z" />
-        </g>
-        <path d="M150 -10C120 40 160 70 138 112S60 170 84 270" className="fill-none stroke-[#7fc1ea] stroke-[15] dark:stroke-[#2c5b86]" />
-        <path d={roads} className="fill-none stroke-white stroke-[9] dark:stroke-[#3d4757]" />
-        <path d={roads} className="fill-none stroke-[#e4dcc4] stroke-[1] dark:stroke-[#566175]" strokeDasharray="5 6" />
-        {blocks.map(([x, y, w, h]) => (
-          <g key={`${x}-${y}`} transform={`rotate(-9 ${x + w / 2} ${y + h / 2})`}>
-            <rect x={x} y={y + 4} width={w} height={h} rx="3" className="fill-[#cdbf9d] dark:fill-[#171c26]" />
-            <rect x={x} y={y} width={w} height={h} rx="3" className="fill-[#fbf6e8] dark:fill-[#394354]" />
-          </g>
-        ))}
-        <circle cx="120" cy="138" r="26" fill="#0a84ff" opacity=".2" />
-        <circle cx="120" cy="138" r="10" fill="#fff" />
-        <circle cx="120" cy="138" r="7" fill="#0a84ff" />
-      </svg>
-      <h2 className="glass relative m-3 w-fit rounded-full px-3 py-1 text-xs font-semibold">{site.city}</h2>
+    <section ref={ref} data-map-widget className={card}>
+      <MapCanvas mode="widget" onExpand={() => openApp("maps")} />
     </section>
   );
 }
