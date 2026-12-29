@@ -11,8 +11,7 @@ const en = {
   home: "Ferrel, back to the start",
   dark: "Dark mode",
   now: "now",
-  nowShort: "Now",
-  light: { dawn: "Sunrise", day: "Daytime", dusk: "Sunset", night: "Nighttime" },
+  compass: ["N", "E", "S", "W"],
   online: "online",
   // Shown next to the pointer over things worth clicking.
   cursor: { open: "open", view: "view", play: "play", pause: "pause", press: "press", drag: "drag" },
@@ -113,8 +112,7 @@ const id: typeof en = {
   home: "Ferrel, kembali ke awal",
   dark: "Mode gelap",
   now: "sekarang",
-  nowShort: "Kini",
-  light: { dawn: "Fajar", day: "Siang", dusk: "Senja", night: "Malam" },
+  compass: ["U", "T", "S", "B"],
   online: "online",
   cursor: { open: "buka", view: "lihat", play: "putar", pause: "jeda", press: "tekan", drag: "geser" },
   hero: {

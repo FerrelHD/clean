@@ -17,7 +17,7 @@ import { beatAt, clamp, cues, INK, mix, PULL, ramp } from "@/lib/timeline";
 import { useCue } from "@/lib/use-cue";
 import { useNudge } from "@/lib/use-nudge";
 import { useWide } from "@/lib/use-wide";
-import { Clock, flipSky, useOpenSky } from "./clock";
+import { Compass, turnCompass, useOpenCompass } from "./compass";
 import { DeviceStage, useDevice } from "./devices";
 import { cardFlights, FolderArt } from "./folder";
 import { FlyingFace } from "./flying-face";
@@ -71,7 +71,7 @@ export function Opening({ beat }: Scene) {
   }, [beat, setPhase]);
 
   const spot: Spot =
-    phase === "lock" ? "note" : phase === "chat" && !typing ? "hey" : phase !== "hero" ? "typing" : past ? "clock" : "photo";
+    phase === "lock" ? "note" : phase === "chat" && !typing ? "hey" : phase !== "hero" ? "typing" : past ? "compass" : "photo";
   return (
     <div>
       <div ref={stage} id="stage" className="sticky top-0 h-svh overflow-clip">
@@ -155,7 +155,7 @@ function middle(node: HTMLElement, root: HTMLElement) {
 const MARGIN = 20; // what stays free beside the paragraph
 const MENU = 84; // and above it
 
-/** Moves the paragraph so that its clock card opens where the photo was, as far as it fits. */
+/** Moves the paragraph so that its compass opens where the photo was, as far as it fits. */
 function align(el: HTMLElement) {
   const text = el.querySelector<HTMLElement>(".intro-size")!;
   const card = el.querySelector<HTMLElement>("[data-room]")!;
@@ -170,7 +170,7 @@ function align(el: HTMLElement) {
   text.style.top = `${fit(to.y - at.y, MENU - offsetTop, el.offsetHeight - MARGIN - offsetTop - offsetHeight)}px`;
 }
 
-/** The resting layout of the paragraph, and each piece's way to the clock card. */
+/** The resting layout of the paragraph, and each piece's way to the compass. */
 function measureIntro(el: HTMLElement) {
   const words = [...el.querySelectorAll<HTMLElement>("[data-word]")].map((node) => ({ node }));
   const letters = words.flatMap(({ node }, word) =>
@@ -217,12 +217,12 @@ function Intro({ beat }: Scene) {
   const enter = useCue(beat, cues.intro, { delay: 0.5, duration: 1.5, even: true });
   const pop = useCue(beat, cues.intro, { delay: 0.95 });
   const grow = useCue(beat, cues.grow);
-  // The question about the work pulls the whole paragraph into the clock card.
+  // The question about the work pulls the whole paragraph into the compass.
   const pull = useCue(beat, cues.ask, { even: true, duration: PULL, back: 0.6, linger: 0.24 });
   const visibility = useTransform([opacity, pull], ([o, p]: number[]) => (o > 0.01 && p < 1 ? "visible" : "hidden"));
   const words = useMemo(() => t.intro.split(" "), [t]);
   const tiles = useTiles(beat, inkAt(words, "[tools]"));
-  const sky = useOpenSky(beat);
+  const unfolded = useOpenCompass(beat);
 
   // About a hundred letters move at once, so this writes styles directly instead of
   // giving every letter its own motion value. Entrances are springs, only the ink
@@ -353,14 +353,14 @@ function Intro({ beat }: Scene) {
           if (word === "[time]")
             return (
               // Room for the open card from the start, so the lines never break anew.
-              <span key={w} data-room className="relative -top-[.06em] z-1 mr-[.24em] inline-block h-[1.2em] w-[3.98em] align-middle">
+              <span key={w} data-room className="relative -top-[.06em] z-1 mr-[.24em] inline-block h-[1.2em] w-[3.36em] align-middle">
                 <span
-                  data-slot="clock"
-                  data-cursor={sky ? t.cursor.press : undefined}
-                  onClick={sky ? flipSky : undefined}
-                  className="block h-full w-[calc(1.36em+var(--grow,0)*2.62em)] opacity-[calc(var(--clock,0)*var(--show-clock,1))]"
+                  data-slot="compass"
+                  data-cursor={unfolded ? t.cursor.press : undefined}
+                  onClick={unfolded ? turnCompass : undefined}
+                  className="block h-full w-[calc(1.36em+var(--grow,0)*2em)] opacity-[calc(var(--compass,0)*var(--show-compass,1))]"
                 >
-                  <Clock open={sky} className="size-full rounded-[.28em]" />
+                  <Compass open={unfolded} className="size-full rounded-[.28em]" />
                 </span>
               </span>
             );
@@ -435,7 +435,7 @@ function Ask({ beat }: Scene) {
           </p>
         </Pop>
       </motion.div>
-      {/* The dots, then the answer in the same place. window-morph.tsx brings the clock card here
+      {/* The dots, then the answer in the same place. window-morph.tsx brings the compass here
           as the dots, stretches them into the answer, and that into the folder. */}
       <div className="grid items-end justify-items-start *:col-start-1 *:row-start-1">
         <span

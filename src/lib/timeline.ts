@@ -12,7 +12,7 @@ export const END_BEAT = 5.85; // where the page ends, on the closing chat
 export const cues = {
   intro: 0.32,
   ink: 0.86, // the paragraph starts filling with colour, the only part tied to the scroll
-  grow: 0.96, // the clock card unfolds
+  grow: 0.96, // the compass unfolds
   toggle: 1.94,
   ask: 2.39,
   reply: 2.75,
@@ -25,7 +25,7 @@ export const cues = {
 /** Beats the ink takes from the first letter of the paragraph to the last. */
 export const INK = 1.15;
 
-/** Seconds the clock card takes to swallow the paragraph, before it turns into a bubble. */
+/** Seconds the compass takes to swallow the paragraph, before it turns into a bubble. */
 export const PULL = 0.38;
 
 /** Beats the menu and buttons scroll to. */

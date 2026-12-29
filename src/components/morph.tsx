@@ -5,13 +5,13 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { site } from "@/data/site";
 import { bootLeft, cues } from "@/lib/timeline";
 import { bootBox, slotRect, useBox, useSkipped, type Box } from "@/lib/use-box";
-import { Clock, useOpenSky } from "./clock";
+import { Compass, useOpenCompass } from "./compass";
 import { Avatar } from "./menu-bar";
 import { useOS } from "./os-provider";
 import { Words } from "./words";
 
 /** The places the shape visits, in order. Each has a `data-slot` element holding its spot. */
-export const spots = ["note", "hey", "typing", "photo", "clock"] as const;
+export const spots = ["note", "hey", "typing", "photo", "compass"] as const;
 export type Spot = (typeof spots)[number];
 
 const TILT = -6; // degrees, the photo only
@@ -21,14 +21,14 @@ function measure(page: HTMLElement, spot: Spot): Box | null {
   const slot = slotRect(spot, (spot === "note" && page.parentElement?.querySelector(".lock")) || page);
   if (!slot) return null;
   const { w, h } = slot;
-  const r = { note: 27, hey: h / 2, typing: h / 2, photo: w * 0.26, clock: h * 0.233 }[spot];
+  const r = { note: 27, hey: h / 2, typing: h / 2, photo: w * 0.26, compass: h * 0.233 }[spot];
   return { ...slot, r, turn: spot === "photo" ? TILT : 0 };
 }
 
 /**
- * One object that is the notification, then a bubble, then the photo, then the clock.
+ * One object that is the notification, then a bubble, then the photo, then the compass.
  * It springs between slots. Once it lands on one that has a real element ("hey" and
- * "clock"), it hides and that element takes over, see `--hey` and `--clock`.
+ * "compass"), it hides and that element takes over, see `--hey` and `--compass`.
  */
 export function Morph({ spot, beat, happy }: { spot: Spot; beat: MotionValue<number>; happy: boolean }) {
   const { t } = useOS();
@@ -36,7 +36,7 @@ export function Morph({ spot, beat, happy }: { spot: Spot; beat: MotionValue<num
   const calm = useReducedMotionConfig();
   const { style, jump, fly } = useBox();
   const scale = useMotionValue(1);
-  const sky = useOpenSky(beat);
+  const unfolded = useOpenCompass(beat);
   const opacity = useMotionValue(0);
   const contentVisibility = useSkipped(opacity);
   // The typing dots slide out from under the first message, so what is still above this line is cut.
@@ -54,14 +54,14 @@ export function Morph({ spot, beat, happy }: { spot: Spot; beat: MotionValue<num
   if (face.spot !== spot)
     setFace({ spot, from: face.spot, back: spots.indexOf(spot) < spots.indexOf(face.spot) });
 
-  /** Tells the page whether the real "hey" bubble or clock may show. */
-  const hand = useCallback((name: "--hey" | "--clock", on: boolean) => {
+  /** Tells the page whether the real "hey" bubble or compass may show. */
+  const hand = useCallback((name: "--hey" | "--compass", on: boolean) => {
     root.current?.closest<HTMLElement>("#stage")?.style.setProperty(name, on ? "1" : "0");
   }, []);
   const land = useCallback(
     (at: Spot) => {
       flying.current = false;
-      if (at !== "hey" && at !== "clock") return;
+      if (at !== "hey" && at !== "compass") return;
       hand(`--${at}`, true);
       opacity.jump(0);
     },
@@ -76,9 +76,9 @@ export function Morph({ spot, beat, happy }: { spot: Spot; beat: MotionValue<num
     redo.current = false;
     last.current = spot;
     if (from === spot) return jump(to);
-    if (spot !== "clock") hand("--clock", false);
-    if (from === "clock" && !flying.current) {
-      const start = measure(page, "clock");
+    if (spot !== "compass") hand("--compass", false);
+    if (from === "compass" && !flying.current) {
+      const start = measure(page, "compass");
       if (start) jump(start);
     }
     if (spot === "note") hand("--hey", false);
@@ -134,16 +134,16 @@ export function Morph({ spot, beat, happy }: { spot: Spot; beat: MotionValue<num
       const pop = animate(scale, [0.4, 1], { type: "spring", duration: 0.45, bounce: 0.35 });
       return () => pop.complete();
     }
-    if (spot === "clock" || (spot === "typing" && !emerging)) delay = 0.26; // let the hero fall into the photo first
+    if (spot === "compass" || (spot === "typing" && !emerging)) delay = 0.26; // let the hero fall into the photo first
 
     flying.current = true;
-    const spring = { type: "spring", duration: spot === "clock" ? 0.6 : 0.7, bounce: 0.18, delay } as const;
+    const spring = { type: "spring", duration: spot === "compass" ? 0.6 : 0.7, bounce: 0.18, delay } as const;
     const runs = fly(to, spring);
     let current = true;
     Promise.all(runs).then(() => current && land(spot));
     // Scrolled ahead before it arrived: hand over now, or it would hang over the next scene.
     const stop = beat.on("change", (b) => {
-      if (spot !== "clock" || b < cues.grow || !flying.current) return;
+      if (spot !== "compass" || b < cues.grow || !flying.current) return;
       runs.forEach((run) => run.complete());
       land(spot);
     });
@@ -181,7 +181,7 @@ export function Morph({ spot, beat, happy }: { spot: Spot; beat: MotionValue<num
     const time = noted || (face.spot === "hey" && face.from === "note") ? 0.35 : 0.2;
     // The layer on top fades and the one below is switched, so nothing shows through.
     const wait =
-      name === "clock" || (name === "photo" && (face.spot === "clock" || face.spot === "typing")) ? 0.26 : 0;
+      name === "compass" || (name === "photo" && (face.spot === "compass" || face.spot === "typing")) ? 0.26 : 0;
     const fades = on ? !face.back : face.back;
     const relocks = noted && face.from === "typing";
     // These two look the same but for the words, so there is nothing to fade.
@@ -235,8 +235,8 @@ export function Morph({ spot, beat, happy }: { spot: Spot; beat: MotionValue<num
           <Avatar className="size-full rounded-[24%]!" happy={happy} />
         </span>
       </span>
-      <span {...layer("clock")}>
-        <Clock open={sky} className="intro-size size-full rounded-[inherit]" />
+      <span {...layer("compass")}>
+        <Compass open={unfolded} className="intro-size size-full rounded-[inherit]" />
       </span>
     </motion.div>
   );

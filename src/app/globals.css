@@ -124,7 +124,7 @@
   inherits: false;
   initial-value: 0;
 }
-@property --show-clock {
+@property --show-compass {
   syntax: "<number>";
   inherits: false;
   initial-value: 1;
@@ -508,305 +508,96 @@
   }
 }
 
-/*
- * The sky card, see clock.tsx. Everything is measured in the paragraph's em. Night is the base,
- * and the day and the glow of dawn and dusk fade in over it.
- */
-.sky {
+/* The compass, see compass.tsx. Everything is measured in the paragraph's em. */
+.compass {
   position: relative;
   display: block;
   overflow: hidden;
   letter-spacing: 0;
-  line-height: 1.1;
   color: #fff;
-  background: linear-gradient(#070b1f, #1a2550 55%, #3a4a86);
-  box-shadow: 0 0.12em 0.35em -0.12em rgb(10 20 60 / 0.55);
-}
-.sky > i,
-.sky-now > svg {
-  position: absolute;
-  transition:
-    opacity 0.7s,
-    translate 0.9s cubic-bezier(0.3, 1.25, 0.5, 1),
-    scale 0.9s cubic-bezier(0.3, 1.25, 0.5, 1);
-}
-.sky-day,
-.sky-glow {
-  inset: 0;
-  opacity: 0;
-}
-.sky-day {
-  background:
-    radial-gradient(circle at 16% -10%, rgb(255 255 255 / 0.45), transparent 32%),
-    linear-gradient(#1f6fd0, #58a5ee);
-}
-.sky-glow {
-  background: linear-gradient(#2e3a78, #8d5a8c 48%, #dd7d5e);
-}
-.sky[data-light="day"] .sky-day,
-.sky:is([data-light="dawn"], [data-light="dusk"]) .sky-glow {
-  opacity: 1;
-}
-.sky-stars {
-  top: 0;
-  left: 0;
-  width: 0.026em;
-  height: 0.026em;
-  border-radius: 50%;
-  color: #fff;
+  background: linear-gradient(#2a2a2e, #0e0e10);
   box-shadow:
-    0.18em 0.2em, 0.98em 0.13em, 1.18em 0.52em, 1.72em 0.16em, 2.1em 0.92em, 2.62em 0.12em, 3.2em 1.02em,
-    3.72em 0.3em;
-  opacity: 0;
+    inset 0 0 0 1px rgb(255 255 255 / 0.12),
+    0 0.12em 0.35em -0.12em rgb(0 0 0 / 0.55);
 }
-.sky-stars[data-late] {
-  box-shadow:
-    0.12em 0.62em, 0.42em 0.1em, 1.24em 0.2em, 1.44em 0.86em, 2.36em 0.08em, 2.9em 0.98em, 3.36em 0.14em,
-    3.86em 0.8em;
-}
-.sky[data-light="night"] .sky-stars {
-  opacity: 1;
-  animation: twinkle 2.6s ease-in-out infinite alternate;
-}
-.sky:is([data-light="dawn"], [data-light="dusk"]) .sky-stars {
-  opacity: 0.45;
-}
-.sky[data-light="night"] .sky-stars[data-late] {
-  animation-delay: -2.6s;
-}
-@keyframes twinkle {
-  from {
-    opacity: 0.25;
-  }
-}
-.sky-cloud {
-  top: 0.2em;
-  left: 0;
-  width: 0.62em;
-  height: 0.2em;
-  border-radius: 1em;
-  background: #fff;
-  box-shadow: 0.14em -0.07em 0 0.02em #fff;
-  opacity: 0;
-  animation: sky-cloud 11s linear infinite;
-}
-.sky-cloud[data-late] {
-  top: 0.72em;
-  scale: 0.7;
-  animation-duration: 17s;
-  animation-delay: -8s;
-}
-.sky[data-light="day"] .sky-cloud {
-  opacity: 0.2;
-}
-.sky:is([data-light="dawn"], [data-light="dusk"]) .sky-cloud {
-  opacity: 0.12;
-}
-@keyframes sky-cloud {
-  from {
-    translate: -1em 0;
-  }
-  to {
-    translate: 4.3em 0;
-  }
-}
-.sky-comet {
-  top: 0.1em;
-  left: 2.6em;
-  width: 0.5em;
-  height: 0.014em;
-  border-radius: 1em;
-  background: linear-gradient(90deg, #fff, transparent);
-  opacity: 0;
-  rotate: -24deg;
-}
-.sky[data-light="night"][data-open="true"] .sky-comet {
-  animation: sky-comet 9s 1.6s ease-in infinite;
-}
-@keyframes sky-comet {
-  0% {
-    opacity: 0;
-    translate: 0.5em -0.2em;
-  }
-  2% {
-    opacity: 0.9;
-  }
-  7%,
-  100% {
-    opacity: 0;
-    translate: -1.3em 0.6em;
-  }
-}
-/* Closed, the sun or the moon sits over the time. Open, the time grows under the name of the
-   place, and the sun or the moon shrinks to an icon next to the word for it. */
-.sky-now {
+.compass-dial {
   position: absolute;
-  inset: 0 auto 0 0;
-  width: 1.36em;
+  top: 0.08em;
+  left: 0.16em;
+  width: 1.04em;
+  height: 1.04em;
 }
-.sky-now > svg {
-  top: 0.13em;
-  left: 0.4em;
-  width: 0.56em;
-  height: 0.56em;
-  opacity: 0;
-  translate: 0 0.9em;
-  scale: 0.5;
+.compass-dial circle {
+  fill: none;
+  stroke-width: 8;
 }
-.sky:is([data-light="day"], [data-light="dawn"], [data-light="dusk"]) .sky-sun,
-.sky[data-light="night"] .sky-moon {
-  opacity: 1;
-  translate: none;
-  scale: none;
+.compass-dial text {
+  font-size: 17px;
+  font-weight: 700;
+  text-anchor: middle;
+  fill: #fff;
 }
-.sky[data-open="true"] .sky-now > svg {
-  translate: -0.44em 0.8em;
-  scale: 0.2;
+.compass-needle {
+  transform-origin: 50px 50px;
+  rotate: var(--turn);
+  /* Swings past its mark and back, as a needle does. */
+  transition: rotate 1.5s linear(0, 0.5 12%, 1.11 26%, 1.13 31%, 1.02 43%, 0.96 53%, 0.99 66%, 1.012 77%, 1);
 }
-.sky[data-open="true"]:is([data-light="day"], [data-light="dawn"], [data-light="dusk"]) .sky-sun,
-.sky[data-open="true"][data-light="night"] .sky-moon {
-  translate: -0.44em 0.52em;
-  scale: 0.42;
-}
-.sky-place,
-.sky-word {
+.compass-reading {
   position: absolute;
-  left: calc(0.14em / 0.17);
+  inset: 0 auto 0 1.36em;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  line-height: 1.12;
+  white-space: nowrap;
+}
+.compass-reading > span {
   font-size: 0.17em;
   font-weight: 600;
-  white-space: nowrap;
+  color: #b9b9c0;
   opacity: 0;
-  transition:
-    opacity 0.25s,
-    transform 0.5s cubic-bezier(0.3, 1.3, 0.5, 1);
-}
-.sky-place {
-  top: calc(0.11em / 0.17);
-  transform: translateY(0.8em);
-}
-.sky-place > svg {
-  display: inline-block;
-  width: 0.62em;
-  height: 0.62em;
-  margin-left: 0.25em;
-  vertical-align: 0.04em;
-}
-.sky-word {
-  bottom: calc(0.13em / 0.17);
-  left: calc(0.4em / 0.17);
   transform: translateX(-0.6em);
-}
-.sky[data-open="true"] :is(.sky-place, .sky-word) {
-  opacity: 1;
-  transform: none;
-  transition-delay: 0.18s;
-}
-.sky-sun {
-  animation: sky-turn 16s linear infinite;
-}
-.sky-moon {
-  animation: sky-sway 5s ease-in-out infinite alternate;
-}
-@keyframes sky-turn {
-  to {
-    rotate: 360deg;
-  }
-}
-@keyframes sky-sway {
-  from {
-    rotate: -9deg;
-  }
-  to {
-    rotate: 9deg;
-  }
-}
-.sky-time {
-  position: absolute;
-  bottom: calc(0.13em / 0.35);
-  left: calc(0.68em / 0.35);
-  font-size: 0.35em;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
-  transform: translateX(-50%);
-  transform-origin: 0 50%;
-  transition: transform 0.6s cubic-bezier(0.3, 1.25, 0.5, 1);
-}
-.sky[data-open="true"] .sky-time {
-  transform: translate(calc(-0.55em / 0.35), calc(-0.265em / 0.35)) scale(1.22);
-}
-.sky-hours {
-  position: absolute;
-  inset: 0 0 0 1.42em;
-  overflow: hidden;
-  mask: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
-}
-.sky-strip {
-  display: flex;
-  height: 100%;
-  transition: transform 0.9s cubic-bezier(0.4, 0, 0.15, 1);
-}
-.sky[data-far="true"] .sky-strip {
-  transform: translateX(-2.52em);
-}
-.sky-hour {
-  display: flex;
-  flex: none;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.1em;
-  width: 0.63em;
-  opacity: 0;
-  transform: translateY(0.2em) scale(0.6);
   transition:
     opacity 0.2s,
     transform 0.2s;
 }
-.sky-hour > span {
-  font-size: 0.19em;
-  font-weight: 600;
+.compass-reading > :nth-child(2) {
+  font-size: 0.44em;
   font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  color: #fff;
 }
-.sky-hour > svg {
-  width: 0.4em;
-  height: 0.4em;
-  color: #ffd84d;
-}
-.sky-hour > .lucide-moon {
-  color: #f4efda;
-}
-.sky-hour > :is(.lucide-sun, .lucide-moon) {
-  fill: currentColor;
-}
-.sky[data-open="true"] .sky-hour {
+.compass[data-open="true"] .compass-reading > span {
   opacity: 1;
   transform: none;
   transition:
-    opacity 0.2s calc(0.16s + var(--n) * 0.09s),
-    transform 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) calc(0.16s + var(--n) * 0.09s);
+    opacity 0.25s calc(0.16s + var(--n) * 0.09s),
+    transform 0.5s cubic-bezier(0.3, 1.3, 0.5, 1) calc(0.16s + var(--n) * 0.09s);
 }
-.sky-now,
-.sky-hours {
+.compass-dial,
+.compass-reading {
   transition: opacity 0.16s 0.1s;
 }
-/* It sets off as it is, and loses its words and its shadow on the way. */
-.sky[data-plain="true"] {
-  box-shadow: 0 0 0 0 transparent;
+/* It sets off as it is, and loses its contents and its shadow on the way. */
+.compass[data-plain="true"] {
+  box-shadow:
+    inset 0 0 0 1px transparent,
+    0 0 0 0 transparent;
   transition: box-shadow 0.3s 0.42s;
 }
-.sky[data-plain="true"] :is(.sky-now, .sky-hours) {
+.compass[data-plain="true"] :is(.compass-dial, .compass-reading) {
   opacity: 0;
   transition-delay: 0.42s;
 }
 @media (prefers-reduced-motion: reduce) {
-  .sky :is(i, svg) {
-    animation: none;
+  .compass-needle {
+    transition: none;
   }
 }
 
 [data-beside] {
-  translate: calc((var(--grow, 0) - 1) * 2.62em);
+  translate: calc((var(--grow, 0) - 1) * 2em);
 }
 
 /* The hero */
