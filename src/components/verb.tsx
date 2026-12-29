@@ -17,6 +17,7 @@ import { useOS } from "./os-provider";
 
 const HOLD = [3600, 4800, 4400, 4600]; // how long each verb stays, in milliseconds
 const PAD = 0.23; // em the trim handles take on either side of the word
+const GAP = 0.14; // em the caret takes inside the tag
 
 // The shapes the mark takes. Everything here is in em of the headline.
 const TOP = 0.13;
@@ -53,7 +54,7 @@ export function Verb({ play }: { play: boolean }) {
   const calm = useReducedMotionConfig();
   const mark = useMark();
   const [at, setAt] = useState(0);
-  const [rough, setRough] = useState(false); // still in code, or not trimmed yet
+  const [rough, setRough] = useState(false); // not trimmed yet
   const [leaving, setLeaving] = useState(false);
   const box = useRef<HTMLSpanElement>(null);
   const size = useRef<HTMLSpanElement>(null);
@@ -63,7 +64,7 @@ export function Verb({ play }: { play: boolean }) {
   const next = useCallback(() => {
     const to = (at + 1) % HOLD.length;
     setAt(to);
-    setRough(to === 1 || to === 3);
+    setRough(to === 3);
     setLeaving(false);
   }, [at]);
   const done = useCallback(() => setRough(false), []);
@@ -95,10 +96,10 @@ export function Verb({ play }: { play: boolean }) {
     <span ref={box} data-verb aria-hidden className="relative inline-block">
       <span
         ref={size}
-        className={`invisible inline-block ${at === 1 && rough ? "verb-mono" : ""}`}
-        style={{ paddingInline: at === 3 ? `${PAD}em` : 0 }}
+        className={`invisible inline-block ${at === 1 ? "verb-mono" : ""}`}
+        style={{ paddingInline: at === 3 ? `${PAD}em` : at === 1 ? `0 ${GAP}em` : 0 }}
       >
-        {!rough ? word : at === 1 ? `<${word}/>` : before + word + after}
+        {at === 1 ? `<${word}/>` : rough ? before + word + after : word}
       </span>
       <AnimatePresence initial={false}>
         <motion.span
@@ -108,7 +109,7 @@ export function Verb({ play }: { play: boolean }) {
           className="absolute top-0 left-0"
         >
           {at === 0 && <Build word={word} mark={mark} leaving={leaving} onLeft={next} />}
-          {at === 1 && <Code word={word} mark={mark} onDone={done} />}
+          {at === 1 && <Code word={word} mark={mark} />}
           {at === 2 && <Animate word={word} mark={mark} />}
           {at === 3 && <Ship word={word} before={before} after={after} mark={mark} onDone={done} />}
         </motion.span>
@@ -220,23 +221,16 @@ function Build({ word, mark, leaving, onLeft }: { word: string; mark: Mark; leav
   );
 }
 
-/** Typed in a code font behind the caret, then set in the headline font. */
-function Code({ word, mark, onDone }: { word: string; mark: Mark; onDone: () => void }) {
+/** Typed as a tag in a code font, behind the caret. */
+function Code({ word, mark }: { word: string; mark: Mark }) {
   const [typed, setTyped] = useState(0);
   const here = useRef<HTMLSpanElement>(null);
-  const done = typed > word.length;
+  const done = typed === word.length;
   useEffect(() => {
     if (done) return;
-    const last = typed === word.length;
-    const id = setTimeout(
-      () => {
-        setTyped(typed + 1);
-        if (last) onDone();
-      },
-      typed ? (last ? 700 : 120) : 380,
-    );
+    const id = setTimeout(() => setTyped(typed + 1), typed ? 120 : 380);
     return () => clearTimeout(id);
-  }, [typed, done, word, onDone]);
+  }, [typed, done]);
 
   useLayoutEffect(() => {
     const spot = here.current!;
@@ -247,25 +241,18 @@ function Code({ word, mark, onDone }: { word: string; mark: Mark; onDone: () => 
 
   useEffect(() => {
     if (!done) return;
-    const blink = animate(mark.seen, [1, 1, 0, 0, 1], { duration: 0.9, times: [0, 0.5, 0.5, 1, 1], ease: "linear", repeat: 2 });
+    const blink = animate(mark.seen, [1, 1, 0, 0, 1], { duration: 0.9, times: [0, 0.5, 0.5, 1, 1], ease: "linear", repeat: 3 });
     return () => {
       blink.stop();
       mark.seen.jump(1);
     };
   }, [done, mark]);
 
-  if (done)
-    return (
-      <motion.span initial={{ opacity: 0.2 }} animate={{ opacity: 1 }} className="inline-block whitespace-nowrap">
-        {word}
-        <span ref={here} />
-      </motion.span>
-    );
   return (
     <span className="verb-mono inline-block whitespace-nowrap">
       <span className="opacity-40">&lt;</span>
       <span className="text-accent-ink">{word.slice(0, typed)}</span>
-      <span ref={here} className="inline-block w-[.14em]" />
+      <span ref={here} className="inline-block" style={{ width: `${GAP}em` }} />
       <span className="opacity-40">/&gt;</span>
     </span>
   );
