@@ -22,7 +22,7 @@ import { useNudge } from "@/lib/use-nudge";
 import { useWide } from "@/lib/use-wide";
 import { Compass, turnCompass, useOpenCompass } from "./compass";
 import { DeviceStage, useDevice } from "./devices";
-import { cardFlights, cardPeeks, FolderArt } from "./folder";
+import { cardFlights, cardPeeks, cardsFree, FolderArt } from "./folder";
 import { FlyingFace } from "./flying-face";
 import { Hero } from "./hero";
 import { LogoTile } from "./icons";
@@ -456,10 +456,13 @@ function OpenFolder({ beat }: Scene) {
   const { t, goTo } = useOS();
   const wide = useWide();
   const calm = useReducedMotionConfig();
-  const shown = useCue(beat, cues.folder, { to: cues.desk, delay: 0.2, bounce: 0 });
+  // Fully there by the time the travelling folder hands over to this one.
+  const shown = useCue(beat, cues.folder, { to: cues.desk, delay: 0.1, duration: 0.3, bounce: 0 });
   const label = useCue(beat, cues.folder, { delay: 0.4 });
   const open = useCue(beat, cues.open, { delay: 0.1 });
   const visibility = useVisibility(shown);
+  // For the cards, the folder stays closed until they are free to come out.
+  const cardBeat = useTransform([beat, cardsFree], ([b, free]: number[]) => (free ? b : Math.min(b, cues.folder)));
   const lid = useMotionValue(0);
   const [hovered, setHovered] = useState(false);
   const [pressed, setPressed] = useState(false);
@@ -542,7 +545,7 @@ function OpenFolder({ beat }: Scene) {
                 <PeekCard key={projects[i].slug} index={i} peeking={peeking} isOpen={scene.isOpen} {...peek} />
               ))}
               {cardFlights.map((f, i) => (
-                <FlyingCard key={projects[i].slug} beat={beat} index={i} wide={wide} {...f} />
+                <FlyingCard key={projects[i].slug} beat={cardBeat} index={i} wide={wide} {...f} />
               ))}
             </span>
           </FolderArt>

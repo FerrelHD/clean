@@ -15,7 +15,7 @@ import { springs, useCue } from "@/lib/use-cue";
 import { useWide } from "@/lib/use-wide";
 import { Compass, useOpenCompass } from "./compass";
 import { FlyingTile, readCards, readWindow, TILES, waitFor, type Tile } from "./flying-tiles";
-import { FolderArt, FRONT } from "./folder";
+import { cardsFree, FolderArt, FRONT } from "./folder";
 import { TrafficLights } from "./icons";
 import { useOS } from "./os-provider";
 
@@ -90,6 +90,9 @@ const lean = [-16, 11, -7, 14, -12, 9];
 /** Seconds between one project picture setting off and the next. */
 const STEP = 0.05;
 
+/** Seconds the folder takes to look settled. The real one takes over then, so its cards needn't wait. */
+const SETTLED = 0.56;
+
 const waitForNone = () =>
   document.querySelectorAll("[data-waiting]").forEach((item) => item.removeAttribute("data-waiting"));
 
@@ -108,7 +111,7 @@ export function WindowMorph({ beat }: { beat: MotionValue<number> }) {
   const wide = useWide();
   // The front leans as the real one does, and closes as the folder grows. Leaning, a
   // window-sized front would look bent.
-  const open = useCue(beat, cues.open, { delay: 0.1 });
+  const open = useCue(beat, cues.open, { delay: 0.1, duration: springs.bounce.visualDuration, bounce: springs.bounce.bounce });
   const shut = useMotionValue(0);
   // How far the back sticks out. It sinks behind the front as the folder grows into the window.
   const stand = useMotionValue(1);
@@ -221,6 +224,7 @@ export function WindowMorph({ beat }: { beat: MotionValue<number> }) {
     const land = () => {
       flying.current = false;
       show(spot);
+      if (spot === "folder") cardsFree.set(1);
       if (spot !== "window") {
         tiles.current.forEach((tile) => tile?.hide());
         showCards(spot !== "bubble");
@@ -240,12 +244,15 @@ export function WindowMorph({ beat }: { beat: MotionValue<number> }) {
       if (to) box.jump(to);
       shut.jump(spot === "window" || spot === "bubble" ? 1 : 0);
       stand.jump(shut.get() ? 0 : 1);
+      cardsFree.set(spot === "window" || spot === "bubble" ? 1 : 0);
       tiles.current.forEach((tile) => tile?.hide());
       waitForNone();
       return land();
     }
 
     const start = from === "away" ? "folder" : from;
+    // Behind the window they take their places unseen, for the pictures to come back to.
+    cardsFree.set(spot === "window" || spot === "bubble" || (spot === "folder" && start === "window") ? 1 : 0);
     if (!flying.current) {
       const at = measure(root, start);
       if (at) box.jump(at);
@@ -271,8 +278,10 @@ export function WindowMorph({ beat }: { beat: MotionValue<number> }) {
     if (spot === "window") animate(shut, 1, { duration: 0.3, delay: 0.06 });
     if (spot === "folder") animate(shut, 0, { duration: 0.3, delay: 0.4 });
     let current = true;
-    // The window hands over just before it settles, so it isn't seen empty for long.
-    const sooner = spot === "window" ? setTimeout(land, (delay + 0.42) * 1000) : undefined;
+    // The window hands over just before it settles, so it isn't seen empty for long. The folder does
+    // too, unless there are pictures on their way back to it.
+    const early = spot === "window" ? 0.42 : spot === "folder" && start !== "window" ? SETTLED : 0;
+    const sooner = early ? setTimeout(land, (delay + early) * 1000) : undefined;
     if (!sooner)
       Promise.all(runs).then(() => {
         if (!current) return;

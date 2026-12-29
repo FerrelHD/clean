@@ -1,8 +1,14 @@
-import { motion, type MotionValue } from "motion/react";
+import { motion, motionValue, type MotionValue } from "motion/react";
 import type { ReactNode } from "react";
 
 /** Where the front starts, as a share of the folder's height. */
 export const FRONT = 0.164;
+
+/**
+ * Whether the project cards may come out, 0 or 1. Scrolled fast, the folder opens while it is still
+ * on its way and hidden, and they would fly unseen and then just be there. Set by window-morph.tsx.
+ */
+export const cardsFree = motionValue(0);
 
 /** Where the 3 preview cards fan out when the closed folder is hovered (offsets in card size %). */
 export const cardPeeks = [
