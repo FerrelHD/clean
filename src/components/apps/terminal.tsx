@@ -8,8 +8,7 @@ import { site, stack } from "@/data/site";
 import { useOS } from "../os-provider";
 import { AppWindow } from "./window";
 
-const offered = (name: string) => name !== "deck" || site.deck;
-const chips = ["work", "stack", "contact", "deck", "play", "dark", "help"].filter(offered);
+const chips = ["work", "stack", "contact", "play", "dark", "help"];
 
 const text = {
   en: {
@@ -21,7 +20,6 @@ const text = {
       ["open <name>", "open a project"],
       ["stack", "what I build with"],
       ["contact", "where to find me"],
-      ["deck", "open my portfolio deck"],
       ["play", "play or pause the music"],
       ["dark", "switch the theme"],
       ["clear", "clean up"],
@@ -36,7 +34,6 @@ const text = {
       ["open <nama>", "buka satu proyek"],
       ["stack", "alat yang aku pakai"],
       ["contact", "cara menghubungiku"],
-      ["deck", "buka portfolio deck"],
       ["play", "putar atau jeda musik"],
       ["dark", "ganti tema"],
       ["clear", "bersihkan layar"],
@@ -66,7 +63,7 @@ export function Terminal() {
     setInput("");
     if (name === "clear") return setLog([]);
     let output = "";
-    if (name === "help") output = table(copy.help.filter(([command]) => offered(command)));
+    if (name === "help") output = table(copy.help);
     else if (name === "work") output = table(projects.map((p) => [p.slug, projectLine(p, lang)]));
     else if (name === "stack") output = table(stack.map((s) => [logos[s.id].name, s.use[lang]]));
     else if (name === "contact")
@@ -75,10 +72,7 @@ export function Terminal() {
         ["github", site.github],
         ["linkedin", site.linkedin],
       ]);
-    else if (name === "deck" && site.deck) {
-      window.open(site.deck, "_blank", "noopener");
-      output = site.deck;
-    } else if (name === "play") {
+    else if (name === "play") {
       music.toggle();
       output = music.playing ? t.pause : t.play;
     } else if (name === "dark") {

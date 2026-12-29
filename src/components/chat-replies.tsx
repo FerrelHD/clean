@@ -1,14 +1,12 @@
 "use client";
 
-import { FileText } from "lucide-react";
 import Image from "next/image";
-import { Fragment, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { site } from "@/data/site";
 import { useOS } from "./os-provider";
 
 export type Reply =
   | { kind: "text"; text: string; then?: "work" | "mail"; asked?: string }
-  | { kind: "file" }
   | { kind: "mail" }
   | { kind: "card"; to: "github" | "linkedin" };
 
@@ -21,29 +19,6 @@ export function ReplyBubble({ reply }: { reply: Reply }) {
   const r = t.replies;
   if (reply.kind === "card") return <LinkCard to={reply.to} />;
   if (reply.kind === "mail") return <MailReply />;
-  if (reply.kind === "file")
-    return (
-      <p className="bubble" data-tail>
-        <a
-          href={site.deck}
-          target="_blank"
-          rel="noopener"
-          data-cursor={t.cursor.open}
-          className="flex items-center gap-2.5 font-medium text-accent-ink underline decoration-1 underline-offset-4"
-        >
-          <FileText className="size-5 shrink-0" />
-          {/* The name may only break after an underscore. */}
-          <span className="min-w-0">
-            {site.deck.slice(1).split(/(?<=_)/).map((part, i) => (
-              <Fragment key={i}>
-                {part}
-                <wbr />
-              </Fragment>
-            ))}
-          </span>
-        </a>
-      </p>
-    );
   return (
     <div className="space-y-2">
       <p className="bubble break-words" data-tail>

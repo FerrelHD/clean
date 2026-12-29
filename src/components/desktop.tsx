@@ -284,20 +284,6 @@ function Dock({ beat }: { beat: MotionValue<number> }) {
             />
           </DockIcon>
         ))}
-        {site.deck && (
-          <>
-            <span className="mx-1 h-11 w-px self-center bg-ink/20" />
-            <DockIcon beat={beat} index={items.length} id="deck" label={t.deck} mouse={mouse}>
-              <a
-                href={site.deck}
-                target="_blank"
-                rel="noopener"
-                aria-label={t.deck}
-                className="absolute inset-0 rounded-2xl"
-              />
-            </DockIcon>
-          </>
-        )}
       </nav>
     </motion.div>
   );

@@ -23,10 +23,9 @@ import { useOS } from "./os-provider";
 type Message = { me: true; text: string; from: DOMRect } | { me: false; reply: Reply };
 
 /** What a visitor can say with one click. Each can be said once. */
-const topics = (["deck", "github", "linkedin", "email"] as const).filter((topic) => topic !== "deck" || site.deck);
+const topics = ["github", "linkedin", "email"] as const;
 type Topic = (typeof topics)[number];
 const about: Record<Topic, Reply> = {
-  deck: { kind: "file" },
   github: { kind: "card", to: "github" },
   linkedin: { kind: "card", to: "linkedin" },
   email: { kind: "mail" },
@@ -39,7 +38,6 @@ const REPLY = 1.9;
 /** Simple keyword replies. Anything it doesn't know is offered as an email instead. */
 function answer(asked: string, r: Dict["replies"]): Reply {
   const has = (...words: string[]) => new RegExp(`\\b(${words.join("|")})`, "i").test(asked);
-  if (site.deck && has("deck", "cv", "resume", "pdf")) return about.deck;
   if (has("github", "repo")) return about.github;
   if (has("linkedin")) return about.linkedin;
   if (has("hire", "job", "freelance", "intern", "kerja", "magang", "loker", "rekrut"))
@@ -152,7 +150,7 @@ export function ClosingChat({ beat }: { beat: MotionValue<number> }) {
     say(text, new DOMRect(x, y, Math.min(320, text.length * 11 + 40), height), answer(text, t.replies));
   };
 
-  const label: Record<Topic, string> = { deck: t.replies.deck, github: "GitHub", linkedin: "LinkedIn", email: "Email" };
+  const label: Record<Topic, string> = { github: "GitHub", linkedin: "LinkedIn", email: "Email" };
 
   return (
     <section

@@ -15,7 +15,7 @@ export function LogoTile({ id, className = "" }: { id: LogoId; className?: strin
   );
 }
 
-export type AppIconId = "work" | "chat" | "notes" | "music" | "terminal" | "photos" | "deck";
+export type AppIconId = "work" | "chat" | "notes" | "music" | "terminal" | "photos";
 
 const petals = ["#ff9f0a", "#ffd60a", "#8fd14f", "#34c7a5", "#3f9bff", "#7d6bff", "#d45bd0", "#ff4f5e"];
 
@@ -91,19 +91,6 @@ export function AppIcon({ id, className }: { id: AppIconId; className?: string }
             transform={`rotate(${i * 45} 32 32)`}
           />
         ))}
-      {id === "deck" && (
-        <>
-          <path
-            d="M14 8a4 4 0 0 1 4-4h20l12 12v40a4 4 0 0 1-4 4H18a4 4 0 0 1-4-4z"
-            fill="#fff"
-            stroke="#d9d9de"
-          />
-          <path d="M38 4v8a4 4 0 0 0 4 4h8z" fill="#dcdce2" />
-          <text x="32" y="44" textAnchor="middle" fontSize="12.5" fontWeight="800" fill="#2b2b2e">
-            PDF
-          </text>
-        </>
-      )}
     </svg>
   );
 }
