@@ -22,7 +22,7 @@ import { useNudge } from "@/lib/use-nudge";
 import { useWide } from "@/lib/use-wide";
 import { Compass, turnCompass, useOpenCompass } from "./compass";
 import { DeviceStage, useDevice } from "./devices";
-import { cardFlights, cardPeeks, cardsFree, FolderArt } from "./folder";
+import { CARD_RISE, cardFlights, cardPeeks, cardsFree, FolderArt, PHONE_SPREAD } from "./folder";
 import { FlyingFace } from "./flying-face";
 import { Hero } from "./hero";
 import { LogoTile } from "./icons";
@@ -623,7 +623,8 @@ function FlyingCard({
   x,
   y,
   r,
-}: Scene & { index: number; wide: boolean; x: number; y: number; r: number }) {
+  s,
+}: Scene & { index: number; wide: boolean; x: number; y: number; r: number; s: number }) {
   // On large screens flying-tiles.tsx takes over from here and carries them into the window.
   // On small ones they slip back into the folder as it grows.
   const go = useCue(beat, cues.open, {
@@ -634,14 +635,15 @@ function FlyingCard({
     linger: index * 0.025,
   });
   const opacity = useMotionTemplate`calc(${go} * var(--show-cards, 1))`;
-  const tx = useTransform(go, (g) => `calc(-50% + ${(x * 100 * g).toFixed(3)}cqw)`);
+  const reach = wide ? x : x * PHONE_SPREAD;
+  const tx = useTransform(go, (g) => `${(-50 + reach * 100 * g).toFixed(2)}%`);
   // Lift out of the folder's top opening first, especially for cards landing lower on the sides.
   const ty = useTransform(go, (g) => {
-    const arc = Math.sin(clamp(g) * Math.PI) * (y > -0.1 ? -26 : -8);
-    return `calc(-50% + ${((y * 100 - 8) * g + arc).toFixed(3)}cqh)`;
+    const arc = Math.sin(clamp(g) * Math.PI) * (y > -1 ? -14 : -4);
+    return `calc(-50% + ${g.toFixed(4)} * max(${y * 100}%, ${-CARD_RISE * 100}cqh) + ${arc.toFixed(3)}cqh)`;
   });
   const rotate = useTransform(go, (g) => r * g);
-  const scale = useTransform(go, (g) => 0.35 + g * 0.65);
+  const scale = useTransform(go, (g) => 0.35 + g * (s - 0.35));
   return (
     <motion.span
       data-card={projects[index].slug}

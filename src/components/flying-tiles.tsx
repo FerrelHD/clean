@@ -1,6 +1,6 @@
 import { animate, motion, useMotionValue, useTransform, type ValueAnimationTransition } from "motion/react";
 import { useImperativeHandle, useRef } from "react";
-import { cardFlights } from "./folder";
+import { CARD_RISE, cardFlights } from "./folder";
 import { useBox, useSkipped, type Box } from "@/lib/use-box";
 
 /** A picture's place and look. `edge` is its white border, `cut` what the window hides below. */
@@ -130,7 +130,7 @@ export function readCards(layer: HTMLElement) {
       const h = card.offsetHeight * scale;
       return { x: cx - o.x - w / 2, y: cy - o.y - h / 2, w, h, r: RADIUS.card, turn, opacity, edge: 4, cut: 0 };
     };
-    const { x, y, r } = cardFlights[i];
+    const { x, y, r, s } = cardFlights[i];
     const folder = card.parentElement!.getBoundingClientRect();
     return {
       slug: card.dataset.card,
@@ -142,7 +142,13 @@ export function readCards(layer: HTMLElement) {
         (Math.atan2(m.b, m.a) * 180) / Math.PI,
         +style.opacity,
       ),
-      rest: pose(scene.x + scene.width * (0.5 + x), scene.y + scene.height * (0.5 + y), 1, r, 1),
+      rest: pose(
+        folder.x + folder.width / 2 + x * card.offsetWidth,
+        folder.y + folder.height * 0.58 + Math.max(y * card.offsetHeight, -CARD_RISE * scene.height),
+        s,
+        r,
+        1,
+      ),
       home: pose(folder.x + folder.width / 2, folder.y + folder.height * 0.58, 0.35, 0, 0),
     };
   });

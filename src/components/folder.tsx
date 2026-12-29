@@ -17,15 +17,22 @@ export const cardPeeks = [
   { x: "58%", y: "-70%", r: 8, scale: 1 },
 ] as const;
 
-/** Where the project cards rest around the open folder, as shares of the stage, and their tilt. */
+/**
+ * How the project cards burst out of the open folder: a loose pile over its mouth. Offsets from
+ * where they come out, in card widths and heights, then their tilt and size.
+ */
 export const cardFlights = [
-  { x: -0.36, y: 0.14, r: -8 },
-  { x: -0.32, y: -0.14, r: 9 },
-  { x: -0.12, y: -0.25, r: -6 },
-  { x: 0.12, y: -0.23, r: 6 },
-  { x: 0.32, y: -0.13, r: -10 },
-  { x: 0.36, y: 0.15, r: 8 },
+  { x: -1.15, y: -0.61, r: -17, s: 1 },
+  { x: -0.84, y: -1.38, r: 15, s: 0.92 },
+  { x: -0.39, y: -1.78, r: -19, s: 1.04 },
+  { x: 0.21, y: -1.66, r: 11, s: 1.1 },
+  { x: 0.74, y: -1.35, r: 2, s: 0.95 },
+  { x: 1.09, y: -0.58, r: 13, s: 1.02 },
 ];
+/** Phones are narrow, so there the pile is too. */
+export const PHONE_SPREAD = 0.7;
+/** The highest a card may go, as a share of the stage, to stay clear of the menu on low screens. */
+export const CARD_RISE = 0.31;
 
 /** Fills its parent, in percentages, so it can be stretched while it turns into a window. */
 export function FolderArt({
