@@ -14,19 +14,19 @@ const en = {
   southOf: "south of Jakarta",
   online: "online",
   // Shown next to the pointer over things worth clicking.
-  cursor: { open: "open", view: "view", play: "play", pause: "pause", press: "press", drag: "drag" },
-  // [photo], [open], [verb], [web], [mac] and [game] are the live parts. "_" marks a quieter
+  cursor: { open: "open", view: "view", play: "play", pause: "pause", press: "press", drag: "drag", close: "close" },
+  // [photo], [open], [verb], [web], [phone] and [game] are the live parts. "_" marks a quieter
   // word, and [br] starts a new line on phones.
   hero: {
-    lines: ["Hi, I'm [photo] Ferrel. [open]", "_I [verb] [web] websites,", "[mac] apps _and [br] [game] 3D worlds."],
+    lines: ["Hi, I'm [photo] Ferrel. [open]", "_I [verb] [web] websites,", "[phone] apps _and [br] [game] 3D worlds."],
     verbs: ["build", "code", "animate", "ship"], // the third needs an "i" for the ball to land on
     trim: ["", "ping"], // what gets cut off before and after the last verb
     fit: 1, // shrinks the headline when a language needs longer lines
     role: "Code with precision, design for people.",
     web: "Websites: shrink this page into a browser",
-    mac: "Mac apps: shrink this page into a MacBook",
+    phone: "Apps: turn this page into a phone",
     game: "3D worlds: shrink this page into a console",
-    notch: "This is NotchFlow, my Mac app",
+    apps: ["Ferrel", "websites", "apps", "3D worlds"], // their names on that phone
   },
   hey: "hey, got a minute?",
   who: "sure, who's this?",
@@ -123,17 +123,17 @@ const id: typeof en = {
   now: "sekarang",
   southOf: "di selatan Jakarta",
   online: "online",
-  cursor: { open: "buka", view: "lihat", play: "putar", pause: "jeda", press: "tekan", drag: "geser" },
+  cursor: { open: "buka", view: "lihat", play: "putar", pause: "jeda", press: "tekan", drag: "geser", close: "tutup" },
   hero: {
-    lines: ["Hai, aku [photo] Ferrel. [open]", "_Aku [verb] [web] website,", "[mac] aplikasi _dan [br] [game] dunia 3D."],
+    lines: ["Hai, aku [photo] Ferrel. [open]", "_Aku [verb] [web] website,", "[phone] aplikasi _dan [br] [game] dunia 3D."],
     verbs: ["bikin", "koding", "hidupkan", "rilis"],
     trim: ["me", ""],
     fit: 0.86,
     role: "Ngoding dengan presisi, mendesain untuk manusia.",
     web: "Website: kecilkan halaman ini ke dalam browser",
-    mac: "Aplikasi Mac: kecilkan halaman ini ke dalam MacBook",
+    phone: "Aplikasi: ubah halaman ini jadi ponsel",
     game: "Dunia 3D: kecilkan halaman ini ke dalam konsol",
-    notch: "Ini NotchFlow, aplikasi Mac buatanku",
+    apps: ["Ferrel", "website", "aplikasi", "dunia 3D"],
   },
   hey: "hei, ada waktu sebentar?",
   who: "ada, ini siapa ya?",

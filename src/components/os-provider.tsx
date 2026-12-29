@@ -24,7 +24,7 @@ export type Place = "top" | "about" | "work" | "chat";
  */
 export type Phase = "lock" | "chat" | "recall" | "hero";
 /** What the page has shrunk into after pressing a key in the headline. */
-export type Device = "web" | "mac" | "game";
+export type Device = "web" | "phone" | "game";
 
 type OS = {
   lang: Lang;

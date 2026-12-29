@@ -80,7 +80,8 @@ export function Verb({ play }: { play: boolean }) {
     const [outer, inner] = [box.current, size.current];
     if (!outer || !inner) return;
     const em = inner.offsetWidth / parseFloat(getComputedStyle(outer).fontSize);
-    if (!outer.style.width) {
+    // Paused, it takes its place at once, so whatever measures the line finds it at rest.
+    if (!outer.style.width || !play) {
       outer.style.width = `${em}em`;
       return;
     }
@@ -90,7 +91,7 @@ export function Verb({ play }: { play: boolean }) {
       { type: "spring", duration: 0.55, bounce: 0.15 },
     );
     return () => run.stop();
-  }, [word, rough]);
+  }, [word, rough, play]);
 
   return (
     <span ref={box} data-verb aria-hidden className="relative inline-block">

@@ -80,7 +80,9 @@ export function Desktop({ beat }: { beat: MotionValue<number> }) {
   const [on, setOn] = useState(false);
   useMotionValueEvent(beat, "change", (b) => {
     const active = b >= cues.desk && b < cues.chat;
+    if (active === on) return;
     setOn(active);
+    // Only on the way out: an app picked on the phone is already open on the way in.
     if (!active) resetWindows();
   });
   const overlayApp = app === "work" ? null : app;

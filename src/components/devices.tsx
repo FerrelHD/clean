@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, Lock as LockIcon, Pause, Play, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Lock as LockIcon, X } from "lucide-react";
 import {
   animate,
   motion,
@@ -13,19 +13,19 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { getProject } from "@/data/projects";
-import { tracks } from "@/lib/music";
 import { pageFrame } from "@/lib/page-frame";
+import { phoneBox } from "@/lib/phone-frame";
 import { clamp, mix } from "@/lib/timeline";
 import { TrafficLights } from "./icons";
-import { Disc } from "./menu-bar";
 import { useOS, type Device } from "./os-provider";
+import { PhoneBody, PhoneScreen } from "./phone";
 import { Wallpaper } from "./wallpaper";
 
 /** The screen the page shrinks into, in pixels of the stage. `cut` is trimmed off its top. */
 type Screen = { x: number; y: number; w: number; h: number; r: number; scale: number; cut: number };
-type View = { kind: Device; screen: Screen };
+type View = { kind: Device; screen: Screen; W: number; H: number };
 
 const BAR = 44; // height of the browser's title bar
 
@@ -37,13 +37,11 @@ function fit(kind: Device, W: number, H: number): Screen {
     const [w, h] = [W * scale, H * scale];
     return { x: (W - w) / 2, y: (H - h - BAR) / 2 + BAR, w, h, r: 14, scale, cut: 0 };
   }
-  const shape = {
-    mac: { w: wide ? 0.6 : 0.8, ratio: 1.45, y: wide ? 0.13 : 0.26 },
-    game: { w: wide ? 0.5 : 0.62, ratio: 1.25, y: 0 },
-  }[kind];
-  const w = W * shape.w;
-  const h = wide ? w * (H / W) : w / shape.ratio;
-  const y = kind === "game" ? (H - h) / 2 - H * 0.02 : H * shape.y;
+  // The page stays where it is: its keys fly into the phone by themselves, see hero.tsx.
+  if (kind === "phone") return { x: 0, y: 0, w: W, h: H, r: 0, scale: 1, cut: 0 };
+  const w = W * (wide ? 0.5 : 0.62);
+  const h = wide ? w * (H / W) : w / 1.25;
+  const y = (H - h) / 2 - H * 0.02;
   const scale = w / W;
   return { x: (W - w) / 2, y, w, h, r: 12, scale, cut: (H - h / scale) / 2 };
 }
@@ -59,17 +57,26 @@ export function useDevice(stage: React.RefObject<HTMLElement | null>, beat: Moti
   const [view, setView] = useState<View | null>(null);
   const p = useMotionValue(0);
   const q = useMotionValue(0);
+  const next = useRef<Device | null>(null);
 
   const open = useCallback(
     (kind: Device) => {
       if (!stage.current) return;
       const { offsetWidth, offsetHeight } = stage.current;
-      setView({ kind, screen: fit(kind, offsetWidth, offsetHeight) });
+      setView({ kind, screen: fit(kind, offsetWidth, offsetHeight), W: offsetWidth, H: offsetHeight });
       setDevice(kind);
     },
     [stage, setDevice],
   );
   const close = useCallback(() => setDevice(null), [setDevice]);
+  /** Goes back to the page first, and from there into the other device. */
+  const swap = useCallback(
+    (kind: Device) => {
+      next.current = kind;
+      close();
+    },
+    [close],
+  );
 
   const shown = !!device;
   useEffect(() => {
@@ -80,12 +87,18 @@ export function useDevice(stage: React.RefObject<HTMLElement | null>, beat: Moti
     const runs = shown
       ? [animate(p, 1, spring(0.38, 0.1, 0.05)), animate(q, 1, spring(0.4, 0.2, 0.55))]
       : [animate(p, 0, spring(0.32, 0)), animate(q, 0, { duration: calm ? 0 : 0.12 })];
-    if (!shown) Promise.all(runs).then(() => current && setView(null));
+    if (!shown)
+      Promise.all(runs).then(() => {
+        if (!current) return;
+        setView(null);
+        if (next.current) open(next.current);
+        next.current = null;
+      });
     return () => {
       current = false;
       runs.forEach((run) => run.stop());
     };
-  }, [view, shown, calm, p, q]);
+  }, [view, shown, calm, p, q, open]);
 
   useEffect(() => {
     if (!shown) return;
@@ -108,7 +121,7 @@ export function useDevice(stage: React.RefObject<HTMLElement | null>, beat: Moti
   const x = useTransform(p, (v) => (s ? mix(0, s.x, v) : 0));
   const y = useTransform(p, (v) => (s ? mix(0, s.y, v) - mix(0, s.cut, v) * mix(1, s.scale, v) : 0));
   const clipPath = useTransform(p, (v) => {
-    if (!s) return "none";
+    if (!s || view?.kind === "phone") return "none";
     const cut = Math.max(0, mix(0, s.cut, v));
     const r = `${(s.r * clamp(v)) / mix(1, s.scale, v)}px`;
     return `inset(${cut}px 0px ${cut}px 0px round ${view?.kind === "web" ? `0px 0px ${r} ${r}` : r})`;
@@ -117,7 +130,7 @@ export function useDevice(stage: React.RefObject<HTMLElement | null>, beat: Moti
     view?.kind === "web" && p.get() ? `translate(${x.get()}px, ${y.get()}px) scale(${scale.get()})` : "none",
   );
   useMotionValueEvent(frame, "change", (at) => pageFrame.set(at));
-  return { view, open, close, p, q, page: { scale, x, y, clipPath } };
+  return { view, open, close, swap, p, q, page: { scale, x, y, clipPath } };
 }
 
 type Extras = { q: MotionValue<number>; screen: Screen; close: () => void };
@@ -128,14 +141,17 @@ export function DeviceStage({
   p,
   q,
   close,
+  swap,
 }: {
   view: View;
   p: MotionValue<number>;
   q: MotionValue<number>;
   close: () => void;
+  swap: (kind: Device) => void;
 }) {
   const { t, device } = useOS();
-  const { kind, screen: s } = view;
+  const { kind, screen: s, W, H } = view;
+  const box = phoneBox(W, H);
   const scale = useTransform(p, (v) => mix(1, s.scale, v) / s.scale);
   const x = useTransform(p, (v) => mix(0, s.x, v) - s.x);
   const y = useTransform(p, (v) => mix(0, s.y, v) - s.y);
@@ -149,20 +165,20 @@ export function DeviceStage({
         tabIndex={-1}
         aria-hidden
         onClick={close}
-        className={`absolute inset-0 z-25 ${kind === "web" ? "device-floor" : ""}`}
+        className={`absolute inset-0 z-25 ${kind === "game" ? "" : "device-floor"}`}
       >
-        {kind !== "web" && <Wallpaper />}
+        {kind === "game" && <Wallpaper />}
       </button>
       <motion.div style={around} className="pointer-events-none absolute inset-0 z-28">
         {kind === "web" && <BrowserFrame screen={s} close={close} />}
-        {kind === "mac" && <MacFrame screen={s} />}
+        {kind === "phone" && <PhoneBody box={box} p={p} on={!!device} W={W} H={H} />}
         {kind === "game" && <ConsoleFrame screen={s} />}
       </motion.div>
       <div className="pointer-events-none absolute inset-0 z-35">
-        {kind === "mac" && <Notch {...extras} />}
+        {kind === "phone" && <PhoneScreen box={box} on={!!device} close={close} swap={swap} />}
         {kind === "game" && <Games {...extras} />}
       </div>
-      {kind !== "web" && (
+      {kind === "game" && (
         <motion.button
           type="button"
           autoFocus
@@ -233,87 +249,6 @@ export function Shelf() {
         </motion.div>
       ))}
     </div>
-  );
-}
-
-function MacFrame({ screen: s }: { screen: Screen }) {
-  const rim = s.w * 0.017;
-  const lid = s.w + rim * 2;
-  return (
-    <>
-      <div
-        style={{
-          left: s.x - rim,
-          top: s.y - rim,
-          width: lid,
-          height: s.h + rim * 2.6,
-          borderRadius: `${rim + 12}px ${rim + 12}px 6px 6px`,
-        }}
-        className="absolute bg-[#0c0c0e] shadow-[0_0_0_2px_#8d8d93,0_30px_60px_-10px_rgb(0_0_0/.5)]"
-      />
-      <div
-        style={{ left: s.x - s.w * 0.085, top: s.y + s.h + rim * 1.6, width: s.w * 1.17, height: s.w * 0.028 }}
-        className="absolute rounded-t-[3px] rounded-b-[1.4rem] bg-linear-to-b from-[#e3e3e7] via-[#b9b9bf] to-[#77777e] shadow-[0_24px_40px_-8px_rgb(0_0_0/.55)]"
-      >
-        <span className="absolute top-0 left-1/2 h-[42%] w-[15%] -translate-x-1/2 rounded-b-lg bg-[#94949b]" />
-      </div>
-    </>
-  );
-}
-
-/** The notch grows into NotchFlow, my Mac app. Its play button is the site's real player. */
-function Notch({ q, screen: s }: Extras) {
-  const { t, lang, music } = useOS();
-  const small = { w: s.w * 0.15, h: s.w * 0.024 };
-  const big = { w: Math.min(s.w * 0.94, Math.max(300, s.w * 0.5)), h: 132 };
-  const width = useTransform(q, (v) => mix(small.w, big.w, v));
-  const height = useTransform(q, (v) => Math.max(small.h, mix(small.h, big.h, v)));
-  const left = useTransform(width, (w) => s.x + (s.w - w) / 2);
-  const radius = useTransform(q, (v) => `0px 0px ${mix(8, 26, clamp(v))}px ${mix(8, 26, clamp(v))}px`);
-  const inside = useTransform(q, [0.55, 1], [0, 1]);
-  // The notch belongs to the screen, so it only shows once the page has settled into it.
-  const there = useTransform(q, [0, 0.06], [0, 1]);
-  const track = tracks[music.index];
-  const Icon = music.playing ? Pause : Play;
-  return (
-    <motion.div
-      style={{ left, top: s.y - 1, width, height, borderRadius: radius, opacity: there }}
-      className="pointer-events-auto absolute overflow-hidden bg-[#0c0c0e] text-white shadow-[0_18px_40px_-12px_rgb(0_0_0/.6)]"
-    >
-      <motion.div style={{ opacity: inside, width: big.w, x: "-50%" }} className="absolute top-0 left-1/2 p-4">
-        <div className="flex items-center gap-3">
-          <Disc index={music.index} on={music.playing} className="size-13" />
-          <div className="min-w-0 flex-1 leading-tight">
-            <p className="truncate font-semibold">{track.title}</p>
-            <p className="mt-0.5 truncate text-sm text-white/60">{track.artist}</p>
-          </div>
-          <span className="bars hidden h-4 items-center gap-[3px] sm:flex" data-on={music.playing}>
-            <i />
-            <i />
-            <i />
-            <i />
-          </span>
-          <button
-            type="button"
-            onClick={music.toggle}
-            data-cursor={music.playing ? t.cursor.pause : t.cursor.play}
-            aria-label={`${music.playing ? t.pause : t.play}: ${track.title}`}
-            className="grid size-11 shrink-0 place-items-center rounded-full bg-white/14 hover:bg-white/24"
-          >
-            <Icon className="size-4.5 fill-current" />
-          </button>
-        </div>
-        <Link
-          href={`/${lang}/work/notchflow`}
-          scroll={false}
-          data-cursor={t.cursor.view}
-          className="mt-2.5 flex h-9 items-center justify-between rounded-full bg-white/10 px-4 text-sm font-medium hover:bg-white/18"
-        >
-          <span className="truncate">{t.hero.notch}</span>
-          <ChevronRight className="size-4 shrink-0" />
-        </Link>
-      </motion.div>
-    </motion.div>
   );
 }
 

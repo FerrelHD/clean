@@ -16,7 +16,7 @@ export function LogoTile({ id, className = "" }: { id: LogoId; className?: strin
   );
 }
 
-export type AppIconId = "work" | "chat" | "notes" | "music" | "terminal" | "photos" | "leclerc";
+export type AppIconId = "work" | "chat" | "notes" | "music" | "terminal" | "photos" | "notchflow" | "leclerc";
 
 const appIconSrc: Record<Exclude<AppIconId, "leclerc">, string> = {
   work: "/icons/finder.webp",
@@ -25,6 +25,7 @@ const appIconSrc: Record<Exclude<AppIconId, "leclerc">, string> = {
   music: "/icons/music.webp",
   terminal: "/icons/terminal.webp",
   photos: "/icons/photos.webp",
+  notchflow: "/icons/notchflow.webp",
 };
 
 export function AppIcon({ id, className }: { id: AppIconId; className?: string }) {

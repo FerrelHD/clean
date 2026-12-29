@@ -2,7 +2,8 @@
 
 import { ArrowRight } from "lucide-react";
 import { animate, useReducedMotionConfig } from "motion/react";
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
+import { appSpot, flown, phoneBox, type Flown } from "@/lib/phone-frame";
 import { bootLeft } from "@/lib/timeline";
 import { useOS, type Device } from "./os-provider";
 import { Stickers } from "./stickers";
@@ -15,6 +16,16 @@ const focus = (node: HTMLElement, delay: number) => {
   animate(node, { opacity: 1 }, { duration: 0.3, delay, ease: "linear" });
   animate(node, { filter: ["blur(8px)", "blur(6px)", "blur(0px)"] }, { duration: 0.4, delay, times: [0, 0.4, 1], ease: "linear" });
 };
+
+/** The middle of a node, from the layout, which the running animations don't affect. */
+function centre(node: HTMLElement, el: HTMLElement) {
+  let [x, y] = [node.offsetWidth / 2, node.offsetHeight / 2];
+  for (let n: HTMLElement | null = node; n && n !== el; n = n.offsetParent as HTMLElement | null) {
+    x += n.offsetLeft;
+    y += n.offsetTop;
+  }
+  return [x, y];
+}
 
 /**
  * Everything marked `data-fly` lives around the photo. Leaving the hero, it all falls into
@@ -34,18 +45,9 @@ function useFly(root: React.RefObject<HTMLElement | null>, on: boolean, locked: 
     const first = on && !played.current;
     if (on) played.current = true;
 
-    // Layout positions, which the running animations don't affect.
-    const centre = (node: HTMLElement) => {
-      let [x, y] = [node.offsetWidth / 2, node.offsetHeight / 2];
-      for (let n: HTMLElement | null = node; n && n !== el; n = n.offsetParent as HTMLElement | null) {
-        x += n.offsetLeft;
-        y += n.offsetTop;
-      }
-      return [x, y];
-    };
     const photo = el.querySelector<HTMLElement>("[data-slot=photo]");
     if (!photo) return;
-    const [px, py] = centre(photo);
+    const [px, py] = centre(photo, el);
     const boot = bootLeft();
     // The photo flies here first, from the loading screen or from the chat. See morph.tsx.
     const start = boot ? boot + 0.34 : 0.5;
@@ -56,7 +58,7 @@ function useFly(root: React.RefObject<HTMLElement | null>, on: boolean, locked: 
     el.querySelectorAll<HTMLElement>("[data-fly]").forEach((node) => {
       const kind = node.dataset.fly as Kind;
       const i = count[kind]++;
-      const [cx, cy] = centre(node);
+      const [cx, cy] = centre(node, el);
       const away = { x: px - cx, y: py - cy };
       if (calm) {
         animate(node, { x: 0, y: 0, scale: 1, opacity: on ? 1 : 0 }, { duration: 0 });
@@ -103,18 +105,102 @@ function useFly(root: React.RefObject<HTMLElement | null>, on: boolean, locked: 
       el.querySelectorAll<HTMLElement>("[data-fly=key]").forEach((node, i) => {
         const line = lines.findIndex((l) => l.contains(node));
         const delay = ready[line] + (lines[line].querySelector("[data-fly=key]") === node ? 0 : 0.14);
-        const [, cy] = centre(node);
+        const [, cy] = centre(node, el);
         animate(node, { y: [-cy - 160, 0], rotate: [i % 2 ? 70 : -70, 0] }, { type: "spring", duration: 0.8, bounce: 0.34, delay });
         animate(node, { opacity: 1 }, { duration: 0.05, delay });
       });
   }, [on, locked, calm, root]);
 }
 
-const keys: Record<string, { device: Device; name: "web" | "mac" | "game" }> = {
-  "[web]": { device: "web", name: "web" },
-  "[mac]": { device: "mac", name: "mac" },
-  "[game]": { device: "game", name: "game" },
-};
+/**
+ * As the page turns into a phone, the keys become its first apps and the words after them their
+ * names. The rest of the page fades. On the way back it all returns to its line. The photo does
+ * the same in morph.tsx.
+ */
+function dock(el: HTMLElement, docked: boolean, on: boolean, calm: boolean | null, again = false) {
+  const spring = { type: "spring", visualDuration: 0.42, bounce: 0.16 } as const;
+  const box = phoneBox(el.offsetWidth, el.offsetHeight);
+  const nodes = [...el.querySelectorAll<HTMLElement>("[data-fly]")];
+  const nameOf = (app: string) => nodes.filter((n) => n.dataset.fly === "word" && n.dataset.app === app);
+  nodes.forEach((node) => {
+    const app = node.dataset.app as Flown | undefined;
+    const key = node.querySelector<HTMLElement>(".key");
+    key?.toggleAttribute("data-flat", docked);
+    if (key && docked) {
+      // It may still lean towards the pointer that pressed it.
+      const cap = key.querySelector<HTMLElement>(".key-cap");
+      cap?.style.removeProperty("--rx");
+      cap?.style.removeProperty("--ry");
+    }
+    if (app && !key) node.style.color = docked ? "#fff" : "";
+    if (!docked && !on) return; // scrolled on: useFly takes it from here
+    if (calm) {
+      animate(node, { opacity: docked && !key ? 0 : 1 }, { duration: 0 });
+      if (!key) return;
+    }
+    if (!docked) {
+      const home = { x: 0, y: 0, scale: 1, rotate: 0 };
+      animate(node, home, calm || !app ? { duration: 0 } : spring);
+      if (!calm) animate(node, { opacity: 1 }, { duration: app ? 0.08 : 0.22, delay: app ? 0 : 0.16 });
+      return;
+    }
+    if (!app) {
+      animate(node, { opacity: 0 }, { duration: 0.14 });
+      return;
+    }
+    const at = appSpot(box, app);
+    const [cx, cy] = centre(node, el);
+    if (key) {
+      const to = { x: at.x - cx, y: at.y - cy, scale: at.size / node.offsetWidth, rotate: 0 };
+      animate(node, to, calm ? { duration: 0 } : { ...spring, delay: again ? 0 : flown.indexOf(app) * 0.025 });
+      return;
+    }
+    // A name can be more than one word. They stay side by side.
+    const words = nameOf(app).map((n) => ({ x: centre(n, el)[0], w: n.offsetWidth }));
+    const [from, to] = [words[0], words[words.length - 1]];
+    const middle = (from.x - from.w / 2 + to.x + to.w / 2) / 2;
+    const scale = (12 * box.u) / parseFloat(getComputedStyle(node).fontSize);
+    animate(node, { x: at.x + (cx - middle) * scale - cx, y: at.label - cy, scale }, spring);
+    animate(node, { opacity: 0 }, { duration: 0.12, delay: 0.36 });
+  });
+}
+
+function useDock(root: React.RefObject<HTMLElement | null>, docked: boolean, on: boolean) {
+  const calm = useReducedMotionConfig();
+  const was = useRef(false);
+  useLayoutEffect(() => {
+    const el = root.current;
+    if (!el || docked === was.current) return;
+    was.current = docked;
+    dock(el, docked, on, calm);
+  }, [docked, on, calm, root]);
+
+  // The verb may still be changing as the key is pressed, which moves its line along.
+  useEffect(() => {
+    const el = root.current;
+    if (!el || !docked) return;
+    const where = () => [...el.querySelectorAll<HTMLElement>("[data-fly=key]")].map((n) => centre(n, el)).join();
+    let last = where();
+    const observer = new ResizeObserver(() => {
+      if (where() === last) return;
+      last = where();
+      dock(el, docked, on, calm, true);
+    });
+    el.querySelectorAll(".headline, .headline > span, [data-verb]").forEach((n) => observer.observe(n));
+    return () => observer.disconnect();
+  }, [docked, on, calm, root]);
+}
+
+const keys: Record<string, Device> = { "[web]": "web", "[phone]": "phone", "[game]": "game" };
+
+/** The app a word names on the phone: the photo or key before it, up to the next quiet word. */
+function appOf(tokens: string[], at: number): Flown | undefined {
+  if (/^[_[]/.test(tokens[at])) return;
+  for (let i = at - 1; i >= 0 && !tokens[i].startsWith("_"); i--) {
+    if (tokens[i] === "[photo]") return "photo";
+    if (keys[tokens[i]]) return keys[tokens[i]];
+  }
+}
 
 export function Hero({
   on,
@@ -128,6 +214,7 @@ export function Hero({
   const { t, goTo, phase, device } = useOS();
   const root = useRef<HTMLElement>(null);
   useFly(root, on, phase === "lock");
+  useDock(root, device === "phone", on);
   const fly = "opacity-0 will-change-transform";
 
   return (
@@ -184,9 +271,10 @@ export function Hero({
                     <span
                       key={i}
                       data-fly="key"
+                      data-app={key}
                       className={`${space} ${fly} relative -top-[.08em] inline-block align-middle`}
                     >
-                      <Key name={key.name} label={t.hero[key.name]} onPress={() => onKey(key.device)} />
+                      <Key name={key} label={t.hero[key]} onPress={() => onKey(key)} />
                     </span>
                   );
                 return (
@@ -194,7 +282,8 @@ export function Hero({
                     key={i}
                     aria-hidden
                     data-fly="word"
-                    className={`${space} ${fly} inline-block ${token.startsWith("_") ? "text-soft/75" : ""}`}
+                    data-app={appOf(line.split(" "), i)}
+                    className={`${space} ${fly} inline-block transition-colors duration-200 ${token.startsWith("_") ? "text-soft/75" : ""}`}
                   >
                     {token.replace("_", "")}
                   </span>
@@ -225,7 +314,7 @@ export function Hero({
 const LAYERS = 9;
 
 /** A keycap built from stacked layers, so its side is really there when it tilts. */
-function Key({ name, label, onPress }: { name: "web" | "mac" | "game"; label: string; onPress: () => void }) {
+function Key({ name, label, onPress }: { name: Device; label: string; onPress: () => void }) {
   const cap = useRef<HTMLSpanElement>(null);
   const { t } = useOS();
   const tilt = (e: React.PointerEvent<HTMLElement>) => {
@@ -262,7 +351,7 @@ function Key({ name, label, onPress }: { name: "web" | "mac" | "game"; label: st
   );
 }
 
-function KeyIcon({ name }: { name: "web" | "mac" | "game" }) {
+function KeyIcon({ name }: { name: Device }) {
   return (
     <svg viewBox="0 0 48 48" aria-hidden className="size-[62%]">
       {name === "web" && (
@@ -276,11 +365,10 @@ function KeyIcon({ name }: { name: "web" | "mac" | "game" }) {
           </g>
         </>
       )}
-      {name === "mac" && (
+      {name === "phone" && (
         <>
-          <path d="M12 9h24a4 4 0 0 1 4 4v20H8V13a4 4 0 0 1 4-4z" fill="#fff" />
-          <path d="M18 9h12v2.500a2.5 2.5 0 0 1-2.5 2.500h-7a2.5 2.5 0 0 1-2.5-2.500z" fill="#2a2a2e" />
-          <path d="M3 35h42c0 3-2 5-5 5H8c-3 0-5-2-5-5z" fill="#fff" opacity=".65" />
+          <rect x="13" y="3" width="22" height="42" rx="6.500" fill="#fff" />
+          <rect x="19.500" y="7" width="9" height="3" rx="1.500" fill="#2a2a2e" />
         </>
       )}
       {name === "game" && (

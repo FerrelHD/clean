@@ -28,12 +28,28 @@ function measure(page: HTMLElement, spot: Spot): Box | null {
   return { ...slot, r, turn: spot === "photo" ? TILT : 0 };
 }
 
+/** The photo is also the first app on the phone that the page can turn into. See phone.tsx. */
+function measureApp(page: HTMLElement): Box | null {
+  const slot = slotRect("app", page);
+  return slot && { ...slot, r: slot.w * 0.24, turn: 0 };
+}
+
 /**
  * One object that is the notification, then a bubble, then the photo, then the card.
  * It springs between slots. Once it lands on one that has a real element ("hey" and
  * "card"), it hides and that element takes over, see `--hey` and `--card`.
  */
-export function Morph({ spot, beat, happy }: { spot: Spot; beat: MotionValue<number>; happy: boolean }) {
+export function Morph({
+  spot,
+  beat,
+  happy,
+  docked,
+}: {
+  spot: Spot;
+  beat: MotionValue<number>;
+  happy: boolean;
+  docked: boolean;
+}) {
   const { t } = useOS();
   const root = useRef<HTMLDivElement>(null);
   const calm = useReducedMotionConfig();
@@ -163,19 +179,38 @@ export function Morph({ spot, beat, happy }: { spot: Spot; beat: MotionValue<num
     };
   }, [spot, beat, calm, hand, jump, fly, land, line, opacity, scale]);
 
+  // Into the phone and out of it again. Scrolled away meanwhile, it is already off to the card.
+  const wasDocked = useRef(false);
+  useLayoutEffect(() => {
+    const page = root.current?.closest<HTMLElement>("[data-page]");
+    if (!page || docked === wasDocked.current) return;
+    wasDocked.current = docked;
+    const to = spot === "photo" && (docked ? measureApp(page) : measure(page, spot));
+    if (!to) return;
+    if (calm) return jump(to);
+    flying.current = true;
+    let current = true;
+    Promise.all(fly(to, { type: "spring", visualDuration: 0.42, bounce: 0.16 })).then(() => {
+      if (current) flying.current = false;
+    });
+    return () => {
+      current = false;
+    };
+  }, [docked, spot, calm, jump, fly]);
+
   // Follow the slot when the layout changes.
   useEffect(() => {
     const page = root.current?.closest<HTMLElement>("[data-page]");
     if (!page) return;
     const snap = () => {
-      const to = measure(page, spot);
+      const to = docked ? measureApp(page) : measure(page, spot);
       if (to && !flying.current) jump(to);
     };
     const watch = new ResizeObserver(snap);
     watch.observe(page);
     document.fonts?.ready.then(snap);
     return () => watch.disconnect();
-  }, [spot, jump]);
+  }, [spot, docked, jump]);
 
   const noted = face.spot === "note";
   // The words go before the shape has changed, and the new ones come once it has.
@@ -240,7 +275,9 @@ export function Morph({ spot, beat, happy }: { spot: Spot; beat: MotionValue<num
         </motion.span>
       </span>
       <span {...layer("photo")}>
-        <span className="absolute inset-0 overflow-hidden rounded-[inherit] bg-white p-[4%] shadow-[0_14px_34px_-10px_rgb(0_0_0/.45)]">
+        <span
+          className={`absolute inset-0 overflow-hidden rounded-[inherit] bg-white shadow-[0_14px_34px_-10px_rgb(0_0_0/.45)] transition-[padding] duration-300 ${docked ? "p-0" : "p-[4%]"}`}
+        >
           <Avatar className="size-full rounded-[24%]!" happy={happy} />
           {/* The face goes before the mask comes, or both would show at once. */}
           <span

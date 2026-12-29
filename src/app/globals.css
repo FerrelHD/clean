@@ -844,7 +844,7 @@
   perspective: 7em;
   touch-action: manipulation;
 }
-.key[data-key="mac"] {
+.key[data-key="phone"] {
   --a: #5b5b62;
   --b: #222226;
   --side: #08080a;
@@ -889,6 +889,18 @@
   transform: translateZ(calc(var(--deep, 1) * 0.18em));
   transition: transform 0.18s cubic-bezier(0.3, 1.5, 0.5, 1);
 }
+/* On the phone a key is an app: flat, and facing you. */
+.key[data-flat] {
+  --deep: 0;
+  --rx: 0deg;
+}
+.key[data-flat] .key-cap > * {
+  border-radius: 24%;
+  transition-timing-function: ease-out; /* a bounce would turn it inside out */
+}
+.key[data-flat] .key-shadow {
+  opacity: 0;
+}
 .key:active {
   --deep: 0.25;
 }
@@ -925,6 +937,50 @@
   box-shadow:
     0 0 0 0.5px rgb(0 0 0 / 0.14),
     0 40px 80px -24px rgb(0 0 0 / 0.42);
+}
+/* The phone, see phone.tsx. */
+.phone-body {
+  background: #101013;
+  box-shadow:
+    0 0 0 1.5px #5a5a61,
+    0 40px 70px -20px rgb(0 0 0 / 0.5);
+}
+.phone-widget {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 24px;
+  overflow: hidden;
+}
+.phone-app {
+  transition: scale 0.25s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+:is(a, button):active > .phone-app {
+  scale: 0.9;
+}
+.phone-name {
+  display: block;
+  margin-top: 4px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  white-space: nowrap;
+  text-shadow: 0 0 2px rgb(0 0 0 / 0.55), 0 1px 5px rgb(0 0 0 / 0.8);
+}
+/* The line at the bottom, which goes home. It can be hit well above and below. */
+.phone-bar {
+  position: absolute;
+  bottom: 17px;
+  left: calc(50% - 60px);
+  width: 120px;
+  height: 5px;
+  border-radius: 9px;
+  background: #fff;
+}
+.phone-bar::after {
+  content: "";
+  position: absolute;
+  inset: -10px -20px -16px;
 }
 /* The websites on the page while it is a browser. The page ends before they do. */
 .shelf {

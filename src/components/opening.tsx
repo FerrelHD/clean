@@ -61,7 +61,7 @@ export function Opening({ beat, folderBeat }: FolderScene) {
   const [typing, setTyping] = useState(false);
   const [happy, setHappy] = useState(false);
   if (phase === "lock" && typing) setTyping(false);
-  const { view, open, close, p, q, page } = useDevice(stage, beat);
+  const { view, open, close, swap, p, q, page } = useDevice(stage, beat);
   const note = useNudge(phase === "lock");
 
   useEffect(() => {
@@ -84,18 +84,18 @@ export function Opening({ beat, folderBeat }: FolderScene) {
         <Ask beat={beat} />
         <OpenFolder beat={beat} folderBeat={folderBeat} />
         <Lock beat={beat} hand={note.hand} />
-        {view && <DeviceStage key={view.kind} view={view} p={p} q={q} close={close} />}
+        {view && <DeviceStage key={view.kind} view={view} p={p} q={q} close={close} swap={swap} />}
         {/* The page that shrinks into a device. It only needs a background while it does. */}
         <motion.div
           data-page
           style={page}
-          className={`pointer-events-none absolute inset-0 z-30 origin-top-left ${view ? "bg-linear-to-b from-(--bg-top) to-bg" : ""}`}
+          className={`pointer-events-none absolute inset-0 z-30 origin-top-left ${view && view.kind !== "phone" ? "bg-linear-to-b from-(--bg-top) to-bg" : ""}`}
         >
           <Hero on={phase === "hero" && !past} onPhoto={setHappy} onKey={open} />
           {view?.kind === "web" && <Shelf />}
           {/* The notification is made of these two, so they react to the hand as one. */}
           <motion.div style={note.style} className="note-nudge pointer-events-none absolute inset-0 z-10">
-            <Morph spot={spot} beat={beat} happy={happy} />
+            <Morph spot={spot} beat={beat} happy={happy} docked={device === "phone"} />
             <FlyingFace />
           </motion.div>
         </motion.div>
