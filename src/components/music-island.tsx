@@ -3,6 +3,7 @@
 import { FastForward, MoveDiagonal2, Pause, Play, Rewind } from "lucide-react";
 import { animate, motion, useMotionValue, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
+import { lens } from "@/lib/lens";
 import { tracks } from "@/lib/music";
 import { useOS } from "./os-provider";
 import { Seek } from "./seek";
@@ -110,6 +111,7 @@ export function MusicIsland({ visible }: { visible: boolean }) {
             open: { opacity: 1, transition: { duration: 0.26 } },
           }}
         />
+        <span ref={lens} className="glass absolute inset-0 rounded-[inherit]" />
       </span>
       <button
         ref={tap}

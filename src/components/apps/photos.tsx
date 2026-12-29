@@ -13,7 +13,7 @@ export function Photos() {
   const move = (by: number) =>
     setOpen((i) => (i === null ? null : (i + by + projects.length) % projects.length));
   const photo = open === null ? null : projects[open];
-  const arrow = "glass absolute top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full shadow-md";
+  const arrow = "glass absolute top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full";
 
   if (photo)
     return (

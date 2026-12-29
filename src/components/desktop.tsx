@@ -16,6 +16,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { logos } from "@/data/logos";
 import { journey, stack } from "@/data/site";
 import { useGenie } from "@/lib/genie";
+import { lens } from "@/lib/lens";
 import { tracks } from "@/lib/music";
 import { cues, fitDesk } from "@/lib/timeline";
 import { slotRect } from "@/lib/use-box";
@@ -374,10 +375,11 @@ function Dock({ beat }: { beat: MotionValue<number> }) {
       className="dock-in sticky bottom-3 z-50 mx-auto mt-4 w-fit lg:static lg:mt-5"
     >
       <nav
+        ref={lens}
         aria-label="Dock"
         onPointerMove={(e) => e.pointerType === "mouse" && mouse.set(e.clientX)}
         onPointerLeave={() => mouse.set(Infinity)}
-        className="flex h-16 items-end gap-0.5 rounded-[1.4rem] border border-white/30 bg-white/60 px-1.5 pb-1.5 shadow-window backdrop-blur-xl backdrop-saturate-150 sm:h-18 lg:bg-white/40 sm:gap-1.5 sm:px-2.5 dark:border-white/10 dark:bg-black/50"
+        className="glass flex h-16 items-end gap-0.5 rounded-[1.4rem] px-1.5 pb-1.5 [--drop:0_24px_60px_-12px_rgb(0_0_0/.38)] sm:h-18 sm:gap-1.5 sm:px-2.5"
       >
         {items.map(({ id, label }, i) => (
           <DockIcon
@@ -463,7 +465,8 @@ function DockIcon({
       <span ref={art} className="block size-full">
         <AppIcon id={id} className="size-full drop-shadow-md" />
       </span>
-      <span className="glass pointer-events-none absolute bottom-[112%] left-1/2 hidden lg:block -translate-x-1/2 rounded-lg px-2.5 py-1 text-xs font-medium whitespace-nowrap opacity-0 shadow-md transition-opacity group-hover/dock:opacity-100 group-has-focus-visible/dock:opacity-100">
+      {/* Being inside the dock's own glass it can't blur what is behind it, so it is more solid. */}
+      <span className="glass pointer-events-none absolute bottom-[112%] left-1/2 hidden lg:block -translate-x-1/2 rounded-lg px-2.5 py-1 text-xs font-medium whitespace-nowrap opacity-0 [--solid:.84] transition-opacity group-hover/dock:opacity-100 group-has-focus-visible/dock:opacity-100">
         {label}
       </span>
       {running && (

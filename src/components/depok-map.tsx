@@ -227,7 +227,7 @@ export function MapCanvas({
   }, []);
 
   const toolBtn =
-    "glass grid size-11 place-items-center rounded-full text-ink shadow-md transition-transform hover:scale-105 active:scale-95";
+    "glass grid size-11 place-items-center rounded-full text-ink transition-transform hover:scale-105 active:scale-95";
 
   if (failed) {
     return (
@@ -260,7 +260,7 @@ export function MapCanvas({
 
       {/* Top-left floating glass location pill */}
       <h2
-        className={`glass pointer-events-none absolute z-10 rounded-full font-semibold text-ink shadow-sm ${
+        className={`glass pointer-events-none absolute z-10 rounded-full font-semibold text-ink ${
           mode === "widget" ? "top-3 left-3 px-3 py-1 text-xs" : "top-4 left-4 px-4 py-2 text-sm"
         }`}
       >

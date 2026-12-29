@@ -4,6 +4,7 @@ import { animate, motion, useMotionValue, useReducedMotionConfig, useTransform, 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { site } from "@/data/site";
 import { bootLeft, cues } from "@/lib/timeline";
+import { lens } from "@/lib/lens";
 import { bootBox, slotRect, useBox, useSkipped, type Box } from "@/lib/use-box";
 import { springs } from "@/lib/use-cue";
 import { Spidey, useOpenCard } from "./spidey";
@@ -273,7 +274,10 @@ export function Note({
   words?: React.CSSProperties;
 }) {
   return (
-    <span className="flex size-full items-center gap-3.5 rounded-[inherit] bg-white/80 p-4 text-left text-[#1d1d1f] shadow-[0_12px_40px_-12px_rgb(0_0_0/.5)] backdrop-blur-xl">
+    <span
+      ref={slot ? undefined : lens}
+      className="glass flex size-full items-center gap-3.5 rounded-[inherit] p-4 text-left text-ink [--drop:0_12px_40px_-12px_rgb(0_0_0/.5)]"
+    >
       <span data-slot={slot} className="size-13 shrink-0" />
       <span data-note-text className="flex-1 whitespace-nowrap" style={words}>
         <span className="flex items-baseline justify-between font-semibold">

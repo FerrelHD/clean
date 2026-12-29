@@ -8,13 +8,13 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { site } from "@/data/site";
 import { langs } from "@/lib/i18n";
+import { lens } from "@/lib/lens";
 import { tracks } from "@/lib/music";
 import { beatAt, cues } from "@/lib/timeline";
 import { MusicIsland } from "./music-island";
 import { useNow, useOS } from "./os-provider";
 
-const pill =
-  "glass flex h-11 items-center rounded-full shadow-[0_1px_2px_rgb(0_0_0/.06),0_6px_20px_-8px_rgb(0_0_0/.22)]";
+const pill = "glass flex h-11 items-center rounded-full";
 
 const glide = { type: "spring", visualDuration: 0.34, bounce: 0.15 } as const;
 
@@ -65,6 +65,7 @@ export function MenuBar() {
       <motion.div className="absolute top-0 left-0 h-[3px] bg-accent" style={{ width }} />
 
       <button
+        ref={lens}
         type="button"
         aria-label={t.home}
         onClick={() => goTo("top")}
@@ -75,7 +76,7 @@ export function MenuBar() {
       </button>
 
       <div className="relative z-1 flex gap-2 lg:absolute lg:left-1/2 lg:-translate-x-1/2">
-        <nav data-words={words} onPointerLeave={() => setOver(null)} className={`nav ${pill} relative isolate p-1`}>
+        <nav ref={lens} data-words={words} onPointerLeave={() => setOver(null)} className={`nav ${pill} relative isolate p-1`}>
           {/* One mark slides from place to place. The icons are all as wide as it is. */}
           <motion.span
             aria-hidden
@@ -119,7 +120,7 @@ export function MenuBar() {
         <MusicIsland visible={visible} />
       </div>
 
-      <div className={`${pill} gap-1 p-1 lg:pl-4`}>
+      <div ref={lens} className={`${pill} gap-1 p-1 lg:pl-4`}>
         <time className="hidden pr-1 text-sm tabular-nums lg:inline">
           {now &&
             new Intl.DateTimeFormat(lang, {
@@ -137,7 +138,7 @@ export function MenuBar() {
           aria-checked={dark}
           aria-label={t.dark}
           onClick={toggleDark}
-          className="grid size-9 place-items-center rounded-full text-[#d97f00] transition-colors hover:bg-ink/10 dark:text-[#ffd479]"
+          className="grid size-9 place-items-center rounded-full text-[#964c00] transition-colors hover:bg-ink/10 dark:text-[#ffd479]"
         >
           <Sun className="size-[18px] fill-current dark:hidden" />
           <Moon className="hidden size-[18px] fill-current dark:block" />
