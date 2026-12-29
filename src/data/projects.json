@@ -46,8 +46,7 @@
       "Tailwind CSS"
     ],
     "live": "https://persona.ferrelrashadakeyla2014.workers.dev/",
-    "github": "https://github.com/FerrelHD/Persona",
-    "video": "/videos/persona.mp4#t=1"
+    "github": "https://github.com/FerrelHD/Persona"
   },
   {
     "slug": "nusantara-observatory",
@@ -64,8 +63,7 @@
       "Vite"
     ],
     "live": "https://nusantara-observatory.vercel.app/",
-    "github": "https://github.com/FerrelHD/Global-Seismic-Tracker",
-    "video": "/videos/nusantara.mp4#t=2"
+    "github": "https://github.com/FerrelHD/Global-Seismic-Tracker"
   },
   {
     "slug": "vhs",
@@ -84,8 +82,7 @@
       "Lenis"
     ],
     "live": "https://vhs-gold.vercel.app",
-    "github": "https://github.com/FerrelHD/VHS",
-    "video": "/videos/vhs-cyberpunk.mp4#t=3"
+    "github": "https://github.com/FerrelHD/VHS"
   },
   {
     "slug": "tactiq",
@@ -147,8 +144,7 @@
       "HTML5 Canvas",
       "Tailwind CSS"
     ],
-    "live": "https://leclerc-redline.vercel.app/",
-    "video": "/videos/leclerc.mp4#t=2"
+    "live": "https://leclerc-redline.vercel.app/"
   },
   {
     "slug": "stock-prediction",

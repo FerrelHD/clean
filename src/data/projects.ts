@@ -13,7 +13,6 @@ export type Project = {
   live?: string;
   download?: string;
   github?: string;
-  video?: string; // "#t=2" skips the loading screen at the start
 };
 
 export const projects = data as Project[];

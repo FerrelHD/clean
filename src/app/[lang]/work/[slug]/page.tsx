@@ -55,27 +55,14 @@ export default async function Page({ params }: Props) {
     <ProjectWindow slug={p.slug} title={p.title}>
       <div className="mx-auto max-w-5xl px-4 py-4 sm:px-8 sm:py-8">
         <div data-picture className="relative aspect-[16/9] overflow-hidden rounded-2xl bg-side shadow-[0_0_0_1px_var(--line)] sm:rounded-3xl">
-          {p.video ? (
-            <video
-              src={p.video}
-              poster={`/projects/${p.slug}.webp`}
-              autoPlay
-              muted
-              loop
-              playsInline
-              aria-label={p.title}
-              className="size-full object-cover"
-            />
-          ) : (
-            <Image
-              src={`/projects/${p.slug}.webp`}
-              alt={p.title}
-              fill
-              sizes="(min-width: 1024px) 960px, 95vw"
-              loading="eager"
-              className="object-cover"
-            />
-          )}
+          <Image
+            src={`/projects/${p.slug}.webp`}
+            alt={p.title}
+            fill
+            sizes="(min-width: 1024px) 960px, 95vw"
+            loading="eager"
+            className="object-cover"
+          />
         </div>
 
         <div className="project-words mx-auto max-w-3xl">

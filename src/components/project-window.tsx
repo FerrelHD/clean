@@ -40,7 +40,7 @@ function deskWindow() {
 function readParting(root: HTMLElement, slug: string): Parting {
   const frame = root.getBoundingClientRect();
   const picture = root.querySelector("[data-picture]");
-  const media = picture?.querySelector<HTMLImageElement | HTMLVideoElement>("img, video");
+  const image = picture?.querySelector("img");
   const at = picture?.getBoundingClientRect();
   const next = root.querySelector<HTMLElement>("[data-next]");
   const thumb = next?.querySelector("img");
@@ -49,9 +49,7 @@ function readParting(root: HTMLElement, slug: string): Parting {
     frame,
     // Scrolled past, the picture stays behind.
     picture:
-      media && at && at.bottom > frame.top + 100
-        ? { slug, at, src: media instanceof HTMLVideoElement ? media.poster : media.currentSrc }
-        : undefined,
+      image && at && at.bottom > frame.top + 100 ? { slug, at, src: image.currentSrc } : undefined,
     next: next && thumb ? { slug: next.dataset.next!, at: thumb.getBoundingClientRect(), src: thumb.currentSrc } : undefined,
   };
 }
@@ -103,13 +101,10 @@ export function ProjectWindow({ slug, title, children }: { slug: string; title: 
     const runs: { stop: () => void }[] = [];
     let current = true;
     const picture = el.querySelector<HTMLElement>("[data-picture]");
-    const media = picture?.querySelector<HTMLImageElement | HTMLVideoElement>("img, video");
-    const video = media instanceof HTMLVideoElement ? media : null;
-    const settle = (seconds?: number) => {
+    const settle = () => {
       el.removeAttribute("data-opening");
       el.removeAttribute("data-words");
-      tile.current?.hide(seconds);
-      video?.play().catch(() => {}); // some browsers save power by not playing on their own
+      tile.current?.hide();
     };
     small.jump(0);
     low.jump(0);
@@ -143,7 +138,6 @@ export function ProjectWindow({ slug, title, children }: { slug: string; title: 
       const flyer = tile.current;
       if (start && flyer) {
         el.setAttribute("data-opening", "");
-        video?.pause(); // it starts once it can be seen
         const { src, ...pose } = start;
         flyer.show(src);
         flyer.jump(pose);
@@ -152,13 +146,13 @@ export function ProjectWindow({ slug, title, children }: { slug: string; title: 
         runs.push(...flight);
         // It sets off with the small picture it had, and lands once the large one is ready.
         const large = new Image();
-        large.src = (video ? video.poster : (media as HTMLImageElement | null)?.currentSrc) || src;
+        large.src = picture.querySelector("img")?.currentSrc || src;
         const ready = large.decode().then(
           () => current && flyer.show(large.src),
           () => {},
         );
         const patience = new Promise((done) => setTimeout(done, 1500));
-        Promise.all([...flight, Promise.race([ready, patience])]).then(() => current && settle(video ? 0.3 : 0));
+        Promise.all([...flight, Promise.race([ready, patience])]).then(() => current && settle());
       }
     }
 
