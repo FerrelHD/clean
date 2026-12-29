@@ -216,12 +216,12 @@
   transition: none;
 }
 
-/* Older messages fade out under the portrait instead of being cut off. */
+/* Older messages fade out behind the menu. */
 .chat-log {
   scrollbar-width: none;
 }
 .chat-log[data-scrolled] {
-  mask-image: linear-gradient(transparent, #000 0.75rem);
+  mask-image: linear-gradient(transparent 2.5rem, #000 5rem);
 }
 
 /* The first messages, see words.tsx. */

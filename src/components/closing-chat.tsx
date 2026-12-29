@@ -64,7 +64,7 @@ function Sent({ text, from }: { text: string; from: DOMRect }) {
     const el = ref.current;
     if (!el || calm) return;
     const box = el.parentElement!.getBoundingClientRect();
-    const at = { x: box.x + el.offsetLeft, y: box.y + el.offsetTop - el.parentElement!.scrollTop };
+    const at = { x: box.x + el.offsetLeft, y: box.y + el.offsetTop };
     start.current = {
       x: from.x + from.width / 2 - at.x - el.offsetWidth / 2,
       y: from.y + from.height / 2 - at.y - el.offsetHeight / 2,
@@ -157,24 +157,25 @@ export function ClosingChat({ beat }: { beat: MotionValue<number> }) {
       id="chat"
       data-scene
       data-on={on}
-      className="closing relative z-10 flex h-svh min-h-136 flex-col px-5 pt-24 pb-6"
+      className="closing relative z-10 flex h-svh min-h-136 flex-col pb-6"
     >
       <motion.div
         style={v(paper)}
         className="closing-paper absolute inset-0 -z-1 bg-linear-to-b from-(--bg-top) to-bg"
       />
-      <div className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col">
-        <motion.div style={v(head)} className="closing-pop">
-          <Contact label={t.online} happy />
-        </motion.div>
-        <div
-          ref={list}
-          role="log"
-          onScroll={(e) => e.currentTarget.toggleAttribute("data-scrolled", e.currentTarget.scrollTop > 4)}
-          tabIndex={0}
-          aria-label={t.nav.chat}
-          className="chat-log relative mt-8 min-h-0 flex-1 space-y-2.5 overflow-x-clip overflow-y-auto px-2 pb-4 text-lg outline-offset-4 sm:text-xl"
-        >
+      {/* All of it scrolls, the portrait too. It ends halfway behind the text field. */}
+      <div
+        ref={list}
+        role="log"
+        onScroll={(e) => e.currentTarget.toggleAttribute("data-scrolled", e.currentTarget.scrollTop > 4)}
+        tabIndex={0}
+        aria-label={t.nav.chat}
+        className="chat-log -mb-7 min-h-0 flex-1 overflow-x-clip overflow-y-auto px-5 pt-24 pb-13 text-lg -outline-offset-4 sm:text-xl"
+      >
+        <div className="relative mx-auto max-w-3xl space-y-2.5 px-2">
+          <motion.div style={v(head)} className="closing-pop mb-8">
+            <Contact label={t.online} happy />
+          </motion.div>
           <motion.p style={v(first)} className="closing-pop bubble origin-bottom-left">
             {t.done}
           </motion.p>
@@ -243,10 +244,12 @@ export function ClosingChat({ beat }: { beat: MotionValue<number> }) {
             )}
           </AnimatePresence>
         </div>
+      </div>
+      <div className="mx-auto w-[calc(100%-2.5rem)] max-w-3xl">
         <motion.form
           ref={field}
           style={v(rest)}
-          className="closing-rise mt-4 flex items-center gap-2 rounded-full bg-panel p-1.5 pl-5 shadow-[0_0_0_1px_var(--line),0_8px_24px_-12px_rgb(0_0_0/.25)] focus-within:outline-2 focus-within:outline-accent"
+          className="closing-rise flex items-center gap-2 rounded-full bg-panel p-1.5 pl-5 shadow-[0_0_0_1px_var(--line),0_8px_24px_-12px_rgb(0_0_0/.25)] focus-within:outline-2 focus-within:outline-accent"
           onSubmit={(e) => {
             e.preventDefault();
             type();
