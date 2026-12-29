@@ -35,10 +35,14 @@ export function useBeat() {
 
 type Scene = { beat: MotionValue<number> };
 
-/** The desktop's wallpaper, which fades in as the folder opens. */
+/**
+ * The desktop's wallpaper, which fades in as the folder opens. It is gone once the closing chat
+ * covers it, or phones would show it below the chat when the page bounces at its end.
+ */
 export function DeskWallpaper({ beat }: Scene) {
   const opacity = useCue(beat, cues.open, { bounce: 0 });
-  const visibility = useVisibility(opacity);
+  const covered = useCue(beat, cues.chat, { delay: 0.8, duration: 0.01, back: 0.01, even: true });
+  const visibility = useTransform([opacity, covered], ([o, c]: number[]) => (o > 0.01 && c < 1 ? "visible" : "hidden"));
   return (
     <motion.div data-scene className="fixed inset-0 -z-10" style={{ opacity, visibility }}>
       <Wallpaper />
