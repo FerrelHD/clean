@@ -90,8 +90,9 @@ const lean = [-16, 11, -7, 14, -12, 9];
 /** Seconds between one project picture setting off and the next. */
 const STEP = 0.05;
 
-/** Seconds the folder takes to look settled. The real one takes over then, so its cards needn't wait. */
-const SETTLED = 0.56;
+/** Into the folder it slows down to a stop. A spring would still be past its place when the real one
+    takes over, which then looks like it slips sideways. */
+const LANDING = { duration: 0.56, ease: [0.2, 0.8, 0.2, 1] } as const;
 
 const waitForNone = () =>
   document.querySelectorAll("[data-waiting]").forEach((item) => item.removeAttribute("data-waiting"));
@@ -294,7 +295,7 @@ export function WindowMorph({ beat }: { beat: MotionValue<number> }) {
       if (spot !== "window") waitForNone();
     }, cover * 1000);
     const delay = delayTo(spot, start, wide);
-    const spring = { ...springs.morph, delay } as const;
+    const spring = { ...(spot === "folder" && start !== "window" ? LANDING : springs.morph), delay } as const;
     const runs: { stop: () => void }[] = [
       ...box.fly(to, spring),
       animate(stand, spot === "window" || spot === "bubble" ? 0 : 1, spring),
@@ -305,10 +306,8 @@ export function WindowMorph({ beat }: { beat: MotionValue<number> }) {
     if (spot === "window") animate(shut, 1, { duration: 0.3, delay: 0.06 });
     if (spot === "folder") animate(shut, 0, { duration: 0.3, delay: 0.4 });
     let current = true;
-    // The window hands over just before it settles, so it isn't seen empty for long. The folder does
-    // too, unless there are pictures on their way back to it.
-    const early = spot === "window" ? 0.42 : spot === "folder" && start !== "window" ? SETTLED : 0;
-    const sooner = early ? setTimeout(land, (delay + early) * 1000) : undefined;
+    // The window hands over just before it settles, so it isn't seen empty for long.
+    const sooner = spot === "window" ? setTimeout(land, (delay + 0.42) * 1000) : undefined;
     if (!sooner)
       Promise.all(runs).then(() => {
         if (!current) return;
