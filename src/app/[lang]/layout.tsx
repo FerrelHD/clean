@@ -5,6 +5,7 @@ import { Home } from "@/components/home";
 import { OSProvider } from "@/components/os-provider";
 import { site } from "@/data/site";
 import { dict, isLang, langs } from "@/lib/i18n";
+import { fitDeskEarly } from "@/lib/timeline";
 import "../globals.css";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
@@ -48,6 +49,7 @@ export default async function Layout({ children, params }: LayoutProps<"/[lang]"
           <Home />
           {children}
         </OSProvider>
+        <script dangerouslySetInnerHTML={{ __html: fitDeskEarly }} />
       </body>
     </html>
   );

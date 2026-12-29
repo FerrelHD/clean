@@ -43,10 +43,27 @@ export const beatSize = () =>
  * for this many pixels, so everything after it comes at its usual beat.
  */
 let pause = 0;
-/** Takes how far the desktop scrolls, and returns the length of the pause. */
-export const setDeskScroll = (pixels: number) =>
-  // The last part of the list already counts towards the chat, or the end of it would drag on.
-  (pause = Math.max(0, pixels - 0.55 * beatSize()));
+
+/**
+ * Measures the desktop and tells the page how long it is, see `.desk-way` in globals.css.
+ * The layout also runs this as text while the page is still being read, or a reload would find the
+ * page too short to go back to where it was. So it can't use anything from outside.
+ */
+const measureDesk = (free: number) => {
+  const tall = document.getElementById("desk")!.offsetHeight;
+  const pause = Math.max(0, tall - free * document.getElementById("stage")!.offsetHeight);
+  const { style } = document.documentElement;
+  style.setProperty("--tall", `${tall}px`);
+  style.setProperty("--pause", `${pause}px`);
+  return pause;
+};
+// Screens of the desktop that need no pause: the one in view, and the last part of the list. That
+// already counts towards the chat, or the end of it would drag on.
+const FREE = 1 + 0.55 * PACE;
+export const fitDesk = () => {
+  pause = measureDesk(FREE);
+};
+export const fitDeskEarly = `(${measureDesk})(${FREE})`;
 
 export const beatAt = (y: number) => {
   const rest = scenes.work * beatSize();

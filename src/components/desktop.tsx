@@ -14,7 +14,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { logos } from "@/data/logos";
 import { journey, site, stack } from "@/data/site";
 import { tracks } from "@/lib/music";
-import { cues, setDeskScroll } from "@/lib/timeline";
+import { cues, fitDesk } from "@/lib/timeline";
 import { useCue } from "@/lib/use-cue";
 import { Music } from "./apps/music";
 import { Notes } from "./apps/notes";
@@ -34,19 +34,11 @@ export function Desktop({ beat }: { beat: MotionValue<number> }) {
   const App = app === "work" ? null : apps[app];
   const root = useRef<HTMLElement>(null);
 
-  // Tells the page how far this scrolls, see `.desk-way` in globals.css.
   useLayoutEffect(() => {
-    const el = root.current!;
-    const stage = document.getElementById("stage")!;
-    const fit = () => {
-      const { style } = el.closest<HTMLElement>(".shell")!;
-      style.setProperty("--tall", `${el.offsetHeight}px`);
-      style.setProperty("--pause", `${setDeskScroll(el.offsetHeight - stage.offsetHeight)}px`);
-    };
-    fit();
-    const watch = new ResizeObserver(fit);
-    watch.observe(el);
-    watch.observe(stage);
+    fitDesk();
+    const watch = new ResizeObserver(fitDesk);
+    watch.observe(root.current!);
+    watch.observe(document.getElementById("stage")!);
     return () => watch.disconnect();
   }, []);
 
