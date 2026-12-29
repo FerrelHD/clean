@@ -1,7 +1,7 @@
 "use client";
 
 import { Folder, MessageCircle, Moon, Sun, UserRound } from "lucide-react";
-import { motion, useMotionValueEvent, useScroll, useTransform } from "motion/react";
+import { AnimatePresence, motion, useMotionValueEvent, useScroll, useTransform } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -15,6 +15,8 @@ import { useNow, useOS } from "./os-provider";
 
 const pill =
   "glass flex h-11 items-center rounded-full shadow-[0_1px_2px_rgb(0_0_0/.06),0_6px_20px_-8px_rgb(0_0_0/.22)]";
+
+const glide = { type: "spring", visualDuration: 0.34, bounce: 0.15 } as const;
 
 export function MenuBar() {
   const { t, lang, dark, toggleDark, goTo, phase, device } = useOS();
@@ -47,6 +49,14 @@ export function MenuBar() {
     { id: "chat", label: t.nav.chat, Icon: MessageCircle },
   ] as const;
 
+  // The tint under the pointer. The tabs change width with the words, so it starts over then.
+  const [over, setOver] = useState<{ x: number; width: number } | null>(null);
+  const [words, setWords] = useState(!active);
+  if (words !== !active) {
+    setWords(!active);
+    setOver(null);
+  }
+
   return (
     <header
       inert={!visible}
@@ -65,7 +75,27 @@ export function MenuBar() {
       </button>
 
       <div className="relative z-1 flex gap-2 lg:absolute lg:left-1/2 lg:-translate-x-1/2">
-        <nav data-words={!active} className={`nav ${pill} p-1`}>
+        <nav data-words={words} onPointerLeave={() => setOver(null)} className={`nav ${pill} relative isolate p-1`}>
+          {/* One mark slides from place to place. The icons are all as wide as it is. */}
+          <motion.span
+            aria-hidden
+            initial={false}
+            animate={{ x: `${Math.max(0, tabs.findIndex(({ id }) => id === active)) * 100}%`, opacity: words ? 0 : 1 }}
+            transition={{ ...glide, opacity: { duration: 0.2, delay: words ? 0 : 0.12 } }}
+            className="absolute left-1 -z-1 h-9 w-10 rounded-full bg-ink/10 sm:w-12"
+          />
+          <AnimatePresence>
+            {over && (
+              <motion.span
+                aria-hidden
+                initial={{ ...over, opacity: 0 }}
+                animate={{ ...over, opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ ...glide, opacity: { duration: 0.15 } }}
+                className="absolute left-0 -z-1 h-9 rounded-full bg-ink/5"
+              />
+            )}
+          </AnimatePresence>
           {tabs.map(({ id, label, Icon }) => (
             <button
               key={id}
@@ -74,7 +104,10 @@ export function MenuBar() {
               aria-label={label}
               title={label}
               onClick={() => goTo(id)}
-              className="nav-tab grid h-9 place-items-center rounded-full transition-colors hover:bg-ink/5 aria-[current=true]:bg-ink/10"
+              onPointerEnter={({ pointerType, currentTarget: tab }) =>
+                pointerType === "mouse" && setOver({ x: tab.offsetLeft, width: tab.offsetWidth })
+              }
+              className="nav-tab grid h-9 place-items-center rounded-full"
             >
               <span aria-hidden className="nav-word text-sm font-medium">
                 <span>{label}</span>

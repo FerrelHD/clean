@@ -969,7 +969,7 @@
     filter: blur(4px);
     scale: 0.8;
     transition:
-      grid-template-columns 0.45s cubic-bezier(0.3, 1.2, 0.4, 1),
+      grid-template-columns 0.55s cubic-bezier(0.35, 0.5, 0.2, 1.03),
       opacity 0.18s,
       filter 0.18s,
       scale 0.3s;
@@ -977,7 +977,7 @@
   .nav-word > span {
     overflow: hidden;
     padding-inline: 0;
-    transition: padding 0.45s cubic-bezier(0.3, 1.2, 0.4, 1);
+    transition: padding 0.55s cubic-bezier(0.35, 0.5, 0.2, 1.03);
   }
   .nav-icon {
     transition:
