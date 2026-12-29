@@ -14,8 +14,7 @@ import {
 import { dict, type Dict, type Lang } from "@/lib/i18n";
 import * as player from "@/lib/music";
 import { keepPlace, scrollPage, startSmoothScroll } from "@/lib/smooth-scroll";
-import { beatSize, scenes } from "@/lib/timeline";
-import { isWide } from "@/lib/use-wide";
+import { scenes, scrollAt } from "@/lib/timeline";
 
 export type AppId = "work" | "notes" | "music" | "terminal" | "photos";
 export type Place = "top" | "about" | "work" | "chat";
@@ -99,13 +98,7 @@ const markSeen = () => {
 const never = () => () => {};
 
 export function scrollToPlace(place: Place, smooth: boolean) {
-  const topOf = (id: string) =>
-    (document.getElementById(id)?.getBoundingClientRect().top ?? 0) + window.scrollY;
-  let top = 0;
-  if (place === "chat" && !isWide()) top = topOf("chat");
-  else if (place === "work" && !isWide()) top = topOf("desk");
-  else if (place !== "top") top = scenes[place] * beatSize();
-  scrollPage(top, smooth);
+  scrollPage(place === "top" ? 0 : scrollAt(scenes[place]), smooth);
 }
 
 export function OSProvider({ lang, children }: { lang: Lang; children: React.ReactNode }) {

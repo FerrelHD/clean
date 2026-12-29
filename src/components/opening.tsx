@@ -13,11 +13,10 @@ import Image from "next/image";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { LogoId } from "@/data/logos";
 import { projects } from "@/data/projects";
-import { beatSize, clamp, cues, INK, mix, PULL, ramp, track } from "@/lib/timeline";
+import { beatAt, clamp, cues, INK, mix, PULL, ramp } from "@/lib/timeline";
 import { useCue } from "@/lib/use-cue";
 import { useNudge } from "@/lib/use-nudge";
 import { useWide } from "@/lib/use-wide";
-import { WindowMorph } from "./window-morph";
 import { Clock, flipSky, useOpenSky } from "./clock";
 import { DeviceStage, useDevice } from "./devices";
 import { cardFlights, FolderArt } from "./folder";
@@ -31,7 +30,7 @@ import { Wallpaper } from "./wallpaper";
 
 export function useBeat() {
   const { scrollY } = useScroll();
-  return useTransform(scrollY, (y) => (y ? y / beatSize() : 0));
+  return useTransform(scrollY, (y) => (y ? beatAt(y) : 0));
 }
 
 type Scene = { beat: MotionValue<number> };
@@ -49,7 +48,6 @@ export function DeskWallpaper({ beat }: Scene) {
 
 export function Opening({ beat }: Scene) {
   const { phase, setPhase } = useOS();
-  const wide = useWide();
   const stage = useRef<HTMLDivElement>(null);
   const [past, setPast] = useState(false);
   const [typing, setTyping] = useState(false);
@@ -71,13 +69,12 @@ export function Opening({ beat }: Scene) {
   const spot: Spot =
     phase === "lock" ? "note" : phase === "chat" && !typing ? "hey" : phase !== "hero" ? "typing" : past ? "clock" : "photo";
   return (
-    <div className="track" style={{ "--track": track } as React.CSSProperties}>
+    <div>
       <div ref={stage} id="stage" className="sticky top-0 h-svh overflow-clip">
         <Chat onTyping={useCallback(() => setTyping(true), [])} />
         <Intro beat={beat} />
         <Ask beat={beat} />
         <OpenFolder beat={beat} />
-        {!wide && <WindowMorph beat={beat} />}
         <Lock beat={beat} hand={note.hand} />
         {view && <DeviceStage key={view.kind} view={view} p={p} q={q} close={close} />}
         {/* The page that shrinks into a device. It only needs a background while it does. */}
@@ -461,20 +458,18 @@ function OpenFolder({ beat }: Scene) {
   const shown = useCue(beat, cues.folder, { to: cues.desk, delay: 0.2, bounce: 0 });
   const label = useCue(beat, cues.folder, { delay: 0.4 });
   const open = useCue(beat, cues.open, { delay: 0.1 });
-  const leave = useCue(beat, cues.desk, { bounce: 0 });
   const visibility = useVisibility(shown);
-  const scale = useTransform(leave, (l) => (wide ? 1 : 1 + l * 0.3));
   const lid = useTransform(open, [0, 1], [0, -38], { clamp: false });
   const color = useTransform(open, (o) => (o > 0.5 ? "#ffffff" : "var(--ink)"));
   const backgroundColor = useTransform(open, [0, 1], ["rgb(0 0 0 / 0)", "rgb(0 0 0 / 0.6)"]);
   return (
     <motion.section
       data-scene
-      style={{ opacity: shown, scale, visibility }}
+      style={{ opacity: shown, visibility }}
       className="absolute inset-0 grid place-items-center"
     >
       {cardFlights.map((f, i) => (
-        <FlyingCard key={i} beat={beat} index={i} {...f} />
+        <FlyingCard key={i} beat={beat} index={i} wide={wide} {...f} />
       ))}
       <button
         type="button"
@@ -499,12 +494,15 @@ function OpenFolder({ beat }: Scene) {
 function FlyingCard({
   beat,
   index,
+  wide,
   x,
   y,
   r,
-}: Scene & { index: number; x: number; y: number; r: number }) {
+}: Scene & { index: number; wide: boolean; x: number; y: number; r: number }) {
   // On large screens flying-tiles.tsx takes over from here and carries them into the window.
+  // On small ones they slip back into the folder as it grows.
   const go = useCue(beat, cues.open, {
+    to: wide ? undefined : cues.desk,
     delay: 0.2 + index * 0.04,
     duration: 0.7,
     bounce: 0.25,

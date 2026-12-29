@@ -2,8 +2,8 @@ import { useSyncExternalStore } from "react";
 
 const query = "(min-width: 1024px)";
 
-/** Large screens pin the desktop and the closing chat in place. Small ones let them scroll. */
-export const isWide = () => window.matchMedia(query).matches;
+/** On large screens the desktop fits the screen. On small ones it scrolls. */
+const isWide = () => window.matchMedia(query).matches;
 
 const watch = (cb: () => void) => {
   const media = window.matchMedia(query);

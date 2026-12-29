@@ -3,7 +3,7 @@
 export const PACE = 0.74;
 
 export const STAGE_BEATS = 4.3; // the opening, before the desktop takes over
-export const END_BEAT = 5.85; // where the page ends on large screens, on the closing chat
+export const END_BEAT = 5.85; // where the page ends, on the closing chat
 
 /**
  * Beats where each scene is triggered. It then plays by itself, see use-cue.ts.
@@ -19,7 +19,7 @@ export const cues = {
   folder: 3.31,
   open: 3.59,
   desk: 4.15,
-  chat: 5.35, // large screens only, small ones scroll to it
+  chat: 5.35,
 };
 
 /** Beats the ink takes from the first letter of the paragraph to the last. */
@@ -31,12 +31,28 @@ export const PULL = 0.38;
 /** Beats the menu and buttons scroll to. */
 export const scenes = { about: 2.2, work: 4.55, chat: 5.75 };
 
-export const track = `${(STAGE_BEATS * PACE + 1) * 100}svh`;
+export const deskTop = `${scenes.work * PACE * 100}svh`;
 export const shell = `${(END_BEAT * PACE + 1) * 100}svh`;
 
 /** Pixels per beat. Uses the stage, not innerHeight, so mobile toolbars don't cause jumps. */
 export const beatSize = () =>
   (document.getElementById("stage")?.offsetHeight ?? window.innerHeight) * PACE;
+
+/**
+ * On small screens the desktop is taller than the screen and scrolls. The beats wait meanwhile,
+ * for this many pixels, so everything after it comes at its usual beat.
+ */
+let pause = 0;
+/** Takes how far the desktop scrolls, and returns the length of the pause. */
+export const setDeskScroll = (pixels: number) =>
+  // The last part of the list already counts towards the chat, or the end of it would drag on.
+  (pause = Math.max(0, pixels - 0.55 * beatSize()));
+
+export const beatAt = (y: number) => {
+  const rest = scenes.work * beatSize();
+  return Math.max(Math.min(y, rest), y - pause) / beatSize();
+};
+export const scrollAt = (beat: number) => beat * beatSize() + (beat > scenes.work ? pause : 0);
 
 export const clamp = (x: number) => Math.min(1, Math.max(0, x));
 

@@ -82,7 +82,7 @@ function Sent({ text, from }: { text: string; from: DOMRect }) {
 }
 
 /**
- * On large screens it is pinned where the desktop was. The window becomes its last bubble,
+ * It is pinned where the desktop was. The window becomes its last bubble,
  * see window-morph.tsx, and the rest comes in around it. `--v` runs from 0 to 1.
  */
 export function ClosingChat({ beat }: { beat: MotionValue<number> }) {

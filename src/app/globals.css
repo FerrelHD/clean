@@ -245,75 +245,146 @@
 }
 
 /*
- * The page: a sticky stage scrubbed by scroll, followed by the desktop.
- * On large screens the desktop and the closing chat share the same grid cell, so each
- * appears in place. On small screens they simply flow after the stage.
+ * The page: a sticky stage scrubbed by scroll, then the desktop, then the closing chat. All share
+ * one grid cell and are pinned, so each appears in place.
  */
-.track {
-  height: var(--track);
+.shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  height: calc(var(--shell) + var(--pause, 0px));
+}
+.shell > *,
+.desk {
+  grid-area: 1 / 1;
+}
+.closing,
+.morph-layer {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+}
+.closing {
+  z-index: 30;
+}
+.morph-layer {
+  z-index: 35;
+  overflow: clip;
+}
+.desk {
+  position: sticky;
+  top: 0;
+  overflow: clip;
 }
 @media (max-width: 1023.98px) {
+  /*
+   * The desktop is taller than the screen here. It is held in place until it runs into the end of
+   * its way, at `--desk-top`, and scrolls by from there. Once all of it has passed, its way is held.
+   */
+  .desk-way {
+    --end: calc(var(--desk-top) + var(--tall, 100svh));
+    position: sticky;
+    top: calc(100svh - var(--end));
+    z-index: 20;
+    align-self: start;
+    height: var(--end);
+    pointer-events: none;
+  }
   .desk {
-    margin-top: -20svh;
+    min-height: 100svh;
+    pointer-events: auto;
+  }
+  /* The browser's toolbar slides away and leaves more room than 100svh. */
+  .shell {
+    overflow: clip;
+  }
+  .closing-paper {
+    bottom: calc(100svh - 100lvh);
   }
 }
 @media (min-width: 1024px) {
-  .shell {
-    display: grid;
-    height: var(--shell);
-  }
-  .shell > * {
-    grid-area: 1 / 1;
-  }
-  .track {
-    height: 100%;
+  .desk-way {
+    display: contents;
   }
   .desk {
-    overflow: clip;
+    height: 100svh;
   }
   .desk,
-  .closing,
-  .morph-layer {
-    position: sticky;
-    top: 0;
-    height: 100svh;
+  .closing {
     min-height: 0;
   }
-  .closing {
-    z-index: 30;
+}
+/* Out of reach at once, but only gone after what is in it has left. */
+:is(.desk, .closing)[data-on="false"] {
+  visibility: hidden;
+  pointer-events: none;
+  transition: visibility 0s 0.75s;
+}
+.desk-window {
+  opacity: var(--show-window, 0);
+}
+.closing-bubble {
+  opacity: var(--show-bubble, 0);
+}
+.closing-paper {
+  opacity: var(--v);
+}
+.closing-pop {
+  opacity: clamp(0, var(--v) * 2, 1);
+  scale: calc(0.6 + var(--v) * 0.4);
+}
+.closing-rise {
+  opacity: clamp(0, var(--v) * 2, 1);
+  translate: 0 calc((1 - var(--v)) * 60px);
+}
+/* Each of these has its own `--arrive`, from 0 to 1, see Arrive in desktop.tsx. */
+.dock-in,
+.dock-icon {
+  opacity: clamp(0, var(--arrive) * 2, 1);
+}
+@media (max-width: 1023.98px) {
+  /* They come out of the folder, which is about as far down as they are wide. */
+  .from-left,
+  .from-right {
+    --way: calc((1 - var(--arrive)) * 50%);
+    opacity: clamp(0, var(--arrive) * 3, 1);
+    transform: translate(var(--way), calc((1 - var(--arrive)) * 40%)) scale(calc(0.4 + var(--arrive) * 0.6));
   }
-  .morph-layer {
-    z-index: 35;
-    overflow: clip;
+  :is(.from-left, .from-right):nth-child(even) {
+    --way: calc((var(--arrive) - 1) * 50%);
   }
-  /* Out of reach at once, but only gone after what is in it has left. */
-  :is(.desk, .closing)[data-on="false"] {
-    visibility: hidden;
-    pointer-events: none;
-    transition: visibility 0s 0.75s;
-  }
-  .desk-window {
-    opacity: var(--show-window, 0);
-  }
-  .closing-bubble {
-    opacity: var(--show-bubble, 0);
-  }
-  .closing-paper {
-    opacity: var(--v);
-  }
-  .closing-pop {
-    opacity: clamp(0, var(--v) * 2, 1);
-    scale: calc(0.6 + var(--v) * 0.4);
-  }
-  .closing-rise {
-    opacity: clamp(0, var(--v) * 2, 1);
-    translate: 0 calc((1 - var(--v)) * 60px);
-  }
-  /* Each of these has its own `--arrive`, from 0 to 1, see Arrive in desktop.tsx. */
-  .dock-in,
-  .dock-icon {
-    opacity: clamp(0, var(--arrive) * 2, 1);
-  }
+}
+/* Once a widget is out, its rows come in one by one. They leave with it. */
+.row-in,
+.line-in {
+  opacity: 0;
+  transition: opacity 0s 0.4s;
+}
+.row-in {
+  translate: 0 10px;
+}
+.line-in {
+  scale: 1 0;
+  transform-origin: top;
+}
+.desk[data-on="true"] :is(.row-in, .line-in) {
+  opacity: 1;
+  translate: none;
+  scale: none;
+  transition:
+    opacity 0.35s ease-out,
+    translate 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+    scale 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: calc(1.02s + var(--i, 0) * 0.07s);
+}
+
+.dock-in {
+  transform: translateY(calc((1 - var(--arrive)) * 140px));
+}
+.dock-icon {
+  transform: translateY(calc((1 - var(--arrive)) * 34px)) scale(calc(0.5 + var(--arrive) * 0.5));
+}
+
+@media (min-width: 1024px) {
   /* The widgets wait right behind the window, which covers them, and slide out from there. */
   .from-left,
   .from-right {
@@ -324,30 +395,6 @@
   .from-right {
     --way: calc((var(--arrive) - 1) * (100% + 2rem));
   }
-  /* Once a widget is out, its rows come in one by one. They leave with it. */
-  .row-in,
-  .line-in {
-    opacity: 0;
-    transition: opacity 0s 0.4s;
-  }
-  .row-in {
-    translate: 0 10px;
-  }
-  .line-in {
-    scale: 1 0;
-    transform-origin: top;
-  }
-  .desk[data-on="true"] :is(.row-in, .line-in) {
-    opacity: 1;
-    translate: none;
-    scale: none;
-    transition:
-      opacity 0.35s ease-out,
-      translate 0.5s cubic-bezier(0.22, 1, 0.36, 1),
-      scale 0.7s cubic-bezier(0.22, 1, 0.36, 1);
-    transition-delay: calc(1.02s + var(--i, 0) * 0.07s);
-  }
-
   /* An open project pushes them off the screen. */
   :is(.from-left, .from-right, .dock-in) {
     transition: translate 0.55s cubic-bezier(0.22, 1, 0.36, 1);
@@ -360,12 +407,6 @@
   }
   html[data-project] .dock-in {
     translate: 0 140px;
-  }
-  .dock-in {
-    transform: translateY(calc((1 - var(--arrive)) * 140px));
-  }
-  .dock-icon {
-    transform: translateY(calc((1 - var(--arrive)) * 34px)) scale(calc(0.5 + var(--arrive) * 0.5));
   }
 }
 

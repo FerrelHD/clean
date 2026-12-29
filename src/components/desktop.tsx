@@ -10,11 +10,11 @@ import {
   type MotionValue,
 } from "motion/react";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { logos } from "@/data/logos";
 import { journey, site, stack } from "@/data/site";
 import { tracks } from "@/lib/music";
-import { cues } from "@/lib/timeline";
+import { cues, setDeskScroll } from "@/lib/timeline";
 import { useCue } from "@/lib/use-cue";
 import { Music } from "./apps/music";
 import { Notes } from "./apps/notes";
@@ -32,6 +32,23 @@ export function Desktop({ beat }: { beat: MotionValue<number> }) {
   const [on, setOn] = useState(false);
   useMotionValueEvent(beat, "change", (b) => setOn(b >= cues.desk && b < cues.chat));
   const App = app === "work" ? null : apps[app];
+  const root = useRef<HTMLElement>(null);
+
+  // Tells the page how far this scrolls, see `.desk-way` in globals.css.
+  useLayoutEffect(() => {
+    const el = root.current!;
+    const stage = document.getElementById("stage")!;
+    const fit = () => {
+      const { style } = el.closest<HTMLElement>(".shell")!;
+      style.setProperty("--tall", `${el.offsetHeight}px`);
+      style.setProperty("--pause", `${setDeskScroll(el.offsetHeight - stage.offsetHeight)}px`);
+    };
+    fit();
+    const watch = new ResizeObserver(fit);
+    watch.observe(el);
+    watch.observe(stage);
+    return () => watch.disconnect();
+  }, []);
 
   useEffect(() => {
     if (app === "work") return;
@@ -41,56 +58,59 @@ export function Desktop({ beat }: { beat: MotionValue<number> }) {
   }, [app, openApp]);
 
   return (
-    <section
-      id="desk"
-      data-scene
-      data-on={on}
-      className="desk relative z-20 px-3 pt-20 pb-4 lg:flex lg:flex-col lg:px-4 lg:pt-22 lg:pb-5"
-    >
-      <div className="mx-auto grid w-full max-w-[1500px] grid-cols-1 gap-3 lg:min-h-0 lg:flex-1 lg:grid-rows-[minmax(0,1fr)] lg:grid-cols-[13rem_minmax(0,1fr)_13rem] lg:gap-6">
-        <div className="grid grid-cols-2 gap-3 lg:min-h-0 lg:grid-cols-1 lg:grid-rows-2 lg:gap-5 lg:[&>*]:min-h-0">
-          <Arrive beat={beat} order={0} className="from-left grid">
-            <Journey />
-          </Arrive>
-          <Arrive beat={beat} order={2} className="from-left grid">
-            <Stack />
-          </Arrive>
-        </div>
-        <div
-          data-slot="window"
-          className="desk-window relative max-lg:order-last lg:z-1 lg:min-h-0">
-          <div inert={app !== "work"} className="h-full">
-            <Work />
+    <div className="desk-way">
+      <section
+        ref={root}
+        id="desk"
+        data-scene
+        data-on={on}
+        className="desk relative z-20 px-3 pt-20 pb-4 lg:flex lg:flex-col lg:px-4 lg:pt-22 lg:pb-5"
+      >
+        <div className="mx-auto grid w-full max-w-[1500px] grid-cols-1 gap-3 lg:min-h-0 lg:flex-1 lg:grid-rows-[minmax(0,1fr)] lg:grid-cols-[13rem_minmax(0,1fr)_13rem] lg:gap-6">
+          <div className="grid grid-cols-2 gap-3 lg:min-h-0 lg:grid-cols-1 lg:grid-rows-2 lg:gap-5 lg:[&>*]:min-h-0">
+            <Arrive beat={beat} order={0} className="from-left grid">
+              <Journey />
+            </Arrive>
+            <Arrive beat={beat} order={2} className="from-left grid">
+              <Stack />
+            </Arrive>
           </div>
-          {App && (
-            <>
-              <div
-                className="fixed inset-0 z-30 bg-black/35 lg:hidden"
-                onClick={() => openApp("work")}
-              />
-              <motion.div
-                key={app}
-                initial={{ opacity: 0, scale: 0.94, y: 24 }}
-                animate={{ opacity: 1, scale: 1, y: 0 }}
-                transition={{ type: "spring", bounce: 0.2, duration: 0.45 }}
-                className="fixed inset-x-3 top-18 bottom-26 z-40 lg:absolute lg:inset-0"
-              >
-                <App />
-              </motion.div>
-            </>
-          )}
+          <div
+            data-slot="window"
+            className="desk-window relative z-1 max-lg:order-last lg:min-h-0">
+            <div inert={app !== "work"} className="h-full max-lg:*:min-h-svh">
+              <Work />
+            </div>
+            {App && (
+              <>
+                <div
+                  className="fixed inset-0 z-30 bg-black/35 lg:hidden"
+                  onClick={() => openApp("work")}
+                />
+                <motion.div
+                  key={app}
+                  initial={{ opacity: 0, scale: 0.94, y: 24 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  transition={{ type: "spring", bounce: 0.2, duration: 0.45 }}
+                  className="fixed inset-x-3 top-18 bottom-26 z-40 lg:absolute lg:inset-0"
+                >
+                  <App />
+                </motion.div>
+              </>
+            )}
+          </div>
+          <div className="grid grid-cols-2 gap-3 lg:min-h-0 lg:grid-cols-1 lg:grid-rows-2 lg:gap-5 lg:[&>*]:min-h-0">
+            <Arrive beat={beat} order={1} className="from-right grid">
+              <NowPlaying />
+            </Arrive>
+            <Arrive beat={beat} order={3} className="from-right grid">
+              <DepokMap />
+            </Arrive>
+          </div>
         </div>
-        <div className="grid grid-cols-2 gap-3 lg:min-h-0 lg:grid-cols-1 lg:grid-rows-2 lg:gap-5 lg:[&>*]:min-h-0">
-          <Arrive beat={beat} order={1} className="from-right grid">
-            <NowPlaying />
-          </Arrive>
-          <Arrive beat={beat} order={3} className="from-right grid">
-            <DepokMap />
-          </Arrive>
-        </div>
-      </div>
-      <Dock beat={beat} />
-    </section>
+        <Dock beat={beat} />
+      </section>
+    </div>
   );
 }
 
@@ -98,7 +118,7 @@ export function Desktop({ beat }: { beat: MotionValue<number> }) {
 const AFTER_WINDOW = 0.78;
 
 /**
- * Brings one piece of the desktop in on large screens: the widgets, then the dock, then its
+ * Brings one piece of the desktop in: the widgets, then the dock, then its
  * icons. `order` is its turn. The movement itself is in globals.css, driven by `--arrive`.
  */
 function useArrival(beat: MotionValue<number>, order: number) {

@@ -2,9 +2,8 @@
 
 import { MotionConfig } from "motion/react";
 import { useLayoutEffect } from "react";
-import { shell } from "@/lib/timeline";
+import { deskTop, shell } from "@/lib/timeline";
 import { useRehearsal } from "@/lib/use-rehearsal";
-import { useWide } from "@/lib/use-wide";
 import { ClosingChat } from "./closing-chat";
 import { Desktop } from "./desktop";
 import { Avatar, MenuBar } from "./menu-bar";
@@ -17,7 +16,6 @@ import { WindowMorph } from "./window-morph";
 export function Home() {
   const { t } = useOS();
   const beat = useBeat();
-  const wide = useWide();
   useRehearsal(beat);
   // The page works from here on, so the loading screen may go. The layout's script holds it.
   useLayoutEffect(() => document.documentElement.classList.remove("hold"), []);
@@ -27,11 +25,11 @@ export function Home() {
       <MenuBar />
       <main>
         <h1 className="sr-only">{t.heading}</h1>
-        <div className="shell" style={{ "--shell": shell } as React.CSSProperties}>
+        <div className="shell" style={{ "--shell": shell, "--desk-top": deskTop } as React.CSSProperties}>
           <Opening beat={beat} />
           <Desktop beat={beat} />
           <ClosingChat beat={beat} />
-          {wide && <WindowMorph beat={beat} />}
+          <WindowMorph beat={beat} />
         </div>
       </main>
       <div

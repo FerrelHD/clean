@@ -26,30 +26,29 @@ type Place = Spot | "away";
 
 const OPEN = -38; // degrees, how far the folder's front leans
 
-/** Small screens scroll on after the folder, so there it is the last stop. */
-const placeAt = (b: number, wide: boolean): Place => {
+const placeAt = (b: number): Place => {
   if (b < cues.grow) return "away";
   if (b < cues.ask) return "clock";
   if (b < cues.reply) return "typing";
   if (b < cues.folder) return "reply";
-  if (b < cues.desk || !wide) return "folder";
+  if (b < cues.desk) return "folder";
   return b < cues.chat ? "window" : "bubble";
 };
 
 /** Seconds before it sets off, so what surrounds it can clear out of the way first. */
-const delayTo = (to: Spot, from: Spot) => {
+const delayTo = (to: Spot, from: Spot, wide: boolean) => {
   if (to === "folder") return from === "window" ? 0.16 : 0.04;
   if (to === "window") return from === "bubble" ? 0.12 : 0.04;
-  if (to === "bubble") return 0.46; // the project images gather first
+  if (to === "bubble") return wide ? 0.46 : 0.14; // on large screens the project images gather first
   if (from === "clock") return PULL + 0.04; // the paragraph falls in first
   return from === "folder" ? 0.14 : 0;
 };
 
 /** Seconds before its look changes. */
-const fadeTo = (to: Spot, from: Spot) => {
+const fadeTo = (to: Spot, from: Spot, wide: boolean) => {
   if (to === "folder") return from === "window" ? 0.16 : 0.08;
   if (to === "window") return 0.12;
-  if (to === "bubble") return 0.5;
+  if (to === "bubble") return wide ? 0.5 : 0.18;
   if (from === "clock") return PULL + 0.1;
   return from === "folder" ? 0.2 : 0;
 };
@@ -75,6 +74,12 @@ function measure(layer: HTMLElement, spot: Spot): Box | null {
     slot.y += slot.h * FRONT;
     slot.h *= 1 - FRONT;
   }
+  // On small screens the window goes on far below. What can't be seen needn't be drawn.
+  if (spot === "window") {
+    const end = Math.min(slot.y + slot.h, layer.offsetHeight * 2);
+    slot.y = Math.max(slot.y, -60);
+    slot.h = end - slot.y;
+  }
   const r = { clock: slot.h * 0.233, folder: 16, window: 24 }[spot as string] ?? Math.min(slot.h / 2, 32);
   return { ...slot, r, turn: 0 };
 }
@@ -91,8 +96,7 @@ const waitForNone = () =>
 /**
  * One object is the clock card, the typing dots, the answer, the folder, the window and the last chat bubble.
  * It only shows while it travels. In between, the real element is visible, which each one
- * reads from a variable of its own, such as `--show-folder`. Small screens stop
- * at the folder, so there it lives inside the stage.
+ * reads from a variable of its own, such as `--show-folder`.
  */
 export function WindowMorph({ beat }: { beat: MotionValue<number> }) {
   const { t } = useOS();
@@ -117,10 +121,23 @@ export function WindowMorph({ beat }: { beat: MotionValue<number> }) {
   const sky = useOpenSky(beat);
 
   useEffect(() => {
-    const check = (b: number) => setPlace(placeAt(b, wide));
+    const check = (b: number) => setPlace(placeAt(b));
     check(beat.get());
     return beat.on("change", check);
-  }, [beat, wide]);
+  }, [beat]);
+
+  // On small screens the window scrolls with the page, also while this is on its way to it.
+  const drift = useMotionValue(0);
+  const y = useTransform(() => box.style.y.get() + drift.get());
+  const origin = useRef<number | null>(null);
+  useEffect(() => {
+    const follow = () => {
+      if (origin.current === null || !opacity.get()) return;
+      drift.set(real("window")!.getBoundingClientRect().top - origin.current);
+    };
+    window.addEventListener("scroll", follow, { passive: true });
+    return () => window.removeEventListener("scroll", follow);
+  }, [drift, opacity]);
 
   const spot = place === "away" ? "clock" : place;
   const [face, setFace] = useState<{ spot: Spot; from: Spot; back: boolean }>({ spot, from: spot, back: false });
@@ -137,9 +154,10 @@ export function WindowMorph({ beat }: { beat: MotionValue<number> }) {
    * window and back, and to its middle before it becomes the last bubble.
    */
   const moveTiles = useCallback((root: HTMLElement, to: Spot, from: Spot, open: boolean, delay: number): { stop: () => void }[] => {
+    const all = tiles.current.filter((tile) => tile !== null);
+    if (!all.length) return []; // small screens do without
     const { slots, middle } = readWindow(root);
     const cards = readCards(root);
-    const all = tiles.current.filter((tile) => tile !== null);
     const pile = (i: number) => ({
       ...middle,
       x: middle.x + ((i % 3) - 1) * 9,
@@ -212,6 +230,9 @@ export function WindowMorph({ beat }: { beat: MotionValue<number> }) {
       if (spot === "window" && !calm) animate(opacity, 0, { duration: 0.25 });
       else opacity.jump(0);
     };
+    box.style.y.jump(y.get());
+    drift.jump(0);
+    origin.current = spot === "window" ? real("window")!.getBoundingClientRect().top : null;
     const to = measure(root, spot);
     const still = from === "away" && place !== "window" && place !== "bubble";
     // From the hero, the paragraph's own card is still on its way. See morph.tsx.
@@ -238,7 +259,7 @@ export function WindowMorph({ beat }: { beat: MotionValue<number> }) {
       show(null);
       if (spot !== "window") waitForNone();
     }, cover * 1000);
-    const delay = delayTo(spot, start);
+    const delay = delayTo(spot, start, wide);
     const spring = { type: "spring", duration: 0.66, bounce: 0.16, delay } as const;
     const runs: { stop: () => void }[] = [
       ...box.fly(to, spring),
@@ -259,27 +280,18 @@ export function WindowMorph({ beat }: { beat: MotionValue<number> }) {
       clearTimeout(sooner);
       runs.forEach((run) => run.stop());
     };
-  }, [place, spot, calm, box, shut, stand, opacity, show, moveTiles, beat]);
-
-  // It moves to another parent when the screen changes size. Leave nothing hidden behind.
-  useEffect(() => {
-    return () => {
-      spots.forEach((s) => real(s)?.style.removeProperty(`--show-${s}`));
-      showCards(true);
-      waitForNone();
-    };
-  }, []);
+  }, [place, spot, calm, box, shut, stand, opacity, show, moveTiles, beat, drift, y, wide]);
 
   // The words leave before the shape changes much, and the new ones wait until it has.
   const words = (name: Spot) => ({
     opacity: face.spot === name ? 1 : 0,
-    transition: `opacity .14s ${fadeTo(face.spot, face.from) + (face.spot === name ? 0.16 : -0.06)}s`,
+    transition: `opacity .14s ${fadeTo(face.spot, face.from, wide) + (face.spot === name ? 0.16 : -0.06)}s`,
   });
   const tail = { "--tail": face.spot === "typing" || face.spot === "reply" ? 1 : 0 } as React.CSSProperties;
 
   const look = (name: Spot) => {
     const on = face.spot === name;
-    const wait = fadeTo(face.spot, face.from);
+    const wait = fadeTo(face.spot, face.from, wide);
     const fades = on ? !face.back : face.back;
     return {
       "data-face": name,
@@ -293,8 +305,8 @@ export function WindowMorph({ beat }: { beat: MotionValue<number> }) {
   };
 
   return (
-    <div ref={layer} data-scene aria-hidden className="morph-layer pointer-events-none max-lg:absolute max-lg:inset-0">
-      <motion.div id="window-morph" style={{ ...box.style, opacity, contentVisibility }} className="absolute top-0 left-0">
+    <div ref={layer} data-scene aria-hidden className="morph-layer pointer-events-none">
+      <motion.div id="window-morph" style={{ ...box.style, y, opacity, contentVisibility }} className="absolute top-0 left-0">
         <span {...look("clock")}>
           <span className="intro-size absolute inset-0 rounded-[inherit]">
             <Clock open={sky} plain={face.spot !== "clock"} className="size-full rounded-[inherit]" />
@@ -330,7 +342,7 @@ export function WindowMorph({ beat }: { beat: MotionValue<number> }) {
                 opacity: face.spot === "bubble" ? 0 : 1,
                 transition: "opacity .14s .4s",
               }}
-              className="absolute inset-y-2 left-2 w-52 max-w-[30%] overflow-hidden rounded-2xl bg-side p-5 shadow-[inset_0_0_0_1px_var(--line)]"
+              className="absolute inset-y-2 left-2 hidden w-52 max-w-[30%] overflow-hidden rounded-2xl bg-side p-5 lg:block shadow-[inset_0_0_0_1px_var(--line)]"
             >
               <TrafficLights />
             </span>

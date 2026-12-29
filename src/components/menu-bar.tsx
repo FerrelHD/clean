@@ -9,8 +9,7 @@ import { useEffect, useState } from "react";
 import { site } from "@/data/site";
 import { langs } from "@/lib/i18n";
 import { tracks } from "@/lib/music";
-import { beatSize, cues } from "@/lib/timeline";
-import { isWide } from "@/lib/use-wide";
+import { beatAt, cues } from "@/lib/timeline";
 import { MusicIsland } from "./music-island";
 import { useNow, useOS } from "./os-provider";
 
@@ -29,12 +28,9 @@ export function MenuBar() {
   // The first time, it waits until the headline has been told. Scrolling brings it in at once.
   const [introduced, setIntroduced] = useState(inProject);
   useMotionValueEvent(scrollY, "change", (y) => {
-    const beat = y / beatSize();
+    const beat = beatAt(y);
     if (y > 0) setIntroduced(true);
-    // Measuring the page on every scroll is slow, so only where the beats don't say it.
-    const reached = () => (document.getElementById("chat")?.getBoundingClientRect().top ?? Infinity) < window.innerHeight / 2;
-    if (isWide() ? beat >= cues.chat : beat > cues.open && reached()) setPlace("chat");
-    else setPlace(beat >= cues.ask ? "work" : beat >= cues.intro ? "about" : null);
+    setPlace(beat >= cues.chat ? "chat" : beat >= cues.ask ? "work" : beat >= cues.intro ? "about" : null);
   });
 
   const visible = inProject || (phase === "hero" && !device);
