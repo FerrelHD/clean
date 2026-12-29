@@ -221,7 +221,7 @@
   scrollbar-width: none;
 }
 .chat-log[data-scrolled] {
-  mask-image: linear-gradient(transparent, #000 2.5rem);
+  mask-image: linear-gradient(transparent, #000 0.75rem);
 }
 
 /*
