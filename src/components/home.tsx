@@ -7,7 +7,7 @@ import { useWide } from "@/lib/use-wide";
 import { Boot } from "./boot";
 import { ClosingChat } from "./closing-chat";
 import { Desktop } from "./desktop";
-import { useFolderBeat } from "./folder";
+import { usePacedBeats } from "./folder";
 import { MenuBar } from "./menu-bar";
 import { DeskWallpaper, Opening, useBeat } from "./opening";
 import { useOS } from "./os-provider";
@@ -17,9 +17,9 @@ import { WindowMorph } from "./window-morph";
 
 export function Home() {
   const { t, phase } = useOS();
-  const beat = useBeat();
-  const folderBeat = useFolderBeat(beat, useWide());
-  useRehearsal(beat, phase);
+  const scroll = useBeat();
+  const [beat, folderBeat] = usePacedBeats(scroll, useWide());
+  useRehearsal(scroll, phase);
   return (
     <MotionConfig reducedMotion="user">
       {/* First, or a slow connection shows the page before the screen that is to cover it. */}

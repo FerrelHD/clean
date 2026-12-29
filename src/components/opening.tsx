@@ -638,8 +638,8 @@ function FlyingCard({
   // On small ones they slip back into the folder as it grows.
   const go = useCue(beat, cues.open, {
     to: wide ? undefined : cues.desk,
-    delay: 0.12 + index * 0.04,
-    duration: 0.54,
+    delay: 0.05 + index * 0.025,
+    duration: 0.48,
     bounce: 0.32,
     linger: index * 0.025,
   });

@@ -1,4 +1,4 @@
-import { motion, motionValue, useMotionValue, type MotionValue } from "motion/react";
+import { motion, motionValue, useMotionValue, useReducedMotion, type MotionValue } from "motion/react";
 import { useEffect, type ReactNode } from "react";
 import { cues } from "@/lib/timeline";
 
@@ -15,25 +15,66 @@ export const cardsFree = motionValue(0);
 export const packed = motionValue(0);
 
 /**
- * The beat for everything that opens along with the folder: its front, the cards, the wallpaper.
- * On large screens the window goes back into a closed folder in one go, so from there up this
- * stays before `cues.open`, until the folder is passed or the window opens again.
+ * Where the folder is: on its way down the page, standing there, or on its way back from being the
+ * window. Set by window-morph.tsx.
  */
-export function useFolderBeat(beat: MotionValue<number>, wide: boolean) {
-  const value = useMotionValue(0);
+export const folderAt = motionValue<"" | "coming" | "here" | "back">("");
+
+/** Milliseconds the cards get to come out before the folder may turn into the window. */
+const BURST = 460;
+/** How far down again, in beats, reopens a folder the window went back into. */
+const AGAIN = 0.04;
+
+/**
+ * The scroll as the scenes see it, and the beat for everything that opens along with the folder:
+ * its front, the cards, the wallpaper.
+ *
+ * On large screens one swipe can pass both the folder opening and the window. The scenes then
+ * wait at the folder until its cards are out, or there would be nothing to fly into the window.
+ * The other way the window goes back into a closed folder in one go, so from there up the folder
+ * stays closed, until you scroll down again.
+ */
+export function usePacedBeats(beat: MotionValue<number>, wide: boolean) {
+  const calm = useReducedMotion(); // it runs outside the page's MotionConfig
+  const paced = useMotionValue(0);
+  const folder = useMotionValue(0);
   useEffect(() => {
     let last = beat.get();
     let shut = false;
-    const check = (b: number) => {
-      if (b >= cues.desk || b < cues.open) shut = false;
-      else if (wide && last >= cues.desk) shut = true;
-      last = b;
-      value.set(shut ? cues.folder : b);
+    let lowest = 0; // since it shut
+    let opened = 0; // when the cards were let out
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const check = () => {
+      clearTimeout(timer);
+      const b = beat.get();
+      const now = performance.now();
+      const passing = b >= cues.desk && b < cues.chat && last >= cues.folder && last < cues.desk;
+      const wait = wide && !calm && passing && folderAt.get() !== "back" && !(opened && now - opened >= BURST);
+      const at = wait ? cues.desk - 0.001 : b;
+
+      if (at >= cues.desk || at < cues.open) shut = false;
+      else if (wide && !calm && last >= cues.desk) [shut, lowest] = [true, at];
+      else if (shut) {
+        lowest = Math.min(lowest, at);
+        if (folderAt.get() === "here" && at > lowest + AGAIN) shut = false;
+      }
+      last = at;
+      const open = !shut && at >= cues.open && at < cues.desk && folderAt.get() === "here";
+      opened = open ? opened || now : 0;
+      if (wait && opened) timer = setTimeout(check, BURST - (now - opened) + 1);
+      // Still on its way, it would open with nothing in it: the cards wait until it stands.
+      const early = at < cues.desk && folderAt.get() !== "here" && folderAt.get() !== "back";
+      folder.set(shut || early ? Math.min(at, cues.folder) : at);
+      paced.set(at);
     };
-    check(last);
-    return beat.on("change", check);
-  }, [beat, wide, value]);
-  return value;
+    check();
+    const stops = [beat.on("change", check), folderAt.on("change", check)];
+    return () => {
+      clearTimeout(timer);
+      stops.forEach((stop) => stop());
+    };
+  }, [beat, wide, calm, paced, folder]);
+  return [paced, folder] as const;
 }
 
 /** Where the 3 preview cards fan out when the closed folder is hovered (offsets in card size %). */
