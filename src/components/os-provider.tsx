@@ -14,13 +14,13 @@ import {
 import { dict, type Dict, type Lang } from "@/lib/i18n";
 import * as player from "@/lib/music";
 import { keepPlace, scrollPage, startSmoothScroll } from "@/lib/smooth-scroll";
-import { scenes, scrollAt } from "@/lib/timeline";
+import { beatSize, scenes, scrollAt } from "@/lib/timeline";
 
 export type AppId = "work" | "notes" | "music" | "terminal" | "photos";
 export type Place = "top" | "about" | "work" | "chat";
 /**
- * The lock screen and chat play once a day, before the page can scroll. "recall" is the chat
- * again, after scrolling back up from the hero.
+ * Every visit starts with the lock screen and the chat, before the page can scroll. "recall" is
+ * the chat again, after scrolling back up from the hero.
  */
 export type Phase = "lock" | "chat" | "recall" | "hero";
 /** What the page has shrunk into after pressing a key in the headline. */
@@ -76,24 +76,22 @@ const minute = () => Math.floor(Date.now() / 60000) * 60000;
 /** The current time to the minute, or null while rendering on the server. */
 export const useNow = () => useSyncExternalStore(watchClock, minute, () => null);
 
-// The layout's script reads the same key, to hide the lock screen before the first paint.
+// Every visit opens on the lock screen. Only a reload further down goes back to its place, and then
+// the layout's script has hidden the lock screen before the first paint. Kept out here, because
+// switching language starts the components over.
 let seen: boolean | undefined;
-const readSeen = () => {
-  try {
-    seen ??= localStorage.getItem("unlocked") === new Date().toDateString();
-  } catch {
-    seen = false;
-  }
-  return seen;
-};
-const markSeen = () => {
-  if (seen) return;
-  seen = true;
-  try {
-    localStorage.setItem("unlocked", new Date().toDateString());
-  } catch {
-    // Private mode: the lock screen just shows again next time.
-  }
+const readSeen = () => (seen ??= document.documentElement.classList.contains("unlocked"));
+/** Tells that script, should this page be reloaded, whether it was left further down. */
+const rememberDeep = () => {
+  const leave = () => {
+    try {
+      sessionStorage.setItem("deep", scrollY > beatSize() * 0.02 ? "1" : "");
+    } catch {
+      // Storage is blocked: a reload further down just shows the lock screen lifting.
+    }
+  };
+  window.addEventListener("pagehide", leave);
+  return () => window.removeEventListener("pagehide", leave);
 };
 const never = () => () => {};
 
@@ -113,13 +111,14 @@ export function OSProvider({ lang, children }: { lang: Lang; children: React.Rea
   const unlocked = useSyncExternalStore(never, readSeen, () => false);
   const phase = chosen ?? (unlocked ? "hero" : "lock");
   const setPhase = useCallback((next: Phase) => {
-    if (next !== "lock") markSeen();
+    seen = next !== "lock";
     // The class hides the lock screen before the first paint. Now it has to come back.
-    else document.documentElement.classList.remove("unlocked");
+    if (!seen) document.documentElement.classList.remove("unlocked");
     choose(next);
   }, []);
 
   useEffect(keepPlace, []);
+  useEffect(rememberDeep, []);
   useEffect(startSmoothScroll, []);
 
   // Switching language replaces <html>, which drops the class the inline script added.

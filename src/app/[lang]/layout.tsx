@@ -32,9 +32,9 @@ export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Prom
 }
 
 // Runs before the first paint, so a saved dark theme never flashes white and the lock screen
-// stays away once it has been opened today. "hold" keeps the loading screen up until the page
-// works, see home.tsx, but never for longer than three seconds.
-const setup = `var c=document.documentElement.classList;c.add("hold");setTimeout(function(){c.remove("hold")},3000);try{var s=localStorage;if(s.getItem("theme")==="dark")c.add("dark");if(s.getItem("unlocked")===new Date().toDateString())c.add("unlocked")}catch{}`;
+// stays away when a reload goes back to a place further down. "hold" keeps the loading screen up
+// until the page works, see home.tsx, but never for longer than three seconds.
+const setup = `var c=document.documentElement.classList;c.add("hold");setTimeout(function(){c.remove("hold")},3000);try{var s=localStorage;if(s.getItem("theme")==="dark")c.add("dark");if(sessionStorage.getItem("deep")&&performance.getEntriesByType("navigation")[0].type!=="navigate")c.add("unlocked")}catch{}`;
 
 export default async function Layout({ children, params }: LayoutProps<"/[lang]">) {
   const { lang } = await params;

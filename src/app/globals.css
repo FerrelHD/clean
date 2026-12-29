@@ -823,8 +823,8 @@
 }
 /*
  * The loading screen. Its background clears first. Then the picture goes, and the same one below it
- * takes off: into the notification, or into the headline when back again today. Everything but the
- * picture's entrance waits while the page is on "hold", see layout.tsx.
+ * takes off: into the notification, or into the headline when a reload skips the lock screen.
+ * Everything but the picture's entrance waits while the page is on "hold", see layout.tsx.
  */
 .boot {
   animation: boot-stay 0.8s steps(1, end) forwards;
