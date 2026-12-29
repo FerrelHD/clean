@@ -18,15 +18,16 @@ const focus = (node: HTMLElement, delay: number) => {
 
 /**
  * Everything marked `data-fly` lives around the photo. Leaving the hero, it all falls into
- * the photo, and coming back it bursts out again. The very first time it is told in order: the
+ * the photo, and coming back it bursts out again. After the lock screen it is told in order: the
  * photo lands, its line spreads out from it, the next lines rise word by word, each key drops
  * once its line can be read, and the stickers are stuck on last.
  */
-function useFly(root: React.RefObject<HTMLElement | null>, on: boolean) {
+function useFly(root: React.RefObject<HTMLElement | null>, on: boolean, locked: boolean) {
   const calm = useReducedMotionConfig();
   const played = useRef(false);
   const was = useRef(false);
   useLayoutEffect(() => {
+    if (locked) played.current = false;
     const el = root.current;
     if (!el || on === was.current) return;
     was.current = on;
@@ -73,6 +74,7 @@ function useFly(root: React.RefObject<HTMLElement | null>, on: boolean) {
       }
       const home = { x: 0, y: 0, scale: 1, rotate: 0 };
       const line = lines.findIndex((l) => l.contains(node));
+      if (first) animate(node, home, { duration: 0 }); // it may still lie in the photo
       if (!first) {
         const delay = 0.1 + (kind === "sticker" ? i * 0.045 : near * 0.16);
         animate(node, home, { type: "spring", duration: 0.58, bounce: 0.16, delay });
@@ -105,7 +107,7 @@ function useFly(root: React.RefObject<HTMLElement | null>, on: boolean) {
         animate(node, { y: [-cy - 160, 0], rotate: [i % 2 ? 70 : -70, 0] }, { type: "spring", duration: 0.8, bounce: 0.34, delay });
         animate(node, { opacity: 1 }, { duration: 0.05, delay });
       });
-  }, [on, calm, root]);
+  }, [on, locked, calm, root]);
 }
 
 const keys: Record<string, { device: Device; name: "web" | "mac" | "game" }> = {
@@ -123,9 +125,9 @@ export function Hero({
   onPhoto: (over: boolean) => void;
   onKey: (device: Device) => void;
 }) {
-  const { t, goTo, device } = useOS();
+  const { t, goTo, phase, device } = useOS();
   const root = useRef<HTMLElement>(null);
-  useFly(root, on);
+  useFly(root, on, phase === "lock");
   const fly = "opacity-0 will-change-transform";
 
   return (
