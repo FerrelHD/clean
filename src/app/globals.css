@@ -1086,6 +1086,20 @@
     opacity: 1;
   }
 }
+/* The weeks of the GitHub activity light up one after another. */
+.week {
+  animation: week 0.35s calc(var(--w) * 0.028s + 0.12s) both;
+}
+@keyframes week {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .week {
+    animation: none;
+  }
+}
 .typing i {
   width: 7px;
   height: 7px;

@@ -13,6 +13,7 @@ import {
 } from "motion/react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { site } from "@/data/site";
+import { loadActivity } from "@/lib/activity";
 import type { Dict } from "@/lib/i18n";
 import { cues } from "@/lib/timeline";
 import { useCue } from "@/lib/use-cue";
@@ -122,6 +123,7 @@ export function ClosingChat({ beat }: { beat: MotionValue<number> }) {
   }, [messages, dots, waiting]);
 
   const say = (text: string, from: DOMRect, reply: Reply) => {
+    if (reply.kind === "card" && reply.to === "github") loadActivity(); // here by the time the dots are gone
     setMessages((m) => [...m, { me: true, text, from }]);
     setWaiting((n) => n + 1);
     later(DOTS, () => setDots((n) => n + 1));

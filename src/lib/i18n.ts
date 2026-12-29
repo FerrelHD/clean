@@ -88,6 +88,7 @@ const en = {
     copy: "Copy",
     copied: "Copied",
     write: "Write an email",
+    activity: { total: "contributions", weeks: "last 18 weeks", until: "18 weeks to" },
     cards: {
       github: { title: "Ferrel on GitHub", line: "Where the code lives" },
       linkedin: { title: "Ferrel on LinkedIn", line: "Experience and contact" },
@@ -193,6 +194,7 @@ const id: typeof en = {
     copy: "Salin",
     copied: "Tersalin",
     write: "Tulis email",
+    activity: { total: "kontribusi", weeks: "18 minggu terakhir", until: "18 minggu sampai" },
     cards: {
       github: { title: "Ferrel di GitHub", line: "Tempat semua kodenya" },
       linkedin: { title: "Ferrel di LinkedIn", line: "Riwayat kerja dan kontak" },
