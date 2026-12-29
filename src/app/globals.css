@@ -224,6 +224,26 @@
   mask-image: linear-gradient(transparent, #000 0.75rem);
 }
 
+/* The first messages, see words.tsx. */
+.words > span {
+  display: inline-block;
+  opacity: 0;
+  filter: blur(4px);
+  transition: opacity 0.1s;
+}
+.words[data-on="true"] > span {
+  opacity: 1;
+  filter: none;
+  transition:
+    opacity 0.24s calc(0.2s + var(--i) * 0.06s),
+    filter 0.24s calc(0.28s + var(--i) * 0.06s);
+}
+@media (prefers-reduced-motion: reduce) {
+  .words > span {
+    transition: none !important;
+  }
+}
+
 /*
  * The page: a sticky stage scrubbed by scroll, followed by the desktop.
  * On large screens the desktop and the closing chat share the same grid cell, so each

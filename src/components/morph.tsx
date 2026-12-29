@@ -8,6 +8,7 @@ import { bootBox, slotRect, useBox, useSkipped, type Box } from "@/lib/use-box";
 import { Clock, useOpenSky } from "./clock";
 import { Avatar } from "./menu-bar";
 import { useOS } from "./os-provider";
+import { Words } from "./words";
 
 /** The places the shape visits, in order. Each has a `data-slot` element holding its spot. */
 export const spots = ["note", "hey", "typing", "photo", "clock"] as const;
@@ -213,8 +214,8 @@ export function Morph({ spot, beat, happy }: { spot: Spot; beat: MotionValue<num
           style={tail(!noted)}
           className="bubble absolute! inset-0 size-full! max-w-none! rounded-[inherit]! text-xl sm:text-2xl"
         >
-          <span className="whitespace-nowrap" style={words(!noted)}>
-            {t.hey}
+          <span className="whitespace-nowrap">
+            <Words text={t.hey} on={!noted} />
           </span>
         </span>
       </span>

@@ -10,6 +10,7 @@ import { chatMotion } from "./flying-face";
 import { useNow, useOS } from "./os-provider";
 import { Rolling } from "./rolling";
 import { Wallpaper } from "./wallpaper";
+import { Words } from "./words";
 
 /** The lock screen is a sheet over the page. Scrolling, swiping or tapping lifts it, and going
  * back up from the hero brings it down again. */
@@ -145,7 +146,7 @@ export function Chat({ onTyping }: { onTyping: () => void }) {
           data-me
           data-tail
         >
-          {t.who}
+          <Words text={t.who} on={answered || recalled} />
         </motion.p>
         <div data-slot="typing" className="h-13 w-20">
           {/* The dots are the morph. These only stand in while it flies off to the notification. */}
