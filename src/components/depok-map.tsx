@@ -1,7 +1,7 @@
 "use client";
 
 import { LocateFixed, X } from "lucide-react";
-import type { Map as MapLibreMap } from "maplibre-gl";
+import type { LayerSpecification, Map as MapLibreMap, StyleSpecification } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { site } from "@/data/site";
@@ -10,14 +10,96 @@ import { useOS } from "./os-provider";
 const PERMATA_DEPOK = {
   name: "Permata Depok Regency",
   coords: [106.815, -6.425] as [number, number],
-  widgetZoom: 15.0,
-  fullZoom: 15.8,
+  // About log2(window / widget) apart, so the map keeps its scale as the widget grows into the window.
+  widgetZoom: 15.6,
+  fullZoom: 17,
   pitch: 50,
   bearing: -18,
 };
 
-const LIGHT_STYLE = "https://tiles.openfreemap.org/styles/liberty";
-const DARK_STYLE = "https://tiles.openfreemap.org/styles/dark";
+const STYLE = "https://tiles.openfreemap.org/styles/liberty";
+
+const palettes = {
+  light: {
+    land: "#f6f2ea",
+    green: "#cfe8b9",
+    water: "#9bd3f3",
+    area: "#efe9dd",
+    road: "#ffffff",
+    main: "#fdeebf",
+    edge: "#e2dacb",
+    building: "#ebe3d5",
+    text: "#5d5a55",
+    halo: "#ffffff",
+  },
+  dark: {
+    land: "#22252c",
+    green: "#26392e",
+    water: "#1c4360",
+    area: "#282b33",
+    road: "#3d424d",
+    main: "#5a5444",
+    edge: "#1b1d23",
+    building: "#343944",
+    text: "#b9bdc7",
+    halo: "#1b1d23",
+  },
+};
+
+/** Recolours the street map to soft Apple Maps tones, and leaves out what only adds noise. */
+function soften(style: StyleSpecification, dark: boolean): StyleSpecification {
+  const c = dark ? palettes.dark : palettes.light;
+  const layers = style.layers.flatMap((layer): LayerSpecification[] => {
+    const { id } = layer;
+    if (/^(poi|natural_earth|boundary|highway-shield|road_shield)|arrow|pattern|hatching|wetland|outline/.test(id)) return [];
+    if (layer.type === "background") return [{ ...layer, paint: { "background-color": c.land } }];
+    if (layer.type === "fill-extrusion")
+      return [
+        {
+          ...layer,
+          paint: {
+            ...layer.paint,
+            "fill-extrusion-color": c.building,
+            // Many houses here have no height in the data, and would lie flat.
+            "fill-extrusion-height": ["max", ["coalesce", ["get", "render_height"], 0], 6],
+            "fill-extrusion-opacity": 0.92,
+            "fill-extrusion-vertical-gradient": false,
+          },
+        },
+      ];
+    if (layer.type === "fill") {
+      const color = /^water/.test(id)
+        ? c.water
+        : /park|wood|grass|pitch|track|cemetery/.test(id)
+          ? c.green
+          : id === "building"
+            ? c.building
+            : c.area;
+      return [{ ...layer, paint: { "fill-color": color, "fill-opacity": id === "landuse_residential" ? 0.5 : 1 } }];
+    }
+    if (layer.type === "line") {
+      const color = /^waterway/.test(id)
+        ? c.water
+        : /casing|rail/.test(id)
+          ? c.edge
+          : /motorway|trunk/.test(id)
+            ? c.main
+            : c.road;
+      const paint = { ...layer.paint, "line-color": color };
+      // The data only has the middle line of the Ciliwung, which is wider than a stream.
+      if (id === "waterway_river") return [{ ...layer, paint: { ...paint, "line-width": ["interpolate", ["exponential", 2], ["zoom"], 12, 1.5, 18, 48] } }];
+      return [{ ...layer, paint }];
+    }
+    if (layer.type === "symbol")
+      return [{ ...layer, paint: { ...layer.paint, "text-color": c.text, "text-halo-color": c.halo, "text-halo-width": 1.4 } }];
+    return [layer];
+  });
+  // Little contrast between roofs and walls, or a dense neighbourhood turns into stripes.
+  return { ...style, layers, light: { anchor: "viewport", color: "#ffffff", intensity: dark ? 0.25 : 0.16 } };
+}
+
+const applyStyle = (map: MapLibreMap, dark: boolean) =>
+  map.setStyle(STYLE, { diff: false, transformStyle: (_, next) => soften(next, dark) });
 
 /** Ground-plane perspective blue location dot (oval halo + smooth pulse, matching Apple / farhanfym). */
 function createBluePin() {
@@ -43,36 +125,6 @@ function createBluePin() {
 
   wrap.append(halo, pulse, dot);
   return wrap;
-}
-
-function ensure3DBuildings(map: MapLibreMap, isDark: boolean) {
-  const style = map.getStyle();
-  if (!style?.layers || !style.sources) return;
-  if (style.layers.some((l) => l.type === "fill-extrusion")) return;
-  const vectorSource = Object.entries(style.sources).find(([, s]) => s.type === "vector")?.[0];
-  if (!vectorSource) return;
-
-  const firstSymbol = style.layers.find((l) => l.type === "symbol")?.id;
-  try {
-    map.addLayer(
-      {
-        id: "buildings-3d",
-        source: vectorSource,
-        "source-layer": "building",
-        type: "fill-extrusion",
-        minzoom: 14.2,
-        paint: {
-          "fill-extrusion-color": isDark ? "#283244" : "#d9d4c7",
-          "fill-extrusion-height": ["coalesce", ["get", "render_height"], ["get", "height"], 11],
-          "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0],
-          "fill-extrusion-opacity": isDark ? 0.78 : 0.72,
-        },
-      },
-      firstSymbol,
-    );
-  } catch {
-    // Source may not expose a building layer on custom styles; ignore cleanly.
-  }
 }
 
 export function MapCanvas({
@@ -110,7 +162,6 @@ export function MapCanvas({
         );
         const map = new maplibregl.Map({
           container: container.current,
-          style: darkRef.current ? DARK_STYLE : LIGHT_STYLE,
           center: PERMATA_DEPOK.coords,
           zoom: mode === "widget" ? PERMATA_DEPOK.widgetZoom : PERMATA_DEPOK.fullZoom,
           pitch: PERMATA_DEPOK.pitch,
@@ -119,6 +170,7 @@ export function MapCanvas({
           attributionControl: mode === "full" ? { compact: true } : false,
         });
         mapRef.current = map;
+        applyStyle(map, darkRef.current);
 
         const syncNeedle = () => {
           if (needle.current) {
@@ -127,9 +179,6 @@ export function MapCanvas({
         };
         syncNeedle();
 
-        map.on("style.load", () => {
-          ensure3DBuildings(map, darkRef.current);
-        });
         if (mode === "full") {
           map.on("rotate", syncNeedle);
         }
@@ -155,7 +204,7 @@ export function MapCanvas({
   useEffect(() => {
     if (prevDark.current === dark) return;
     prevDark.current = dark;
-    mapRef.current?.setStyle(dark ? DARK_STYLE : LIGHT_STYLE);
+    if (mapRef.current) applyStyle(mapRef.current, dark);
   }, [dark]);
 
   const resetNorth = useCallback(() => {
@@ -177,7 +226,7 @@ export function MapCanvas({
 
   if (failed) {
     return (
-      <div className="flex size-full flex-col items-center justify-center gap-2 bg-[#eef2f3] p-4 text-center text-xs text-soft dark:bg-[#141a26]">
+      <div className="flex size-full flex-col items-center justify-center gap-2 bg-[#f6f2ea] p-4 text-center text-xs text-soft dark:bg-[#22252c]">
         <span className="font-semibold text-ink">{PERMATA_DEPOK.name}</span>
         <a
           href={`https://maps.google.com/?q=${PERMATA_DEPOK.coords[1]},${PERMATA_DEPOK.coords[0]}`}
@@ -195,7 +244,7 @@ export function MapCanvas({
     <div
       data-lenis-prevent={mode === "full" ? "" : undefined}
       onPointerDown={mode === "full" ? (e) => e.stopPropagation() : undefined}
-      className={`relative size-full overflow-hidden bg-[#eef2f3] dark:bg-[#141a26] ${
+      className={`relative size-full overflow-hidden bg-[#f6f2ea] dark:bg-[#22252c] ${
         mode === "full" ? "cursor-grab active:cursor-grabbing" : ""
       }`}
     >
