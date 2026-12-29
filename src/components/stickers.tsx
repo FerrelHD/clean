@@ -30,6 +30,7 @@ export function Stickers({ stage }: { stage: React.RefObject<HTMLElement | null>
     <span
       key={s.art}
       data-fly="sticker"
+      data-art={s.art}
       style={
         {
           "--wx": `${s.wide[0]}%`,

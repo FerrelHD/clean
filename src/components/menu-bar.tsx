@@ -10,6 +10,7 @@ import { site } from "@/data/site";
 import { langs } from "@/lib/i18n";
 import { lens } from "@/lib/lens";
 import { tracks } from "@/lib/music";
+import { pageFrame } from "@/lib/page-frame";
 import { beatAt, cues } from "@/lib/timeline";
 import { MusicIsland } from "./music-island";
 import { useNow, useOS } from "./os-provider";
@@ -35,7 +36,8 @@ export function MenuBar() {
     setPlace(beat >= cues.chat ? "chat" : beat >= cues.ask ? "work" : beat >= cues.intro ? "about" : null);
   });
 
-  const visible = inProject || (phase === "hero" && !device);
+  // It is part of the page, so it goes along into the browser. The other devices have no room for it.
+  const visible = inProject || (phase === "hero" && (!device || device === "web"));
   useEffect(() => {
     if (!visible || introduced) return;
     const id = setTimeout(() => setIntroduced(true), 1700);
@@ -58,9 +60,10 @@ export function MenuBar() {
   }
 
   return (
+    <motion.div style={{ transform: pageFrame }} className="fixed inset-x-0 top-0 z-70 origin-top-left">
     <header
       inert={!visible}
-      className={`fixed inset-x-0 top-0 z-70 flex items-center justify-between gap-2 px-3 pt-3 transition duration-500 sm:px-5 ${shown ? "" : "-translate-y-16 opacity-0"}`}
+      className={`relative flex items-center justify-between gap-2 px-3 pt-3 transition duration-500 sm:px-5 ${shown ? "" : "-translate-y-16 opacity-0"}`}
     >
       <motion.div className="absolute top-0 left-0 h-[3px] bg-accent" style={{ width }} />
 
@@ -159,6 +162,7 @@ export function MenuBar() {
         </div>
       </div>
     </header>
+    </motion.div>
   );
 }
 

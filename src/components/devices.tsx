@@ -5,6 +5,7 @@ import {
   animate,
   motion,
   useMotionValue,
+  useMotionValueEvent,
   useReducedMotionConfig,
   useTransform,
   type MotionValue,
@@ -12,9 +13,10 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { getProject } from "@/data/projects";
 import { tracks } from "@/lib/music";
+import { pageFrame } from "@/lib/page-frame";
 import { clamp, mix } from "@/lib/timeline";
 import { TrafficLights } from "./icons";
 import { Disc } from "./menu-bar";
@@ -29,22 +31,27 @@ const BAR = 44; // height of the browser's title bar
 
 function fit(kind: Device, W: number, H: number): Screen {
   const wide = W >= 768 && W > H;
+  if (kind === "web") {
+    // The whole page, only smaller, with the title bar on top of it.
+    const scale = Math.min(wide ? 0.8 : 0.88, (H - BAR - 40) / H);
+    const [w, h] = [W * scale, H * scale];
+    return { x: (W - w) / 2, y: (H - h - BAR) / 2 + BAR, w, h, r: 14, scale, cut: 0 };
+  }
   const shape = {
-    web: { w: wide ? 0.54 : 0.86, ratio: 1.2, y: wide ? 0.07 : 0.16 },
     mac: { w: wide ? 0.6 : 0.8, ratio: 1.45, y: wide ? 0.13 : 0.26 },
     game: { w: wide ? 0.5 : 0.62, ratio: 1.25, y: 0 },
   }[kind];
   const w = W * shape.w;
   const h = wide ? w * (H / W) : w / shape.ratio;
-  const y = kind === "game" ? (H - h) / 2 - H * 0.02 : H * shape.y + (kind === "web" ? BAR : 0);
+  const y = kind === "game" ? (H - h) / 2 - H * 0.02 : H * shape.y;
   const scale = w / W;
-  return { x: (W - w) / 2, y, w, h, r: kind === "web" ? 0 : 12, scale, cut: (H - h / scale) / 2 };
+  return { x: (W - w) / 2, y, w, h, r: 12, scale, cut: (H - h / scale) / 2 };
 }
 
 /**
  * Pressing a key in the headline shrinks the whole page into a device. One spring, `p`,
  * drives the page and the device together, so the page always sits exactly in its screen.
- * `q` follows and brings in what the device adds.
+ * `q` follows and brings in what the device adds. Whatever clears `device` closes it.
  */
 export function useDevice(stage: React.RefObject<HTMLElement | null>, beat: MotionValue<number>) {
   const { device, setDevice } = useOS();
@@ -52,42 +59,49 @@ export function useDevice(stage: React.RefObject<HTMLElement | null>, beat: Moti
   const [view, setView] = useState<View | null>(null);
   const p = useMotionValue(0);
   const q = useMotionValue(0);
-  const opened = useRef(0);
 
   const open = useCallback(
     (kind: Device) => {
       if (!stage.current) return;
       const { offsetWidth, offsetHeight } = stage.current;
-      opened.current++;
       setView({ kind, screen: fit(kind, offsetWidth, offsetHeight) });
       setDevice(kind);
-      const instant = calm ? { duration: 0 } : null;
-      animate(p, 1, instant ?? { type: "spring", duration: 0.7, bounce: 0.18, delay: 0.09 });
-      animate(q, 1, instant ?? { type: "spring", duration: 0.65, bounce: 0.22, delay: 0.55 });
     },
-    [stage, setDevice, calm, p, q],
+    [stage, setDevice],
   );
-  const close = useCallback(() => {
-    const id = ++opened.current;
-    setDevice(null);
-    animate(q, 0, { duration: calm ? 0 : 0.15 });
-    animate(p, 0, calm ? { duration: 0 } : { type: "spring", duration: 0.6, bounce: 0.12, delay: 0.06 }).then(
-      () => id === opened.current && setView(null),
-    );
-  }, [setDevice, calm, p, q]);
+  const close = useCallback(() => setDevice(null), [setDevice]);
+
+  const shown = !!device;
+  useEffect(() => {
+    if (!view) return;
+    let current = true;
+    const spring = (visualDuration: number, bounce: number, delay = 0) =>
+      calm ? { duration: 0 } : ({ type: "spring", visualDuration, bounce, delay } as const);
+    const runs = shown
+      ? [animate(p, 1, spring(0.38, 0.1, 0.05)), animate(q, 1, spring(0.4, 0.2, 0.55))]
+      : [animate(p, 0, spring(0.32, 0)), animate(q, 0, { duration: calm ? 0 : 0.12 })];
+    if (!shown) Promise.all(runs).then(() => current && setView(null));
+    return () => {
+      current = false;
+      runs.forEach((run) => run.stop());
+    };
+  }, [view, shown, calm, p, q]);
 
   useEffect(() => {
-    if (!device) return;
+    if (!shown) return;
+    const width = window.innerWidth;
     const key = (e: KeyboardEvent) => e.key === "Escape" && close();
     const stop = beat.on("change", (b) => b > 0.05 && close());
+    // On phones the height also changes when the address bar slides away.
+    const resize = () => window.innerWidth !== width && close();
     window.addEventListener("keydown", key);
-    window.addEventListener("resize", close);
+    window.addEventListener("resize", resize);
     return () => {
       stop();
       window.removeEventListener("keydown", key);
-      window.removeEventListener("resize", close);
+      window.removeEventListener("resize", resize);
     };
-  }, [device, beat, close]);
+  }, [shown, beat, close]);
 
   const s = view?.screen;
   const scale = useTransform(p, (v) => (s ? mix(1, s.scale, v) : 1));
@@ -96,8 +110,13 @@ export function useDevice(stage: React.RefObject<HTMLElement | null>, beat: Moti
   const clipPath = useTransform(p, (v) => {
     if (!s) return "none";
     const cut = Math.max(0, mix(0, s.cut, v));
-    return `inset(${cut}px 0px ${cut}px 0px round ${(s.r * clamp(v)) / mix(1, s.scale, v)}px)`;
+    const r = `${(s.r * clamp(v)) / mix(1, s.scale, v)}px`;
+    return `inset(${cut}px 0px ${cut}px 0px round ${view?.kind === "web" ? `0px 0px ${r} ${r}` : r})`;
   });
+  const frame = useTransform(() =>
+    view?.kind === "web" && p.get() ? `translate(${x.get()}px, ${y.get()}px) scale(${scale.get()})` : "none",
+  );
+  useMotionValueEvent(frame, "change", (at) => pageFrame.set(at));
   return { view, open, close, p, q, page: { scale, x, y, clipPath } };
 }
 
@@ -125,8 +144,14 @@ export function DeviceStage({
   const extras = { q, screen: s, close };
   return (
     <div inert={!device}>
-      <button type="button" tabIndex={-1} aria-hidden onClick={close} className="absolute inset-0 z-25">
-        <Wallpaper />
+      <button
+        type="button"
+        tabIndex={-1}
+        aria-hidden
+        onClick={close}
+        className={`absolute inset-0 z-25 ${kind === "web" ? "device-floor" : ""}`}
+      >
+        {kind !== "web" && <Wallpaper />}
       </button>
       <motion.div style={around} className="pointer-events-none absolute inset-0 z-28">
         {kind === "web" && <BrowserFrame screen={s} close={close} />}
@@ -134,19 +159,20 @@ export function DeviceStage({
         {kind === "game" && <ConsoleFrame screen={s} />}
       </motion.div>
       <div className="pointer-events-none absolute inset-0 z-35">
-        {kind === "web" && <Pictures {...extras} />}
         {kind === "mac" && <Notch {...extras} />}
         {kind === "game" && <Games {...extras} />}
       </div>
-      <motion.button
-        type="button"
-        autoFocus
-        onClick={close}
-        style={{ opacity: q, y: hint, x: "-50%" }}
-        className="absolute bottom-[3.5svh] left-1/2 z-40 flex h-11 items-center gap-2 rounded-full bg-black/60 px-5 font-medium text-white backdrop-blur-md hover:bg-black/75"
-      >
-        <X className="size-4" /> {t.close}
-      </motion.button>
+      {kind !== "web" && (
+        <motion.button
+          type="button"
+          autoFocus
+          onClick={close}
+          style={{ opacity: q, y: hint, x: "-50%" }}
+          className="absolute bottom-[3.5svh] left-1/2 z-40 flex h-11 items-center gap-2 rounded-full bg-black/60 px-5 font-medium text-white backdrop-blur-md hover:bg-black/75"
+        >
+          <X className="size-4" /> {t.close}
+        </motion.button>
+      )}
     </div>
   );
 }
@@ -156,7 +182,7 @@ function BrowserFrame({ screen: s, close }: { screen: Screen; close: () => void 
   return (
     <div
       style={{ left: s.x, top: s.y - BAR, width: s.w, height: s.h + BAR }}
-      className="pointer-events-auto absolute overflow-hidden rounded-t-2xl bg-panel shadow-window"
+      className="device-window pointer-events-auto absolute overflow-hidden rounded-[14px] bg-panel"
     >
       <div style={{ height: BAR }} className="relative flex items-center border-b border-line px-4">
         <TrafficLights onClose={close} label={t.close} />
@@ -170,45 +196,43 @@ function BrowserFrame({ screen: s, close }: { screen: Screen; close: () => void 
 
 const sites = ["nusantara-observatory", "tactiq", "fersya-shop"];
 
-function Pictures({ q, screen: s }: Extras) {
-  const gap = s.w * 0.025;
-  const w = (s.w - gap * 2) / 3;
-  return sites.map((slug, i) => (
-    <Picture key={slug} slug={slug} q={q} index={i} style={{ left: s.x + i * (w + gap), top: s.y + s.h + gap, width: w }} />
-  ));
-}
-
-function Picture({
-  slug,
-  q,
-  index,
-  style,
-}: {
-  slug: string;
-  q: MotionValue<number>;
-  index: number;
-  style: React.CSSProperties;
-}) {
-  const { t, lang } = useOS();
-  const y = useTransform(q, (v) => (1 - v) * (70 + index * 45));
+/** Three of my websites, on the page itself: they rise into it once it is a browser. */
+export function Shelf() {
+  const { t, lang, device } = useOS();
+  const calm = useReducedMotionConfig();
+  const on = device === "web";
   return (
-    <motion.div style={{ ...style, y, opacity: q }} className="pointer-events-auto absolute">
-      <Link
-        href={`/${lang}/work/${slug}`}
-        scroll={false}
-        data-cursor={t.cursor.view}
-        className="group block overflow-hidden rounded-xl bg-panel shadow-window"
-      >
-        <Image
-          src={`/projects/${slug}.webp`}
-          alt={getProject(slug)?.title ?? ""}
-          width={512}
-          height={320}
-          sizes="(min-width: 768px) 20vw, 30vw"
-          className="aspect-[16/10] object-cover transition-transform duration-500 group-hover:scale-104"
-        />
-      </Link>
-    </motion.div>
+    <div inert={!on} className="shelf">
+      {sites.map((slug, i) => (
+        <motion.div
+          key={slug}
+          initial={{ y: calm ? 0 : "130%", opacity: 0 }}
+          animate={{ y: on || calm ? 0 : "40%", opacity: on ? 1 : 0 }}
+          transition={
+            on && !calm
+              ? { y: { type: "spring", visualDuration: 0.42, bounce: 0.2, delay: 0.6 + i * 0.1 }, opacity: { duration: 0.01, delay: 0.6 + i * 0.1 } }
+              : { duration: calm ? 0 : 0.14 }
+          }
+          className="min-w-0 flex-1 max-md:last:hidden"
+        >
+          <Link
+            href={`/${lang}/work/${slug}`}
+            scroll={false}
+            data-cursor={t.cursor.view}
+            className="group pointer-events-auto block overflow-hidden rounded-2xl bg-panel shadow-[0_0_0_1px_var(--line),0_14px_34px_-12px_rgb(0_0_0/.35)] max-md:rounded-xl"
+          >
+            <Image
+              src={`/projects/${slug}.webp`}
+              alt={getProject(slug)?.title ?? ""}
+              width={512}
+              height={320}
+              sizes="(min-width: 768px) 22vw, 45vw"
+              className="aspect-[16/10] object-cover object-top transition-transform duration-500 group-hover:scale-104"
+            />
+          </Link>
+        </motion.div>
+      ))}
+    </div>
   );
 }
 

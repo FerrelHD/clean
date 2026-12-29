@@ -21,7 +21,7 @@ import { springs, useCue } from "@/lib/use-cue";
 import { useNudge } from "@/lib/use-nudge";
 import { useWide } from "@/lib/use-wide";
 import { Spidey, wink, useOpenCard } from "./spidey";
-import { DeviceStage, useDevice } from "./devices";
+import { DeviceStage, Shelf, useDevice } from "./devices";
 import { CARD_RISE, cardFlights, cardPeeks, cardsFree, FolderArt, PHONE_SPREAD } from "./folder";
 import { FlyingFace } from "./flying-face";
 import { Hero } from "./hero";
@@ -55,7 +55,7 @@ export function DeskWallpaper({ beat, folderBeat }: FolderScene) {
 }
 
 export function Opening({ beat, folderBeat }: FolderScene) {
-  const { phase, setPhase } = useOS();
+  const { phase, setPhase, device } = useOS();
   const stage = useRef<HTMLDivElement>(null);
   const [past, setPast] = useState(false);
   const [typing, setTyping] = useState(false);
@@ -78,7 +78,7 @@ export function Opening({ beat, folderBeat }: FolderScene) {
     phase === "lock" ? "note" : phase === "chat" && !typing ? "hey" : phase !== "hero" ? "typing" : past ? "card" : "photo";
   return (
     <div>
-      <div ref={stage} id="stage" className="sticky top-0 h-svh overflow-clip">
+      <div ref={stage} id="stage" data-device={device} className="sticky top-0 h-svh overflow-clip">
         <Chat onTyping={useCallback(() => setTyping(true), [])} />
         <Intro beat={beat} />
         <Ask beat={beat} />
@@ -92,6 +92,7 @@ export function Opening({ beat, folderBeat }: FolderScene) {
           className={`pointer-events-none absolute inset-0 z-30 origin-top-left ${view ? "bg-linear-to-b from-(--bg-top) to-bg" : ""}`}
         >
           <Hero on={phase === "hero" && !past} onPhoto={setHappy} onKey={open} />
+          {view?.kind === "web" && <Shelf />}
           {/* The notification is made of these two, so they react to the hand as one. */}
           <motion.div style={note.style} className="note-nudge pointer-events-none absolute inset-0 z-10">
             <Morph spot={spot} beat={beat} happy={happy} />
