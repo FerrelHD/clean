@@ -958,35 +958,66 @@
   height: 60vh !important;
 }
 /*
- * The loading screen. Its background clears first. Then the picture goes, and the same one below it
- * takes off: into the notification, or into the headline when a reload skips the lock screen.
- * Everything but the picture's entrance waits while the page is on "hold", see layout.tsx.
+ * The loading screen, see boot.tsx. The moods follow each other for as long as the page is on "hold"
+ * (see layout.tsx). After the last one, which comes in `--wait`, the white clears. The portrait then
+ * goes, and the same one below it takes off: into the notification, or into the headline when a
+ * reload skips the lock screen. timeline.ts has the same times.
  */
 .boot {
-  animation: boot-stay 0.8s steps(1, end) forwards;
+  animation: boot-stay 0.9s var(--wait, 0s) steps(1, end) forwards;
 }
 .boot::before {
   content: "";
   position: absolute;
   inset: 0;
-  background: var(--bg);
-  animation: boot-clear 0.36s 0.12s ease-out forwards;
+  background: #fff;
+  animation: boot-clear 0.55s calc(var(--wait, 0s) + 0.12s) cubic-bezier(0.4, 0, 0.4, 1) forwards;
 }
-.boot > * {
+/* The headline is on a plain page, which this has to match. So it does after a change of language. */
+.unlocked .boot::before,
+.boot[data-plain="true"]::before {
+  background: var(--bg);
+}
+.boot-face {
+  background: linear-gradient(#b1bad5, #747fa2); /* until the picture is there */
   animation:
     boot-in 0.4s cubic-bezier(0.2, 0.8, 0.2, 1),
-    boot-stay 0.5s steps(1, end) forwards;
+    boot-stay 0.56s var(--wait, 0s) steps(1, end) forwards;
+}
+.boot-faces {
+  width: 600%;
+  height: 100%;
+  background-size: 100% 100%;
+  translate: -83.3333%;
+}
+.hold .boot-faces {
+  animation: boot-moods 1.12s step-end infinite;
 }
 .hold .boot,
 .hold .boot::before {
   animation-play-state: paused;
 }
-.hold .boot > * {
+.hold .boot-face {
   animation-play-state: running, paused;
+}
+@keyframes boot-moods {
+  0% {
+    translate: 0;
+  }
+  25% {
+    translate: -16.6667%;
+  }
+  50% {
+    translate: -33.3333%;
+  }
+  75% {
+    translate: -50%;
+  }
 }
 @keyframes boot-in {
   from {
-    transform: scale(0.86);
+    opacity: 0;
+    transform: scale(0.94);
   }
 }
 @keyframes boot-stay {

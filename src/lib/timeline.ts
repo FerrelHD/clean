@@ -81,12 +81,43 @@ export const ramp = (a: number, b: number, x: number) => {
 
 export const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
-const BOOT = 0.5; // seconds the loading picture stays, the same as `boot-stay` in globals.css
+// The loading screen, see boot.tsx. In seconds, and the same as in globals.css.
+const MOOD = 0.28; // each mood, while the page isn't ready
+const LEAD = 0.16; // the mood it is at once it is ready
+const FIRST = 0.65; // the same on a first visit, when the graphics card holds everything up for a while
+const QUICK = 0.12; // each mood that is still to come
+const SMILE = 0.2; // the happy one before the last
+const BOOT = 0.62; // from the last mood until the portrait takes off
+
+/** The moods that are still to come when the page is ready, and when each one starts. */
+export const bootEnding = (boot: HTMLElement) => {
+  const at = Number(boot.querySelector(".boot-faces")?.getAnimations()[0]?.currentTime ?? 0) / 1000;
+  const seen = Math.floor(at / MOOD);
+  const moods = [seen % 4];
+  for (let face = seen + 1; face < 4; face++) moods.push(face);
+  // Not from the cache, so it is the first visit.
+  const fresh = performance.getEntriesByType("resource").some((r) => r.name.endsWith("/faces.webp") && (r as PerformanceResourceTiming).transferSize > 0);
+  const lead = fresh ? FIRST : LEAD;
+  const smile = lead + (moods.length - 1) * QUICK;
+  return [
+    ...moods.map((face, i) => ({ face, from: i && lead + (i - 1) * QUICK })),
+    { face: 4, from: smile },
+    { face: 5, from: smile + SMILE },
+  ];
+};
+
+/** Seconds from when the page is ready until the last mood. Kept with the loading screen, as all have to agree. */
+export const bootWait = (boot: HTMLElement) => {
+  if (!boot.style.getPropertyValue("--wait") && document.documentElement.classList.contains("hold"))
+    boot.style.setProperty("--wait", `${bootEnding(boot).at(-1)!.from.toFixed(3)}s`);
+  return parseFloat(boot.style.getPropertyValue("--wait")) || 0;
+};
 
 /** Seconds until the loading screen lets go, so entrances don't play behind it. */
 export const bootLeft = () => {
-  const at = document.querySelector(".boot")?.getAnimations()[0]?.currentTime;
-  return typeof at === "number" ? Math.max(0, BOOT - at / 1000) : 0;
+  const boot = document.querySelector<HTMLElement>(".boot");
+  const at = boot?.getAnimations()[0]?.currentTime;
+  return boot && typeof at === "number" ? Math.max(0, bootWait(boot) + BOOT - at / 1000) : 0;
 };
 
 /** Does heavy work `seconds` after the loading screen let go, or at once if that was long ago. */

@@ -1,12 +1,12 @@
 "use client";
 
 import { MotionConfig } from "motion/react";
-import { useLayoutEffect } from "react";
 import { deskTop, shell } from "@/lib/timeline";
 import { useRehearsal } from "@/lib/use-rehearsal";
+import { Boot } from "./boot";
 import { ClosingChat } from "./closing-chat";
 import { Desktop } from "./desktop";
-import { Avatar, MenuBar } from "./menu-bar";
+import { MenuBar } from "./menu-bar";
 import { DeskWallpaper, Opening, useBeat } from "./opening";
 import { useOS } from "./os-provider";
 import { PointerLabel } from "./pointer-label";
@@ -17,10 +17,10 @@ export function Home() {
   const { t, phase } = useOS();
   const beat = useBeat();
   useRehearsal(beat, phase);
-  // The page works from here on, so the loading screen may go. The layout's script holds it.
-  useLayoutEffect(() => document.documentElement.classList.remove("hold"), []);
   return (
     <MotionConfig reducedMotion="user">
+      {/* First, or a slow connection shows the page before the screen that is to cover it. */}
+      <Boot />
       <DeskWallpaper beat={beat} />
       <MenuBar />
       <main>
@@ -32,12 +32,6 @@ export function Home() {
           <WindowMorph beat={beat} />
         </div>
       </main>
-      <div
-        aria-hidden
-        className="boot pointer-events-none fixed inset-0 z-55 grid place-items-center"
-      >
-        <Avatar className="size-44 rounded-[26%]! shadow-xl" />
-      </div>
       <ProjectGhost />
       <PointerLabel />
     </MotionConfig>
