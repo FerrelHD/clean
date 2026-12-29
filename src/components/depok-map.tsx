@@ -30,7 +30,12 @@ function createBluePin() {
 
   const pulse = document.createElement("span");
   pulse.style.cssText =
-    "position:absolute;width:44px;height:44px;border-radius:9999px;background:rgba(10,132,255,0.34);transform:scaleY(0.66);animation:ping 2.6s cubic-bezier(0,0,0.2,1) infinite;";
+    "position:absolute;width:44px;height:44px;border-radius:9999px;background:rgba(10,132,255,0.34);transform:scaleY(0.66);";
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+    pulse.animate(
+      { transform: ["scale(0.6, 0.4)", "scale(1.7, 1.12)"], opacity: [1, 0] },
+      { duration: 2600, iterations: Infinity, easing: "cubic-bezier(0, 0, 0.2, 1)" },
+    );
 
   const dot = document.createElement("span");
   dot.style.cssText =
