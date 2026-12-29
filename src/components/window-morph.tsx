@@ -359,8 +359,9 @@ export function WindowMorph({ beat }: { beat: MotionValue<number> }) {
           </span>
         </span>
         <span {...look("bubble")}>
-          <span className={`${bubble} flex! items-center px-[1em]! text-xl`}>
-            <span className="whitespace-nowrap">{t.anything}</span>
+          {/* As large as the real one, and broken into the same lines, however wide this is now. */}
+          <span className={`${bubble} flex! items-center px-[1em]! text-lg sm:text-xl`}>
+            <span className="w-max max-w-[calc(min(78vw,30rem)-2em)] shrink-0">{t.anything}</span>
           </span>
         </span>
       </motion.div>
