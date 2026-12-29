@@ -349,42 +349,73 @@
   }
 }
 
-/*
- * Wallpaper, see wallpaper.tsx. The clock hangs in the middle, so on a wide screen the picture keeps
- * to the right, which leaves his face to the left of the digits. A very wide one also enlarges it.
- */
-.wallpaper {
+/* Wallpaper, see wallpaper.tsx. He hangs in the middle of every screen. */
+.wallpaper,
+.lock-front {
   container-type: size;
   overflow: hidden;
+}
+.wallpaper {
   background: #2b2620;
+}
+.photo,
+.lock-shade,
+.lock-figure {
+  --height: max(101cqh, 41.5cqw);
 }
 .photo {
   position: absolute;
   top: 0;
-  right: 0;
-  width: max(251.6cqh, 103cqw + 56cqh);
+  left: 50%;
+  height: var(--height);
   aspect-ratio: 5433 / 2160;
+  translate: -48.17%;
   background: url("/spider-man.avif") 0 0 / 100% 100%;
 }
-.dark .wallpaper::after {
+.dark :is(.wallpaper, .lock-figure)::after {
   content: "";
   position: absolute;
   inset: 0;
   background: rgb(8 8 14 / 0.45);
 }
-/* A tall screen gets its own cut of the picture, hung low enough to leave the clock above his head. */
+/* A tall screen gets its own cut of the picture. */
 @media (max-aspect-ratio: 1/1) {
   .photo {
-    top: calc(2rem + min(25cqw, 21cqh) - 5.5cqh);
-    right: auto;
-    left: 50%;
-    width: 101cqh;
-    margin-left: -50.5cqh;
     aspect-ratio: 1;
-    background:
-      linear-gradient(#2b2620, rgb(43 38 32 / 0) 14%),
-      url("/spider-man-tall.avif") 0 0 / 100% 100%;
+    translate: -50%;
+    background-image: url("/spider-man-tall.avif");
   }
+}
+/* The clock of the lock screen, between the wallpaper and him. Both masks are squares around him. */
+.lock-clock {
+  position: absolute;
+  inset: 3.1svh 0 auto;
+}
+.lock-time {
+  margin-top: -0.07em;
+  font-size: min(33vw, 33svh);
+}
+.lock-front,
+.lock-shade,
+.lock-figure {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.lock-shade,
+.lock-figure {
+  mask: url("/spider-man-mask.avif") 50% 0 / var(--height) var(--height) no-repeat;
+}
+.lock-shade {
+  mask-image: url("/spider-man-shade.avif");
+  color: #1a0d08;
+}
+/* Takes some of the glare from behind the digits. */
+.lock > .wallpaper .photo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(62cqh 40cqh at 48% 22%, rgb(25 18 10 / 0.38), transparent);
 }
 /* Turns around the middle of the notification, which sits at three quarters of the screen. */
 .note-nudge {

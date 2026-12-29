@@ -37,6 +37,19 @@ export function Lock({ beat, hand }: { beat: MotionValue<number>; hand: ReturnTy
     },
   });
 
+  const clock = (
+    <div className="lock-clock">
+      <p className="text-lg font-medium sm:text-2xl">
+        {format({ weekday: "long", month: "long", day: "numeric" })}
+      </p>
+      <p className="lock-time leading-[1.02] font-semibold tracking-[-.02em] tabular-nums">
+        <Rolling
+          text={now ? format({ hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).replace(".", ":") : "00:00"}
+        />
+      </p>
+    </div>
+  );
+
   return (
     <motion.section
       inert={!locked}
@@ -48,18 +61,16 @@ export function Lock({ beat, hand }: { beat: MotionValue<number>; hand: ReturnTy
       }
       transition={{ type: "spring", duration: 0.95, bounce: 0 }}
       // Its round corners wait just below the screen, so they are there from the first pixel.
-      className="lock absolute inset-x-0 top-0 -bottom-14 z-20 flex flex-col items-center overflow-hidden rounded-b-[56px] px-4 pt-[7svh] pb-[calc(25svh+3.5rem)] text-center text-white shadow-2xl"
+      className="lock absolute inset-x-0 top-0 -bottom-14 z-20 flex flex-col items-center overflow-hidden rounded-b-[56px] px-4 pb-[calc(25svh+3.5rem)] text-center text-white shadow-2xl"
     >
       <Wallpaper />
-      <div className="relative">
-        <p className="text-lg font-medium sm:text-2xl">
-          {format({ weekday: "long", month: "long", day: "numeric" })}
-        </p>
-        <p className="text-[min(25vw,21svh)] leading-[1.02] font-semibold tracking-[-.04em] tabular-nums">
-          <Rolling
-            text={now ? format({ hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).replace(".", ":") : "00:00"}
-          />
-        </p>
+      {clock}
+      {/* He hangs in front of the clock, and throws a shadow on it: the same digits, dark, seen only around him. */}
+      <div aria-hidden className="lock-front">
+        <div className="lock-shade">{clock}</div>
+        <div className="lock-figure">
+          <div className="photo" />
+        </div>
       </div>
       {/* The visible notification is the morph above this sheet. This holds its spot and its click. */}
       <button
