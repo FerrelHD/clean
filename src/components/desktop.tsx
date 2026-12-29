@@ -18,6 +18,7 @@ import { journey, stack } from "@/data/site";
 import { useGenie } from "@/lib/genie";
 import { tracks } from "@/lib/music";
 import { cues, fitDesk } from "@/lib/timeline";
+import { slotRect } from "@/lib/use-box";
 import { useCue } from "@/lib/use-cue";
 import { Maps } from "./apps/maps";
 import { Messages } from "./apps/messages";
@@ -192,6 +193,37 @@ function useArrival(beat: MotionValue<number>, order: number) {
   return { "--arrive": p } as React.CSSProperties;
 }
 
+/**
+ * Pulls a widget in behind the folder as the window goes back into it, from 0 to 1 in `--tuck`.
+ * `--to-x` and `--to-y` are how far that is from its own place.
+ */
+function useTuck(beat: MotionValue<number>, order: number) {
+  const ref = useRef<HTMLDivElement>(null);
+  const tuck = useMotionValue(0);
+  const calm = useReducedMotionConfig();
+  useEffect(() => {
+    let away = beat.get() < cues.desk;
+    return beat.on("change", (b) => {
+      if (b < cues.desk === away) return;
+      away = !away;
+      const el = ref.current!;
+      const desk = document.getElementById("desk")!;
+      if (!away) {
+        // Out of sight it starts behind the window again. Turned back on the way, it returns from there.
+        if (calm || tuck.get() > 0.99) tuck.jump(0);
+        else animate(tuck, 0, { duration: 0.3 });
+        return;
+      }
+      const folder = slotRect("folder", desk);
+      if (calm || !folder) return;
+      el.style.setProperty("--to-x", `${folder.x + folder.w / 2 - el.offsetLeft - el.offsetWidth / 2}px`);
+      el.style.setProperty("--to-y", `${folder.y + folder.h * 0.6 - el.offsetTop - el.offsetHeight / 2}px`);
+      animate(tuck, 1, { duration: 0.5, ease: [0.4, 0, 0.3, 1], delay: order * 0.025 });
+    });
+  }, [beat, tuck, calm, order]);
+  return { ref, style: { "--tuck": tuck } as React.CSSProperties };
+}
+
 function Arrive({
   beat,
   order,
@@ -203,8 +235,9 @@ function Arrive({
   className: string;
   children: React.ReactNode;
 }) {
+  const { ref, style } = useTuck(beat, order);
   return (
-    <motion.div style={useArrival(beat, order)} className={className}>
+    <motion.div ref={ref} style={{ ...useArrival(beat, order), ...style }} className={className}>
       {children}
     </motion.div>
   );

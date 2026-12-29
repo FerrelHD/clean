@@ -102,6 +102,11 @@
   inherits: false;
   initial-value: 0;
 }
+@property --tuck {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
 @property --v {
   syntax: "<number>";
   inherits: false;
@@ -415,12 +420,17 @@
 }
 
 @media (min-width: 1024px) {
-  /* The widgets wait right behind the window, which covers them, and slide out from there. */
+  /* The widgets wait right behind the window, which covers them, and slide out from there. On the
+     way back they shrink in behind the folder with it, see useTuck in desktop.tsx. */
   .from-left,
   .from-right {
     --way: calc((1 - var(--arrive)) * (100% + 2rem));
-    opacity: clamp(0, var(--arrive) * 12, 1);
-    transform: translateX(var(--way)) scale(calc(0.9 + var(--arrive) * 0.1));
+    opacity: clamp(0, max(var(--arrive) * 12, min(var(--tuck) * 20, (1 - var(--tuck)) * 12)), 1);
+    transform: translate(
+        calc(var(--way) * (1 - var(--tuck)) + var(--to-x, 0px) * var(--tuck)),
+        calc(var(--to-y, 0px) * var(--tuck))
+      )
+      scale(calc((0.9 + var(--arrive) * 0.1) * (1 - var(--tuck) * 0.74)));
   }
   .from-right {
     --way: calc((var(--arrive) - 1) * (100% + 2rem));
