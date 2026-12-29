@@ -1,6 +1,5 @@
 "use client";
 
-import { FastForward, Pause, Play, Rewind } from "lucide-react";
 import {
   AnimatePresence,
   animate,
@@ -281,64 +280,29 @@ function Stack() {
   );
 }
 
+/** The current track as a small music widget, which opens the player. */
 function NowPlaying() {
   const { t, music, openApp } = useOS();
   const track = tracks[music.index];
-  const Icon = music.playing ? Pause : Play;
-  const [progress, setProgress] = useState(0);
-
-  useEffect(() => {
-    if (!music.playing) return;
-    const sync = () => {
-      const total = music.length();
-      setProgress(total ? Math.min(100, (music.elapsed() / total) * 100) : 0);
-    };
-    sync();
-    const id = setInterval(sync, 250);
-    return () => clearInterval(id);
-  }, [music]);
-
-  const btn = "grid size-8 place-items-center rounded-full transition-colors hover:bg-ink/8 active:scale-95";
-
   return (
-    <section className={`${card} flex flex-col p-4`}>
-      <h2 className="shrink-0 text-xs font-medium text-soft">{t.nowPlaying}</h2>
-      {/* The cover takes whatever height is left, and stays square. */}
-      <div className="my-2 min-h-0 flex-1">
-        <button
-          type="button"
-          onClick={() => openApp("music")}
-          aria-label={t.openPlayer}
-          data-cursor={t.cursor.open}
-          style={{ backgroundImage: `url("${track.cover}")` }}
-          className="block aspect-square h-full max-w-full rounded-xl bg-side bg-cover bg-center shadow-md ring-1 ring-black/10 transition-transform hover:scale-[1.03] active:scale-97 dark:ring-white/12"
-        />
-      </div>
-      <p className="truncate text-[13px] leading-tight font-semibold">{track.title}</p>
-      <p className="mt-0.5 truncate text-xs text-soft">{track.artist}</p>
-      <div className="mt-2 h-1 shrink-0 overflow-hidden rounded-full bg-ink/12" aria-hidden>
-        <span
-          className="block h-full rounded-full bg-music transition-[width] duration-200"
-          style={{ width: `${progress}%` }}
-        />
-      </div>
-      <div className="mt-1.5 -mb-1.5 flex shrink-0 items-center justify-between">
-        <button type="button" aria-label={t.prev} onClick={() => music.skip(-1)} className={btn}>
-          <Rewind className="size-4 fill-current" />
-        </button>
-        <button
-          type="button"
-          data-cursor={music.playing ? t.cursor.pause : t.cursor.play}
-          onClick={music.toggle}
-          aria-label={`${music.playing ? t.pause : t.play}: ${track.title}`}
-          className={btn}
-        >
-          <Icon className={`size-5 fill-current ${music.playing ? "" : "translate-x-px"}`} />
-        </button>
-        <button type="button" aria-label={t.next} onClick={() => music.skip(1)} className={btn}>
-          <FastForward className="size-4 fill-current" />
-        </button>
-      </div>
+    <section aria-label={t.nowPlaying} className={card}>
+      <button
+        type="button"
+        onClick={() => openApp("music")}
+        aria-label={`${t.openPlayer}: ${track.title}, ${track.artist}`}
+        data-cursor={t.cursor.open}
+        className="group flex size-full flex-col p-4 text-left"
+      >
+        {/* The cover is the largest square that fits above the text. */}
+        <span className="mb-3 block min-h-0 w-full flex-1 [container-type:size]">
+          <span
+            style={{ backgroundImage: `url("${track.cover}")` }}
+            className="block size-[min(100cqw,100cqh)] rounded-xl bg-side bg-cover bg-center shadow-md ring-1 ring-black/10 transition-transform group-hover:scale-[1.03] group-active:scale-97 dark:ring-white/12"
+          />
+        </span>
+        <span className="block w-full truncate text-[15px] leading-tight font-semibold">{track.title}</span>
+        <span className="mt-0.5 block w-full truncate text-sm text-soft">{track.artist}</span>
+      </button>
     </section>
   );
 }
