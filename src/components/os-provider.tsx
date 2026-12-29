@@ -17,6 +17,11 @@ import { keepPlace, scrollPage, startSmoothScroll } from "@/lib/smooth-scroll";
 import { beatSize, scenes, scrollAt } from "@/lib/timeline";
 
 export type AppId = "work" | "notes" | "music" | "terminal" | "photos";
+export type WindowAction = {
+  type: "open" | "restore" | "minimize" | "close" | "reset";
+  id?: AppId;
+  seq: number;
+};
 export type Place = "top" | "about" | "work" | "chat";
 /**
  * Every visit starts with the lock screen and the chat, before the page can scroll. "recall" is
@@ -31,8 +36,13 @@ type OS = {
   t: Dict;
   dark: boolean;
   toggleDark: () => void;
-  app: AppId;
+  app: AppId | null;
+  minimized: AppId[];
+  lastAction: WindowAction;
   openApp: (app: AppId) => void;
+  minimizeApp: (app: AppId) => void;
+  closeApp: () => void;
+  resetMinimized: () => void;
   goTo: (place: Place, smooth?: boolean) => void;
   atHome: boolean;
   phase: Phase;
@@ -104,7 +114,11 @@ export function OSProvider({ lang, children }: { lang: Lang; children: React.Rea
   const home = `/${lang}`;
   const atHome = usePathname() === home;
   const dark = useSyncExternalStore(watchTheme, readDark, () => false);
-  const [app, setApp] = useState<AppId>("work");
+  const [win, setWin] = useState<{ app: AppId | null; minimized: AppId[]; lastAction: WindowAction }>({
+    app: "work",
+    minimized: [],
+    lastAction: { type: "reset", seq: 0 },
+  });
 
   const [device, setDevice] = useState<Device | null>(null);
   const [chosen, choose] = useState<Phase | null>(() => (atHome ? null : "hero"));
@@ -145,7 +159,7 @@ export function OSProvider({ lang, children }: { lang: Lang; children: React.Rea
 
   const goTo = useCallback(
     (place: Place, smooth = true) => {
-      setApp("work");
+      setWin((s) => ({ app: "work", minimized: [], lastAction: { type: "reset", seq: s.lastAction.seq + 1 } }));
       setPhase("hero");
       setDevice(null);
       if (!atHome) router.push(home, { scroll: false });
@@ -157,10 +171,60 @@ export function OSProvider({ lang, children }: { lang: Lang; children: React.Rea
   const openApp = useCallback(
     (next: AppId) => {
       if (!atHome) goTo("work", false);
-      setApp(next);
+      setWin((s) => {
+        if (s.app === next && !s.minimized.includes(next)) return s;
+        const wasMinimized = s.minimized.includes(next);
+        return {
+          app: next,
+          minimized: s.minimized.filter((x) => x !== next),
+          lastAction: { type: wasMinimized ? "restore" : "open", id: next, seq: s.lastAction.seq + 1 },
+        };
+      });
     },
     [atHome, goTo],
   );
+
+  const minimizeApp = useCallback((id: AppId) => {
+    setWin((s) => {
+      const nextMin = s.minimized.includes(id) ? s.minimized : [...s.minimized, id];
+      const nextApp =
+        id === "work"
+          ? s.app === "work"
+            ? null
+            : s.app
+          : s.app === id
+            ? nextMin.includes("work")
+              ? null
+              : "work"
+            : s.app;
+      return {
+        app: nextApp,
+        minimized: nextMin,
+        lastAction: { type: "minimize", id, seq: s.lastAction.seq + 1 },
+      };
+    });
+  }, []);
+
+  const closeApp = useCallback(() => {
+    setWin((s) => {
+      if (!s.app || s.app === "work") return s;
+      const closing = s.app;
+      const nextMin = s.minimized.filter((x) => x !== closing);
+      return {
+        app: nextMin.includes("work") ? null : "work",
+        minimized: nextMin,
+        lastAction: { type: "close", id: closing, seq: s.lastAction.seq + 1 },
+      };
+    });
+  }, []);
+
+  const resetMinimized = useCallback(() => {
+    setWin((s) =>
+      s.minimized.length === 0 && s.app === "work"
+        ? s
+        : { app: "work", minimized: [], lastAction: { type: "reset", seq: s.lastAction.seq + 1 } },
+    );
+  }, []);
 
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -194,8 +258,27 @@ export function OSProvider({ lang, children }: { lang: Lang; children: React.Rea
   );
 
   const value = useMemo(
-    () => ({ lang, t: dict[lang], dark, toggleDark, app, openApp, goTo, atHome, phase, setPhase, device, setDevice, music }),
-    [lang, dark, toggleDark, app, openApp, goTo, atHome, phase, setPhase, device, music],
+    () => ({
+      lang,
+      t: dict[lang],
+      dark,
+      toggleDark,
+      app: win.app,
+      minimized: win.minimized,
+      lastAction: win.lastAction,
+      openApp,
+      minimizeApp,
+      closeApp,
+      resetMinimized,
+      goTo,
+      atHome,
+      phase,
+      setPhase,
+      device,
+      setDevice,
+      music,
+    }),
+    [lang, dark, toggleDark, win, openApp, minimizeApp, closeApp, resetMinimized, goTo, atHome, phase, setPhase, device, music],
   );
   return <Context value={value}>{children}</Context>;
 }

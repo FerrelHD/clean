@@ -2,9 +2,13 @@
 
 import { Pause, Play } from "lucide-react";
 import {
+  AnimatePresence,
+  animate,
   motion,
   useMotionValue,
   useMotionValueEvent,
+  usePresence,
+  useReducedMotionConfig,
   useSpring,
   useTransform,
   type MotionValue,
@@ -13,6 +17,7 @@ import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { logos } from "@/data/logos";
 import { journey, site, stack } from "@/data/site";
+import { animateGenie, clearGenieStyles } from "@/lib/genie";
 import { tracks } from "@/lib/music";
 import { cues, fitDesk } from "@/lib/timeline";
 import { useCue } from "@/lib/use-cue";
@@ -23,16 +28,96 @@ import { Terminal } from "./apps/terminal";
 import { Work } from "./apps/work";
 import { AppIcon, LogoTile, type AppIconId } from "./icons";
 import { Disc } from "./menu-bar";
-import { useOS } from "./os-provider";
+import { useOS, type AppId } from "./os-provider";
 
 const apps = { notes: Notes, music: Music, terminal: Terminal, photos: Photos };
 
+function GenieOverlay({
+  id,
+  targetSelector,
+  children,
+}: {
+  id: AppId;
+  targetSelector: string;
+  children: React.ReactNode;
+}) {
+  const { lastAction } = useOS();
+  const calm = Boolean(useReducedMotionConfig());
+  const [isPresent, safeToRemove] = usePresence();
+  const ref = useRef<HTMLDivElement>(null);
+  const entered = useRef(false);
+
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || entered.current) return;
+    entered.current = true;
+    if (lastAction.type === "restore" && lastAction.id === id) {
+      return animateGenie(el, targetSelector, "restore", { calm });
+    }
+    if (calm) {
+      const c = animate(el, { opacity: [0, 1] }, { duration: 0.16 });
+      return () => c.stop();
+    }
+    const target = document.querySelector<HTMLElement>(targetSelector);
+    const w = el.getBoundingClientRect();
+    const d = target?.getBoundingClientRect();
+    const dx = d ? (d.left + d.width / 2 - (w.left + w.width / 2)) * 0.22 : 0;
+    const dy = d ? Math.min(Math.max((d.top + d.height / 2 - w.bottom) * 0.22, 20), 52) : 28;
+    const c = animate(
+      el,
+      { x: [dx, 0], y: [dy, 0], scale: [0.92, 1], opacity: [0, 1] },
+      { type: "spring", bounce: 0.18, duration: 0.4 },
+    );
+    return () => c.stop();
+  }, [calm, id, lastAction.id, lastAction.type, targetSelector]);
+
+  useLayoutEffect(() => {
+    if (isPresent) return;
+    const el = ref.current;
+    if (!el) {
+      safeToRemove();
+      return;
+    }
+    if (lastAction.type === "minimize" && lastAction.id === id) {
+      return animateGenie(el, targetSelector, "minimize", { calm, onComplete: safeToRemove });
+    }
+    let cancelled = false;
+    const c = animate(
+      el,
+      calm ? { opacity: 0 } : { opacity: 0, scale: 0.94, y: 14 },
+      { duration: lastAction.type === "reset" ? 0.1 : 0.18, ease: [0.4, 0, 1, 1] },
+    );
+    c.then(() => {
+      if (!cancelled) safeToRemove();
+    });
+    return () => {
+      cancelled = true;
+      c.stop();
+    };
+  }, [isPresent, calm, id, lastAction.id, lastAction.type, safeToRemove, targetSelector]);
+
+  return (
+    <div ref={ref} className="fixed inset-x-3 top-18 bottom-26 z-40 lg:absolute lg:inset-0">
+      {children}
+    </div>
+  );
+}
+
 export function Desktop({ beat }: { beat: MotionValue<number> }) {
-  const { app, openApp } = useOS();
+  const { app, minimized, lastAction, closeApp, resetMinimized } = useOS();
+  const calm = Boolean(useReducedMotionConfig());
   const [on, setOn] = useState(false);
-  useMotionValueEvent(beat, "change", (b) => setOn(b >= cues.desk && b < cues.chat));
-  const App = app === "work" ? null : apps[app];
+  useMotionValueEvent(beat, "change", (b) => {
+    const active = b >= cues.desk && b < cues.chat;
+    setOn(active);
+    if (!active) resetMinimized();
+  });
+  const overlayApp = app && app !== "work" ? app : null;
+  const App = overlayApp ? apps[overlayApp] : null;
+  const workMinimized = minimized.includes("work");
   const root = useRef<HTMLElement>(null);
+  const workWrap = useRef<HTMLDivElement>(null);
+  const prevWorkMin = useRef(false);
 
   useLayoutEffect(() => {
     fitDesk();
@@ -43,11 +128,24 @@ export function Desktop({ beat }: { beat: MotionValue<number> }) {
   }, []);
 
   useEffect(() => {
-    if (app === "work") return;
-    const close = (e: KeyboardEvent) => e.key === "Escape" && openApp("work");
+    if (!overlayApp) return;
+    const close = (e: KeyboardEvent) => e.key === "Escape" && closeApp();
     window.addEventListener("keydown", close);
     return () => window.removeEventListener("keydown", close);
-  }, [app, openApp]);
+  }, [overlayApp, closeApp]);
+
+  useLayoutEffect(() => {
+    const el = workWrap.current;
+    if (!el || prevWorkMin.current === workMinimized) return;
+    prevWorkMin.current = workMinimized;
+
+    if (lastAction.type === "reset") {
+      clearGenieStyles(el);
+      if (workMinimized) el.style.opacity = "0";
+      return;
+    }
+    return animateGenie(el, '[data-dock-id="work"]', workMinimized ? "minimize" : "restore", { calm });
+  }, [workMinimized, lastAction.type, calm]);
 
   return (
     <div className="desk-way">
@@ -70,26 +168,31 @@ export function Desktop({ beat }: { beat: MotionValue<number> }) {
           <div
             data-slot="window"
             className="desk-window relative z-1 max-lg:order-last lg:min-h-0">
-            <div inert={app !== "work"} className="h-full max-lg:*:min-h-svh">
+            <div
+              ref={workWrap}
+              inert={app !== "work" || workMinimized}
+              className={`h-full max-lg:*:min-h-svh ${workMinimized ? "pointer-events-none" : ""}`}
+            >
               <Work />
             </div>
-            {App && (
-              <>
-                <div
-                  className="fixed inset-0 z-30 bg-black/35 lg:hidden"
-                  onClick={() => openApp("work")}
-                />
+            <AnimatePresence>
+              {App && overlayApp && (
                 <motion.div
-                  key={app}
-                  initial={{ opacity: 0, scale: 0.94, y: 24 }}
-                  animate={{ opacity: 1, scale: 1, y: 0 }}
-                  transition={{ type: "spring", bounce: 0.2, duration: 0.45 }}
-                  className="fixed inset-x-3 top-18 bottom-26 z-40 lg:absolute lg:inset-0"
-                >
+                  key={`${overlayApp}-backdrop`}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.2 }}
+                  className="fixed inset-0 z-30 bg-black/35 lg:hidden"
+                  onClick={closeApp}
+                />
+              )}
+              {App && overlayApp && (
+                <GenieOverlay key={overlayApp} id={overlayApp} targetSelector={`[data-dock-id="${overlayApp}"]`}>
                   <App />
-                </motion.div>
-              </>
-            )}
+                </GenieOverlay>
+              )}
+            </AnimatePresence>
           </div>
           <div className="grid grid-cols-2 gap-3 lg:min-h-0 lg:grid-cols-1 lg:grid-rows-2 lg:gap-5 lg:[&>*]:min-h-0">
             <Arrive beat={beat} order={1} className="from-right grid">
@@ -141,40 +244,45 @@ function Arrive({
 }
 
 const card = "relative h-60 overflow-hidden rounded-3xl bg-panel shadow-window lg:h-auto";
-const fade = "[mask-image:linear-gradient(#000_82%,transparent)]";
 
 function Journey() {
   const { t, lang } = useOS();
   return (
-    <section className={`${card} p-4`}>
-      <h2 className="text-xs font-medium text-soft">{t.journey}</h2>
-      <ol className={`relative mt-2.5 h-full space-y-2.5 pl-5 text-[13px] leading-tight ${fade}`}>
-        <span className="line-in absolute top-1.5 bottom-6 left-[5px] w-px bg-linear-to-b from-accent to-transparent" />
-        <li className="row-in relative">
-          <span className="absolute top-0.5 -left-5 size-[11px] rounded-full bg-accent ring-3 ring-accent/20" />
-          <p className="font-semibold">Exzellenz</p>
-          <p className="mt-0.5 text-xs text-soft">Fullstack Developer</p>
-        </li>
-        <li style={{ "--i": 1 } as React.CSSProperties} className="row-in relative">
-          <span className="absolute top-1 -left-[17px] size-[5px] rounded-full bg-ghost" />
-          Universitas Gunadarma
-          <span className="block text-xs text-soft">{t.degree}</span>
-        </li>
-        {journey.map((j, i) => (
-          <li key={j.slug} style={{ "--i": i + 2 } as React.CSSProperties} className="row-in relative">
-            <span className="absolute top-1 -left-[17px] size-[5px] rounded-full bg-ghost" />
-            <Link
-              href={`/${lang}/work/${j.slug}`}
-              scroll={false}
-              data-cursor={t.cursor.view}
-              className="block after:absolute after:-inset-1 hover:text-accent-ink"
-            >
-              {j.title}
-              <span className="block text-xs text-soft">{j.role[lang]}</span>
-            </Link>
+    <section className={`${card} flex flex-col`}>
+      <h2 className="shrink-0 p-4 pb-2 text-xs font-medium text-soft">{t.journey}</h2>
+      <div
+        tabIndex={0}
+        aria-label={t.journey}
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-0.5 pb-4 [scrollbar-width:none]"
+      >
+        <ol className="relative space-y-2.5 pl-5 text-[13px] leading-tight">
+          <span className="line-in absolute top-1.5 bottom-2 left-[5px] w-px bg-linear-to-b from-accent via-line to-transparent" />
+          <li className="row-in relative">
+            <span className="absolute top-0.5 -left-5 size-[11px] rounded-full bg-accent ring-3 ring-accent/20" />
+            <p className="font-semibold">Exzellenz</p>
+            <p className="mt-0.5 text-xs text-soft">Fullstack Developer</p>
           </li>
-        ))}
-      </ol>
+          <li style={{ "--i": 1 } as React.CSSProperties} className="row-in relative">
+            <span className="absolute top-1 -left-[17px] size-[5px] rounded-full bg-ghost" />
+            Universitas Gunadarma
+            <span className="block text-xs text-soft">{t.degree}</span>
+          </li>
+          {journey.map((j, i) => (
+            <li key={j.slug} style={{ "--i": i + 2 } as React.CSSProperties} className="row-in relative">
+              <span className="absolute top-1 -left-[17px] size-[5px] rounded-full bg-ghost" />
+              <Link
+                href={`/${lang}/work/${j.slug}`}
+                scroll={false}
+                data-cursor={t.cursor.view}
+                className="block after:absolute after:-inset-1 hover:text-accent-ink"
+              >
+                {j.title}
+                <span className="block text-xs text-soft">{j.role[lang]}</span>
+              </Link>
+            </li>
+          ))}
+        </ol>
+      </div>
     </section>
   );
 }
@@ -268,7 +376,7 @@ function DepokMap() {
 const featured = { slug: "charles-leclerc", title: "Charles Leclerc #16" };
 
 function Dock({ beat }: { beat: MotionValue<number> }) {
-  const { t, lang, app, openApp, goTo } = useOS();
+  const { t, lang, app, minimized, lastAction, openApp, goTo } = useOS();
   const mouse = useMotionValue(Infinity);
   const items: { id: AppIconId; label: string }[] = [
     { id: "work", label: t.folder },
@@ -289,16 +397,30 @@ function Dock({ beat }: { beat: MotionValue<number> }) {
         onPointerLeave={() => mouse.set(Infinity)}
         className="flex h-16 items-end gap-0.5 rounded-[1.4rem] border border-white/30 bg-white/60 px-1.5 pb-1.5 shadow-window backdrop-blur-xl backdrop-saturate-150 sm:h-18 lg:bg-white/40 sm:gap-1.5 sm:px-2.5 dark:border-white/10 dark:bg-black/50"
       >
-        {items.map(({ id, label }, i) => (
-          <DockIcon key={id} beat={beat} index={i} id={id} label={label} mouse={mouse} active={id === app}>
-            <button
-              type="button"
-              aria-label={label}
-              className="absolute inset-0 rounded-2xl"
-              onClick={() => (id === "chat" ? goTo("chat") : openApp(id as "work"))}
-            />
-          </DockIcon>
-        ))}
+        {items.map(({ id, label }, i) => {
+          const isMin = id !== "chat" && minimized.includes(id as AppId);
+          const bounce = lastAction.type === "minimize" && lastAction.id === id ? lastAction.seq : 0;
+          return (
+            <DockIcon
+              key={id}
+              beat={beat}
+              index={i}
+              id={id}
+              label={label}
+              mouse={mouse}
+              active={id === app}
+              minimized={isMin}
+              bounce={bounce}
+            >
+              <button
+                type="button"
+                aria-label={label}
+                className="absolute inset-0 rounded-2xl"
+                onClick={() => (id === "chat" ? goTo("chat") : openApp(id as AppId))}
+              />
+            </DockIcon>
+          );
+        })}
         <span className="mx-1 h-11 w-px self-center bg-ink/20" />
         <DockIcon beat={beat} index={items.length} id="leclerc" label={featured.title} mouse={mouse}>
           <Link
@@ -320,6 +442,8 @@ function DockIcon({
   label,
   mouse,
   active,
+  minimized,
+  bounce = 0,
   children,
 }: {
   beat: MotionValue<number>;
@@ -328,9 +452,13 @@ function DockIcon({
   label: string;
   mouse: MotionValue<number>;
   active?: boolean;
+  minimized?: boolean;
+  bounce?: number;
   children: React.ReactNode;
 }) {
   const ref = useRef<HTMLSpanElement>(null);
+  const art = useRef<HTMLSpanElement>(null);
+  const calm = useReducedMotionConfig();
   const target = useTransform(mouse, (x) => {
     const box = ref.current?.getBoundingClientRect();
     if (!box || !Number.isFinite(x)) return 1;
@@ -339,17 +467,35 @@ function DockIcon({
   const grow = useSpring(target, { stiffness: 320, damping: 26, mass: 0.3 });
   const width = useTransform(grow, (g) => `calc(var(--size) * ${g})`);
   const arrival = useArrival(beat, 5.5 + index * 0.55);
+
+  useEffect(() => {
+    if (!bounce || calm || !art.current) return;
+    const controls = animate(
+      art.current,
+      { y: [0, -7, 0] },
+      { duration: 0.34, delay: 0.3, ease: [0.22, 1, 0.36, 1] },
+    );
+    return () => controls.stop();
+  }, [bounce, calm]);
+
   return (
     <motion.span
       ref={ref}
+      data-dock-id={id}
       style={{ ...arrival, width }}
       className="dock-icon group/dock relative block aspect-square shrink-0 [--size:min(2.75rem,11vw)] active:brightness-90 sm:[--size:3.35rem]"
     >
-      <AppIcon id={id} className="size-full drop-shadow-md" />
+      <span ref={art} className="block size-full">
+        <AppIcon id={id} className="size-full drop-shadow-md" />
+      </span>
       <span className="glass pointer-events-none absolute bottom-[112%] left-1/2 hidden lg:block -translate-x-1/2 rounded-lg px-2.5 py-1 text-xs font-medium whitespace-nowrap opacity-0 shadow-md transition-opacity group-hover/dock:opacity-100 group-has-focus-visible/dock:opacity-100">
         {label}
       </span>
-      {active && <span className="absolute -bottom-1 left-1/2 size-1 -translate-x-1/2 rounded-full bg-ink" />}
+      {(active || minimized) && (
+        <span
+          className={`absolute -bottom-1 left-1/2 size-1 -translate-x-1/2 rounded-full ${active ? "bg-ink" : "bg-ink/40"}`}
+        />
+      )}
       {children}
     </motion.span>
   );

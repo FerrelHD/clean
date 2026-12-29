@@ -96,11 +96,22 @@ export function AppIcon({ id, className }: { id: AppIconId; className?: string }
   );
 }
 
-export function TrafficLights({ onClose, label }: { onClose?: () => void; label?: string }) {
+export function TrafficLights({
+  onClose,
+  label,
+  onMinimize,
+  minimizeLabel,
+}: {
+  onClose?: () => void;
+  label?: string;
+  onMinimize?: () => void;
+  minimizeLabel?: string;
+}) {
   const dot = "relative block size-3 rounded-full shadow-[inset_0_0_0_.5px_rgb(0_0_0/.2)]";
+  const interactive = Boolean(onClose || onMinimize);
   // Drawn, not typed: a character sits wherever its font puts it.
-  const sign = (d: string) =>
-    onClose && (
+  const sign = (d: string, show = interactive) =>
+    show && (
       <svg
         viewBox="0 0 12 12"
         aria-hidden
@@ -113,13 +124,24 @@ export function TrafficLights({ onClose, label }: { onClose?: () => void; label?
     <div className="group/lights flex items-center gap-2">
       {onClose ? (
         <button type="button" onClick={onClose} aria-label={label} className={`${dot} bg-[#ff5f57] after:absolute after:-inset-3.5`}>
-          {sign("M4 4l4 4M8 4l-4 4")}
+          {sign("M4 4l4 4M8 4l-4 4", true)}
         </button>
       ) : (
         <span className={`${dot} bg-[#ff5f57]`} />
       )}
-      <span className={`${dot} bg-[#febc2e]`}>{sign("M3.5 6h5")}</span>
-      <span className={`${dot} bg-[#28c840]`}>{sign("M6 3.5v5M3.5 6h5")}</span>
+      {onMinimize ? (
+        <button
+          type="button"
+          onClick={onMinimize}
+          aria-label={minimizeLabel}
+          className={`${dot} bg-[#febc2e] after:absolute after:-inset-3.5`}
+        >
+          {sign("M3.5 6h5", true)}
+        </button>
+      ) : (
+        <span className={`${dot} bg-[#febc2e]`}>{sign("M3.5 6h5", Boolean(onClose))}</span>
+      )}
+      <span className={`${dot} bg-[#28c840]`}>{sign("M6 3.5v5M3.5 6h5", Boolean(onClose))}</span>
     </div>
   );
 }
