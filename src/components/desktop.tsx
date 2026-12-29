@@ -1,6 +1,6 @@
 "use client";
 
-import { Pause, Play } from "lucide-react";
+import { FastForward, Pause, Play, Rewind } from "lucide-react";
 import {
   AnimatePresence,
   animate,
@@ -22,6 +22,7 @@ import { tracks } from "@/lib/music";
 import { cues, fitDesk } from "@/lib/timeline";
 import { useCue } from "@/lib/use-cue";
 import { Maps } from "./apps/maps";
+import { Messages } from "./apps/messages";
 import { Music } from "./apps/music";
 import { Notes } from "./apps/notes";
 import { Photos } from "./apps/photos";
@@ -29,10 +30,9 @@ import { Terminal } from "./apps/terminal";
 import { Work } from "./apps/work";
 import { MapCanvas } from "./depok-map";
 import { AppIcon, LogoTile, type AppIconId } from "./icons";
-import { Disc } from "./menu-bar";
 import { useOS, type AppId } from "./os-provider";
 
-const apps = { notes: Notes, music: Music, terminal: Terminal, photos: Photos, maps: Maps };
+const apps = { chat: Messages, notes: Notes, music: Music, terminal: Terminal, photos: Photos, maps: Maps };
 
 function GenieOverlay({
   id,
@@ -323,26 +323,93 @@ function Stack() {
 }
 
 function NowPlaying() {
-  const { t, music } = useOS();
+  const { t, music, openApp } = useOS();
   const track = tracks[music.index];
   const Icon = music.playing ? Pause : Play;
+  const [progress, setProgress] = useState(0);
+
+  useEffect(() => {
+    if (!music.playing) return;
+    const sync = () => {
+      const total = music.length();
+      setProgress(total ? Math.min(100, (music.elapsed() / total) * 100) : 0);
+    };
+    sync();
+    const id = setInterval(sync, 250);
+    return () => clearInterval(id);
+  }, [music]);
+
+  const btn =
+    "grid size-8 place-items-center rounded-full text-white/85 transition-colors hover:bg-white/15 hover:text-white active:scale-95";
+
   return (
-    <section className={`${card} p-4`}>
-      <h2 className="text-xs font-medium text-soft">{t.nowPlaying}</h2>
-      <p className="mt-1.5 line-clamp-2 text-sm leading-tight font-semibold">{track.title}</p>
-      <p className="text-xs text-soft">{track.artist}</p>
-      <button
-        type="button"
-        data-cursor={music.playing ? t.cursor.pause : t.cursor.play}
-        onClick={music.toggle}
-        aria-label={`${music.playing ? t.pause : t.play}: ${track.title}`}
-        className="group absolute -right-4 -bottom-5 size-40 rounded-full lg:-right-2 lg:-bottom-4 lg:size-44"
-      >
-        <Disc index={music.index} on={music.playing} className="size-full" />
-        <span className="absolute right-7 bottom-8 grid size-11 place-items-center rounded-full bg-panel text-ink shadow-lg transition-transform group-hover:scale-105 group-active:scale-95 lg:right-5 lg:bottom-7">
-          <Icon className="size-4.5 fill-current" />
-        </span>
-      </button>
+    <section className={`${card} relative flex flex-col justify-between bg-[#1c1c20]! p-4 text-white`}>
+      {/* Ambient Apple Music artwork backdrop */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -inset-6 bg-cover bg-center opacity-70 blur-2xl saturate-150 transition-[background-image] duration-700"
+        style={{ backgroundImage: `url("${track.cover}")` }}
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/30 via-black/45 to-black/75"
+      />
+
+      {/* Top row: album art + Apple Music open trigger */}
+      <div className="relative z-1 flex items-start justify-between gap-2">
+        <button
+          type="button"
+          onClick={() => openApp("music")}
+          aria-label={t.openPlayer}
+          data-cursor={t.cursor.open}
+          className="relative size-14 shrink-0 overflow-hidden rounded-xl bg-white/10 shadow-lg ring-1 ring-white/20 transition-transform hover:scale-105 active:scale-95"
+        >
+          <span
+            className="absolute inset-0 bg-cover bg-center"
+            style={{ backgroundImage: `url("${track.cover}")` }}
+          />
+        </button>
+        <button
+          type="button"
+          onClick={() => openApp("music")}
+          aria-label={t.openPlayer}
+          data-cursor={t.cursor.open}
+          className="rounded-full bg-white/15 px-2.5 py-1 text-[10px] font-semibold tracking-wide text-white/90 backdrop-blur-md transition-colors hover:bg-white/25"
+        >
+          {t.music}
+        </button>
+      </div>
+
+      {/* Bottom: track info + live progress bar + macOS transport controls */}
+      <div className="relative z-1 mt-auto pt-3">
+        <p className="truncate text-[13px] leading-tight font-semibold text-white">{track.title}</p>
+        <p className="mt-0.5 truncate text-xs text-white/75">{track.artist}</p>
+
+        <div className="mt-2.5 h-1 w-full overflow-hidden rounded-full bg-white/20" aria-hidden>
+          <span
+            className="block h-full rounded-full bg-white transition-[width] duration-200"
+            style={{ width: `${progress}%` }}
+          />
+        </div>
+
+        <div className="mt-2 flex items-center justify-center gap-1.5">
+          <button type="button" aria-label={t.prev} onClick={() => music.skip(-1)} className={btn}>
+            <Rewind className="size-3.5 fill-current" />
+          </button>
+          <button
+            type="button"
+            data-cursor={music.playing ? t.cursor.pause : t.cursor.play}
+            onClick={music.toggle}
+            aria-label={`${music.playing ? t.pause : t.play}: ${track.title}`}
+            className="grid size-9 place-items-center rounded-full bg-white text-[#141418] shadow-md transition-transform hover:scale-105 active:scale-95"
+          >
+            <Icon className={`size-4 fill-current ${music.playing ? "" : "translate-x-[1px]"}`} />
+          </button>
+          <button type="button" aria-label={t.next} onClick={() => music.skip(1)} className={btn}>
+            <FastForward className="size-3.5 fill-current" />
+          </button>
+        </div>
+      </div>
     </section>
   );
 }
@@ -371,7 +438,7 @@ function DepokMap() {
 const featured = { slug: "charles-leclerc", title: "Charles Leclerc #16" };
 
 function Dock({ beat }: { beat: MotionValue<number> }) {
-  const { t, lang, app, minimized, lastAction, openApp, goTo } = useOS();
+  const { t, lang, app, minimized, lastAction, openApp } = useOS();
   const mouse = useMotionValue(Infinity);
   const items: { id: AppIconId; label: string }[] = [
     { id: "work", label: t.folder },
@@ -393,7 +460,7 @@ function Dock({ beat }: { beat: MotionValue<number> }) {
         className="flex h-16 items-end gap-0.5 rounded-[1.4rem] border border-white/30 bg-white/60 px-1.5 pb-1.5 shadow-window backdrop-blur-xl backdrop-saturate-150 sm:h-18 lg:bg-white/40 sm:gap-1.5 sm:px-2.5 dark:border-white/10 dark:bg-black/50"
       >
         {items.map(({ id, label }, i) => {
-          const isMin = id !== "chat" && minimized.includes(id as AppId);
+          const isMin = minimized.includes(id as AppId);
           const bounce = lastAction.type === "minimize" && lastAction.id === id ? lastAction.seq : 0;
           return (
             <DockIcon
@@ -411,7 +478,7 @@ function Dock({ beat }: { beat: MotionValue<number> }) {
                 type="button"
                 aria-label={label}
                 className="absolute inset-0 rounded-2xl"
-                onClick={() => (id === "chat" ? goTo("chat") : openApp(id as AppId))}
+                onClick={() => openApp(id as AppId)}
               />
             </DockIcon>
           );

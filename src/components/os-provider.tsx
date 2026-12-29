@@ -16,7 +16,7 @@ import * as player from "@/lib/music";
 import { keepPlace, scrollPage, startSmoothScroll } from "@/lib/smooth-scroll";
 import { beatSize, scenes, scrollAt } from "@/lib/timeline";
 
-export type AppId = "work" | "notes" | "music" | "terminal" | "photos" | "maps";
+export type AppId = "work" | "chat" | "notes" | "music" | "terminal" | "photos" | "maps";
 export type WindowAction = {
   type: "open" | "restore" | "minimize" | "close" | "reset";
   id?: AppId;
