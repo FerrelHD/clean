@@ -759,6 +759,10 @@
   }
 }
 
+[data-beside] {
+  translate: calc((var(--grow, 0) - 1) * 2.62em);
+}
+
 /* The hero */
 .intro-size {
   font-size: clamp(2rem, 1.25rem + 3.4vw, 4.35rem);

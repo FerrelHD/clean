@@ -40,9 +40,8 @@ export function useOpenSky(beat: MotionValue<number>) {
 }
 
 /**
- * The sky over Depok. Closed, it waits at five in the morning. Opened, it moves on to the real
- * local time and unfolds like a weather widget, with the hours ahead in a strip. With
- * `plain` only the sky is left, on its way to becoming something else.
+ * The sky over Depok at its local time. Closed, it is a small square. Opened, it unfolds like a
+ * weather widget, with the hours ahead in a strip. With `plain` only the sky is left, on its way to becoming something else.
  */
 export function Clock({ open, plain, className = "" }: { open: boolean; plain?: boolean; className?: string }) {
   const { t } = useOS();
@@ -57,8 +56,8 @@ export function Clock({ open, plain, className = "" }: { open: boolean; plain?: 
       }).format(now)
     : "12:00";
   const hour = parseInt(local);
-  const shown = open ? (hour + (far ? 12 : 0)) % 24 : 5;
-  const time = `${String(shown).padStart(2, "0")}:${open ? local.slice(3) : "00"}`;
+  const shown = (hour + (far ? 12 : 0)) % 24;
+  const time = `${String(shown).padStart(2, "0")}:${local.slice(3)}`;
   const light = lightAt(shown);
   return (
     <span className={`sky ${className}`} data-light={light} data-open={open} data-far={far} data-plain={plain}>

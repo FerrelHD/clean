@@ -151,24 +151,55 @@ function middle(node: HTMLElement, root: HTMLElement) {
   return { x, y };
 }
 
+const MARGIN = 20; // what stays free beside the paragraph
+const MENU = 84; // and above it
+
+/** Moves the paragraph so that its clock card opens where the photo was, as far as it fits. */
+function align(el: HTMLElement) {
+  const text = el.querySelector<HTMLElement>(".intro-size")!;
+  const card = el.querySelector<HTMLElement>("[data-room]")!;
+  const photo = document.querySelector<HTMLElement>("[data-slot=photo]");
+  if (!photo) return;
+  text.style.left = text.style.top = "0px";
+  const [to, at] = [middle(photo, el.parentElement!), middle(card, el)];
+  const fit = (by: number, low: number, high: number) => Math.min(Math.max(by, low), Math.max(low, high));
+  const x = to.x - photo.offsetWidth / 2 - (at.x - card.offsetWidth / 2);
+  const { offsetLeft, offsetTop, offsetWidth, offsetHeight } = text;
+  text.style.left = `${fit(x, MARGIN - offsetLeft, el.offsetWidth - MARGIN - offsetLeft - offsetWidth)}px`;
+  text.style.top = `${fit(to.y - at.y, MENU - offsetTop, el.offsetHeight - MARGIN - offsetTop - offsetHeight)}px`;
+}
+
 /** The resting layout of the paragraph, and each piece's way to the clock card. */
 function measureIntro(el: HTMLElement) {
-  const letters = [...el.querySelectorAll<HTMLElement>("[data-letter]")];
-  const extras = [...el.querySelectorAll<HTMLElement>("[data-pulled]")];
+  const words = [...el.querySelectorAll<HTMLElement>("[data-word]")].map((node) => ({ node }));
+  const letters = words.flatMap(({ node }, word) =>
+    [...node.querySelectorAll<HTMLElement>("[data-letter]")].map((node) => ({ node, word })),
+  );
+  // The widgets between the words come in with the word before them.
+  const extras = [...el.querySelectorAll<HTMLElement>("[data-pulled]")].map((node) => ({
+    node,
+    word: words.findLastIndex((w) => w.node.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING),
+  }));
   const spot = el.querySelector<HTMLElement>("[data-box]")!;
-  const card = middle(el.querySelector<HTMLElement>("[data-slot=clock]")!, el);
+  const card = middle(el.querySelector<HTMLElement>("[data-room]")!, el);
   const stage = { width: el.offsetWidth, height: el.offsetHeight };
   const far = Math.hypot(stage.width, stage.height) * 0.6;
+  // What follows the card on its line stays close to it while it is small.
+  [...words, ...extras].forEach(({ node }) => {
+    const at = middle(node, el);
+    node.toggleAttribute("data-beside", at.x > card.x && Math.abs(at.y - card.y) < node.offsetHeight / 2);
+  });
   const mid = middle(spot, el);
   const [width, height] = [spot.offsetWidth, spot.offsetHeight];
   return {
+    words,
     letters,
     extras,
     em: parseFloat(getComputedStyle(el.querySelector(".intro-size")!).fontSize),
     card,
     stage,
     box: { width, height, left: mid.x - width / 2, top: mid.y - height / 2 },
-    falls: [...letters, ...extras].map((node) => {
+    falls: [...letters, ...extras].map(({ node }) => {
       const at = middle(node, el);
       const [dx, dy] = [card.x - at.x, card.y - at.y];
       return { dx, dy, near: Math.min(1, Math.hypot(dx, dy) / far) };
@@ -182,7 +213,7 @@ function Intro({ beat }: Scene) {
   const { t } = useOS();
   const root = useRef<HTMLElement>(null);
   const opacity = useCue(beat, cues.intro, { delay: 0.2, bounce: 0 });
-  const enter = useCue(beat, cues.intro, { delay: 0.5, duration: 1.1, bounce: 0 });
+  const enter = useCue(beat, cues.intro, { delay: 0.5, duration: 1.5, even: true });
   const pop = useCue(beat, cues.intro, { delay: 0.95 });
   const grow = useCue(beat, cues.grow);
   // The question about the work pulls the whole paragraph into the clock card.
@@ -211,9 +242,9 @@ function Intro({ beat }: Scene) {
       for (const name in style) node.style.setProperty(name, style[name]);
     };
     const entered = enter.get();
-    write(el, { "--in": String(ramp(0.1, 0.6, entered)), "--grow": String(grow.get()) });
+    write(el, { "--grow": String(grow.get()) });
     rest.current ??= measureIntro(el);
-    const { letters, extras, falls, card, box, stage, em } = rest.current;
+    const { words, letters, extras, falls, card, box, stage, em } = rest.current;
     const pulled = pull.get();
     // Which way it plays only changes at either end, so turning around halfway never jumps.
     if (pulled === 0) bursting.current = false;
@@ -235,9 +266,12 @@ function Intro({ beat }: Scene) {
         seen: clamp((1 - g) / 0.4),
       };
     };
-    letters.forEach((node, i) => {
+    // The words come in one after another, still blurred when they are half there.
+    const seenAt = words.map((_, i) => ramp((i / words.length) * 0.68, (i / words.length) * 0.68 + 0.3, entered));
+    words.forEach(({ node }, i) => write(node, { filter: seenAt[i] < 1 ? `blur(${8 * (1 - seenAt[i] ** 1.5)}px)` : "" }));
+    letters.forEach(({ node, word }, i) => {
       const at = i / letters.length;
-      const seen = ramp(at * 0.55, at * 0.55 + 0.4, entered);
+      const seen = seenAt[word];
       const ink = clamp((b - cues.ink - at * INK) / 0.09);
       const n = Number(node.dataset.wobble ?? 0);
       const wobble = n ? 1 - ink : 0;
@@ -251,9 +285,9 @@ function Intro({ beat }: Scene) {
         transform: `${move}translateY(${y}px) rotate(${Math.cos(n * 2.1) * 24 * wobble + spin - hop * 5}deg) scale(${size * (1 + hop * 0.05)})`,
       });
     });
-    extras.forEach((node, i) => {
+    extras.forEach(({ node, word }, i) => {
       const { move, spin, size, seen } = fall(letters.length + i);
-      write(node, { transform: `${move}rotate(${spin}deg) scale(${size})`, "--seen": String(seen) });
+      write(node, { transform: `${move}rotate(${spin}deg) scale(${size})`, "--seen": String(seen * seenAt[word]) });
     });
     const toggled = String(b > cues.toggle);
     if (el.dataset.on !== toggled) el.dataset.on = toggled;
@@ -286,17 +320,19 @@ function Intro({ beat }: Scene) {
     // Several springs can move in the same frame; this paints once for all of them.
     const repaint = () => frame.render(paint);
     const reflow = () => {
+      if (root.current) align(root.current);
       rest.current = null;
       repaint();
     };
-    reflow();
-    const stops = [beat, enter, pop, pull, ...tiles].map((v) => v.on("change", repaint));
-    stops.push(grow.on("change", reflow));
-    window.addEventListener("resize", reflow);
+    // Both headline and paragraph change size with the screen, the font and the language.
+    const watch = new ResizeObserver(reflow);
+    root.current?.parentElement?.querySelectorAll("[data-slot=photo], [data-room]").forEach((el) => watch.observe(el));
+    if (root.current) watch.observe(root.current);
+    const stops = [beat, enter, pop, grow, pull, ...tiles].map((v) => v.on("change", repaint));
     return () => {
       stops.forEach((stop) => stop());
       cancelFrame(paint);
-      window.removeEventListener("resize", reflow);
+      watch.disconnect();
     };
   }, [beat, enter, pop, grow, pull, tiles, paint, words]);
 
@@ -310,20 +346,21 @@ function Intro({ beat }: Scene) {
       <p className="sr-only">{t.introPlain}</p>
       <p
         aria-hidden
-        className="intro-size max-w-[17.5em] leading-[1.36] font-semibold tracking-[-.035em]"
+        className="intro-size relative max-w-[15em] leading-[1.36] font-semibold tracking-[-.035em]"
       >
         {words.map((word, w) => {
           if (word === "[time]")
             return (
-              <span
-                key={w}
-                data-slot="clock"
-                data-cursor={sky ? t.cursor.press : undefined}
-                onClick={sky ? flipSky : undefined}
-                className="relative -top-[.06em] z-1 mr-[.24em] inline-block h-[1.2em] align-middle opacity-[calc(var(--clock,0)*var(--show-clock,1))]"
-                style={{ width: "calc(1.36em + var(--grow, 0) * 2.62em)" }}
-              >
-                <Clock open={sky} className="size-full rounded-[.28em]" />
+              // Room for the open card from the start, so the lines never break anew.
+              <span key={w} data-room className="relative -top-[.06em] z-1 mr-[.24em] inline-block h-[1.2em] w-[3.98em] align-middle">
+                <span
+                  data-slot="clock"
+                  data-cursor={sky ? t.cursor.press : undefined}
+                  onClick={sky ? flipSky : undefined}
+                  className="block h-full w-[calc(1.36em+var(--grow,0)*2.62em)] opacity-[calc(var(--clock,0)*var(--show-clock,1))]"
+                >
+                  <Clock open={sky} className="size-full rounded-[.28em]" />
+                </span>
               </span>
             );
           if (word === "[tools]")
@@ -332,7 +369,7 @@ function Intro({ beat }: Scene) {
                 key={w}
                 data-box
                 data-pulled
-                className="mr-[.24em] inline-block size-[1.16em] rounded-[24%] relative -top-[.06em] bg-ink/12 align-middle opacity-[calc(var(--in)*var(--seen,1))]"
+                className="mr-[.24em] inline-block size-[1.16em] rounded-[24%] relative -top-[.06em] bg-ink/12 align-middle opacity-(--seen,0)"
               />
             );
           if (word === "[toggle]")
@@ -340,14 +377,14 @@ function Intro({ beat }: Scene) {
               <span
                 key={w}
                 data-pulled
-                className="mr-[.24em] inline-block h-[.96em] w-[1.6em] rounded-full bg-ink/15 relative -top-[.06em] p-[.07em] align-middle opacity-[calc(var(--in)*var(--seen,1))] transition-colors duration-300 group-data-[on=true]/intro:bg-[#30d158]"
+                className="mr-[.24em] inline-block h-[.96em] w-[1.6em] rounded-full bg-ink/15 relative -top-[.06em] p-[.07em] align-middle opacity-(--seen,0) transition-colors duration-300 group-data-[on=true]/intro:bg-[#30d158]"
               >
                 <span className="block aspect-square h-full rounded-full bg-white shadow-md transition-transform duration-300 group-data-[on=true]/intro:translate-x-[.64em]" />
               </span>
             );
           const wobbly = word.startsWith("~");
           return (
-            <span key={w} className="mr-[.24em] inline-block whitespace-nowrap">
+            <span key={w} data-word className="mr-[.24em] inline-block whitespace-nowrap">
               {[...word.replace("~", "")].map((char, c) => (
                 <span
                   key={c}
