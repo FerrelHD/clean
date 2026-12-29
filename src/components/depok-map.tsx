@@ -1,56 +1,49 @@
 "use client";
 
-import { LocateFixed, Maximize2, Minus, Plus } from "lucide-react";
+import { LocateFixed, X } from "lucide-react";
 import type { Map as MapLibreMap } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { site } from "@/data/site";
 import { useOS } from "./os-provider";
 
-export type MapSpot = {
-  id: string;
-  label: string;
-  coords: [number, number];
-  zoom: number;
-  pitch: number;
-  bearing: number;
+const PERMATA_DEPOK = {
+  name: "Permata Depok Regency",
+  coords: [106.815, -6.425] as [number, number],
+  widgetZoom: 15.0,
+  fullZoom: 15.8,
+  pitch: 50,
+  bearing: -18,
 };
 
-export const mapSpots: MapSpot[] = [
-  { id: "depok", label: "Depok", coords: [106.8271, -6.3686], zoom: 15.2, pitch: 48, bearing: -16 },
-  { id: "gunadarma", label: "Gunadarma", coords: [106.8331, -6.3686], zoom: 16.2, pitch: 54, bearing: 18 },
-  { id: "jakarta", label: "Jakarta", coords: [106.8272, -6.1754], zoom: 14.6, pitch: 50, bearing: -20 },
-];
-
-const DEPOK = mapSpots[0];
 const LIGHT_STYLE = "https://tiles.openfreemap.org/styles/liberty";
 const DARK_STYLE = "https://tiles.openfreemap.org/styles/dark";
 
+/** Ground-plane perspective blue location dot (oval halo + smooth pulse, matching Apple / farhanfym). */
 function createBluePin() {
   const wrap = document.createElement("div");
-  wrap.style.cssText = "position:relative;width:22px;height:22px;display:grid;place-items:center;";
-
-  const pulse = document.createElement("span");
-  pulse.style.cssText =
-    "position:absolute;inset:-8px;border-radius:9999px;background:rgba(10,132,255,0.28);animation:ping 2.2s cubic-bezier(0,0,0.2,1) infinite;";
+  wrap.style.cssText = "position:relative;width:24px;height:24px;display:grid;place-items:center;pointer-events:none;";
 
   const halo = document.createElement("span");
   halo.style.cssText =
-    "position:absolute;inset:0;border-radius:9999px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,0.28);";
+    "position:absolute;width:64px;height:64px;border-radius:9999px;background:rgba(10,132,255,0.2);transform:scaleY(0.66);";
+
+  const pulse = document.createElement("span");
+  pulse.style.cssText =
+    "position:absolute;width:44px;height:44px;border-radius:9999px;background:rgba(10,132,255,0.34);transform:scaleY(0.66);animation:ping 2.6s cubic-bezier(0,0,0.2,1) infinite;";
 
   const dot = document.createElement("span");
   dot.style.cssText =
-    "position:relative;width:14px;height:14px;border-radius:9999px;background:#0a84ff;";
+    "position:relative;width:20px;height:20px;border-radius:9999px;background:#0a84ff;border:3px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,0.32);";
 
-  wrap.append(pulse, halo, dot);
+  wrap.append(halo, pulse, dot);
   return wrap;
 }
 
 function ensure3DBuildings(map: MapLibreMap, isDark: boolean) {
   const style = map.getStyle();
   if (!style?.layers || !style.sources) return;
-  const hasExtrusion = style.layers.some((l) => l.type === "fill-extrusion");
-  if (hasExtrusion) return;
+  if (style.layers.some((l) => l.type === "fill-extrusion")) return;
   const vectorSource = Object.entries(style.sources).find(([, s]) => s.type === "vector")?.[0];
   if (!vectorSource) return;
 
@@ -65,7 +58,7 @@ function ensure3DBuildings(map: MapLibreMap, isDark: boolean) {
         minzoom: 14.2,
         paint: {
           "fill-extrusion-color": isDark ? "#283244" : "#d9d4c7",
-          "fill-extrusion-height": ["coalesce", ["get", "render_height"], ["get", "height"], 12],
+          "fill-extrusion-height": ["coalesce", ["get", "render_height"], ["get", "height"], 11],
           "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0],
           "fill-extrusion-opacity": isDark ? 0.78 : 0.72,
         },
@@ -79,18 +72,18 @@ function ensure3DBuildings(map: MapLibreMap, isDark: boolean) {
 
 export function MapCanvas({
   mode,
-  spot = DEPOK,
   onExpand,
+  onClose,
 }: {
   mode: "widget" | "full";
-  spot?: MapSpot;
   onExpand?: () => void;
+  onClose?: () => void;
 }) {
   const { t, dark } = useOS();
   const container = useRef<HTMLDivElement>(null);
+  const needle = useRef<SVGSVGElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const darkRef = useRef(dark);
-  const [is3D, setIs3D] = useState(true);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
@@ -109,20 +102,30 @@ export function MapCanvas({
         const map = new maplibregl.Map({
           container: container.current,
           style: darkRef.current ? DARK_STYLE : LIGHT_STYLE,
-          center: DEPOK.coords,
-          zoom: mode === "widget" ? 14.6 : DEPOK.zoom,
-          pitch: DEPOK.pitch,
-          bearing: DEPOK.bearing,
-          scrollZoom: mode === "full",
-          attributionControl: { compact: true },
+          center: PERMATA_DEPOK.coords,
+          zoom: mode === "widget" ? PERMATA_DEPOK.widgetZoom : PERMATA_DEPOK.fullZoom,
+          pitch: PERMATA_DEPOK.pitch,
+          bearing: PERMATA_DEPOK.bearing,
+          interactive: mode === "full",
+          attributionControl: mode === "full" ? { compact: true } : false,
         });
         mapRef.current = map;
+
+        const syncNeedle = () => {
+          if (needle.current) {
+            needle.current.style.transform = `rotate(${(-map.getBearing()).toFixed(1)}deg)`;
+          }
+        };
+        syncNeedle();
 
         map.on("style.load", () => {
           ensure3DBuildings(map, darkRef.current);
         });
+        if (mode === "full") {
+          map.on("rotate", syncNeedle);
+        }
 
-        new maplibregl.Marker({ element: createBluePin() }).setLngLat(DEPOK.coords).addTo(map);
+        new maplibregl.Marker({ element: createBluePin() }).setLngLat(PERMATA_DEPOK.coords).addTo(map);
 
         observer = new ResizeObserver(() => map.resize());
         observer.observe(container.current);
@@ -139,67 +142,36 @@ export function MapCanvas({
     };
   }, [mode]);
 
-  // Sync light/dark basemap style when theme toggles.
   const prevDark = useRef(dark);
   useEffect(() => {
     if (prevDark.current === dark) return;
     prevDark.current = dark;
-    const map = mapRef.current;
-    if (!map) return;
-    map.setStyle(dark ? DARK_STYLE : LIGHT_STYLE);
+    mapRef.current?.setStyle(dark ? DARK_STYLE : LIGHT_STYLE);
   }, [dark]);
 
-  // Fly smoothly when landmark changes in expanded mode.
-  const prevSpotId = useRef(spot.id);
-  useEffect(() => {
-    if (prevSpotId.current === spot.id) return;
-    prevSpotId.current = spot.id;
-    const map = mapRef.current;
-    if (!map) return;
-    map.flyTo({
-      center: spot.coords,
-      zoom: spot.zoom,
-      pitch: is3D ? spot.pitch : 0,
-      bearing: spot.bearing,
-      duration: 1100,
-    });
-  }, [spot, is3D]);
-
-  const zoomBy = useCallback((delta: number) => {
-    const map = mapRef.current;
-    if (!map) return;
-    map.easeTo({ zoom: map.getZoom() + delta, duration: 240 });
+  const resetNorth = useCallback(() => {
+    mapRef.current?.easeTo({ bearing: 0, pitch: PERMATA_DEPOK.pitch, duration: 500 });
   }, []);
 
   const recenter = useCallback(() => {
-    const map = mapRef.current;
-    if (!map) return;
-    map.flyTo({
-      center: spot.coords,
-      zoom: mode === "widget" ? 14.6 : spot.zoom,
-      pitch: is3D ? spot.pitch : 0,
-      bearing: spot.bearing,
-      duration: 800,
+    mapRef.current?.flyTo({
+      center: PERMATA_DEPOK.coords,
+      zoom: PERMATA_DEPOK.fullZoom,
+      pitch: PERMATA_DEPOK.pitch,
+      bearing: PERMATA_DEPOK.bearing,
+      duration: 850,
     });
-  }, [mode, spot, is3D]);
+  }, []);
 
-  const toggle3D = useCallback(() => {
-    setIs3D((prev) => {
-      const next = !prev;
-      mapRef.current?.easeTo({ pitch: next ? spot.pitch : 0, duration: 360 });
-      return next;
-    });
-  }, [spot.pitch]);
-
-  const btn =
-    "glass grid size-7 place-items-center rounded-full text-ink shadow-xs transition-transform hover:scale-105 active:scale-95";
+  const toolBtn =
+    "glass grid size-11 place-items-center rounded-full text-ink shadow-md transition-transform hover:scale-105 active:scale-95";
 
   if (failed) {
     return (
-      <div className="flex size-full flex-col items-center justify-center gap-2 bg-[#efe9d8] p-4 text-center text-xs text-soft dark:bg-[#232a36]">
-        <span className="font-semibold text-ink">{site.city}</span>
+      <div className="flex size-full flex-col items-center justify-center gap-2 bg-[#eef2f3] p-4 text-center text-xs text-soft dark:bg-[#141a26]">
+        <span className="font-semibold text-ink">{PERMATA_DEPOK.name}</span>
         <a
-          href="https://maps.google.com/?q=-6.3686,106.8271"
+          href={`https://maps.google.com/?q=${PERMATA_DEPOK.coords[1]},${PERMATA_DEPOK.coords[0]}`}
           target="_blank"
           rel="noopener"
           className="font-medium text-accent-ink hover:underline"
@@ -213,77 +185,80 @@ export function MapCanvas({
   return (
     <div
       data-lenis-prevent={mode === "full" ? "" : undefined}
-      onPointerDown={(e) => e.stopPropagation()}
-      className="relative size-full overflow-hidden bg-[#ebe7db] dark:bg-[#191f2a]"
+      onPointerDown={mode === "full" ? (e) => e.stopPropagation() : undefined}
+      className={`relative size-full overflow-hidden bg-[#eef2f3] dark:bg-[#141a26] ${
+        mode === "full" ? "cursor-grab active:cursor-grabbing" : ""
+      }`}
     >
-      <div ref={container} className="size-full [&_.maplibregl-ctrl-attrib]:text-[9px] [&_.maplibregl-ctrl-attrib]:opacity-65" />
-
-      {mode === "widget" && (
-        <div className="pointer-events-none absolute inset-x-2.5 top-2.5 z-10 flex items-center justify-between gap-2">
-          <h2 className="glass rounded-full px-2.5 py-1 text-xs font-semibold">{site.city}</h2>
-          {onExpand && (
-            <button
-              type="button"
-              onClick={onExpand}
-              aria-label={t.expandMap}
-              title={t.expandMap}
-              data-cursor={t.cursor.open}
-              className={`${btn} pointer-events-auto`}
-            >
-              <Maximize2 className="size-3.5" />
-            </button>
-          )}
-        </div>
-      )}
-
       <div
-        className={`pointer-events-auto absolute z-10 flex flex-col gap-1.5 ${
-          mode === "widget" ? "right-2.5 bottom-7" : "right-4 bottom-8"
+        ref={container}
+        className="size-full [&_.maplibregl-ctrl-attrib]:text-[9px] [&_.maplibregl-ctrl-attrib]:opacity-65"
+      />
+
+      {/* Top-left floating glass location pill */}
+      <h2
+        className={`glass pointer-events-none absolute z-10 rounded-full font-semibold text-ink shadow-sm ${
+          mode === "widget" ? "top-3 left-3 px-3 py-1 text-xs" : "top-4 left-4 px-4 py-2 text-sm"
         }`}
       >
-        {mode === "full" && (
-          <button
-            type="button"
-            onClick={toggle3D}
-            aria-pressed={is3D}
-            className="glass grid h-8 w-8 place-items-center rounded-full text-[11px] font-bold text-ink shadow-xs transition-transform hover:scale-105 active:scale-95"
-          >
-            {is3D ? "3D" : "2D"}
-          </button>
-        )}
+        {mode === "widget" ? site.city : PERMATA_DEPOK.name}
+      </h2>
+
+      {/* Widget mode: full-card click target to expand cleanly like farhanfym.my.id */}
+      {mode === "widget" && onExpand && (
         <button
           type="button"
-          onClick={recenter}
-          aria-label={t.recenter}
-          title={t.recenter}
-          className={mode === "full" ? `${btn} size-8!` : btn}
-        >
-          <LocateFixed className="size-3.5" />
-        </button>
-        <div className="glass flex flex-col overflow-hidden rounded-full shadow-xs">
-          <button
-            type="button"
-            onClick={() => zoomBy(1)}
-            aria-label={t.zoomIn}
-            className={`grid place-items-center text-ink transition-colors hover:bg-ink/8 ${
-              mode === "full" ? "size-8" : "size-7"
-            }`}
-          >
-            <Plus className="size-3.5" />
-          </button>
-          <span className="h-px bg-line" />
-          <button
-            type="button"
-            onClick={() => zoomBy(-1)}
-            aria-label={t.zoomOut}
-            className={`grid place-items-center text-ink transition-colors hover:bg-ink/8 ${
-              mode === "full" ? "size-8" : "size-7"
-            }`}
-          >
-            <Minus className="size-3.5" />
-          </button>
-        </div>
-      </div>
+          onClick={onExpand}
+          aria-label={`${t.expandMap}: ${PERMATA_DEPOK.name}`}
+          data-cursor={t.cursor.open}
+          className="absolute inset-0 z-10 rounded-[inherit] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
+        />
+      )}
+
+      {/* Full mode: minimalist floating glass Close (top-right) + Compass & Locate (bottom-right) */}
+      {mode === "full" && (
+        <>
+          {onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={`${t.close} ${t.maps}`}
+              className={`${toolBtn} absolute top-4 right-4 z-10`}
+            >
+              <X className="size-5" />
+            </button>
+          )}
+          <div className="absolute right-4 bottom-8 z-10 flex flex-col gap-3">
+            <button
+              type="button"
+              onClick={resetNorth}
+              aria-label={t.resetNorth}
+              title={t.resetNorth}
+              className={toolBtn}
+            >
+              <svg
+                ref={needle}
+                viewBox="0 0 24 24"
+                aria-hidden
+                className="size-6 transition-transform duration-75"
+              >
+                <polygon points="12,3 15,12 9,12" fill="#ff3b30" />
+                <polygon points="12,21 15,12 9,12" fill="currentColor" opacity="0.45" />
+                <circle cx="12" cy="12" r="1.4" fill="currentColor" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              onClick={recenter}
+              aria-label={t.recenter}
+              title={t.recenter}
+              className={toolBtn}
+            >
+              <LocateFixed className="size-5" />
+            </button>
+          </div>
+        </>
+      )}
     </div>
   );
 }
