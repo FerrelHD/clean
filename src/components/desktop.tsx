@@ -115,7 +115,8 @@ export function Desktop({ beat }: { beat: MotionValue<number> }) {
         data-on={on}
         className="desk relative z-20 px-3 pt-20 pb-4 lg:flex lg:flex-col lg:px-4 lg:pt-22 lg:pb-5"
       >
-        <div className="mx-auto grid w-full max-w-[1500px] grid-cols-1 gap-3 lg:min-h-0 lg:flex-1 lg:grid-rows-[minmax(0,1fr)] lg:grid-cols-[13rem_minmax(0,1fr)_13rem] lg:gap-6">
+        {/* The widgets grow with the screen, up to a point. Laptops keep them narrow, for the window's sake. */}
+        <div className="mx-auto grid w-full max-w-[1760px] grid-cols-1 gap-3 [--side:clamp(13rem,14.6vw,17.5rem)] lg:min-h-0 lg:flex-1 lg:grid-rows-[minmax(0,1fr)] lg:grid-cols-[var(--side)_minmax(0,1fr)_var(--side)] lg:gap-6">
           <div className="grid grid-cols-2 gap-3 lg:min-h-0 lg:grid-cols-1 lg:grid-rows-2 lg:gap-5 lg:[&>*]:min-h-0">
             <Arrive beat={beat} order={0} className="from-left grid">
               <Journey />
@@ -219,9 +220,10 @@ function Journey() {
       <div
         tabIndex={0}
         aria-label={t.journey}
-        className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-0.5 pb-4 [scrollbar-width:none]"
+        className="grid min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-0.5 pb-4 [scrollbar-width:none]"
       >
-        <ol className="relative space-y-2.5 pl-5 text-[13px] leading-tight">
+        {/* Spread over the height of the widget when there is room to spare. */}
+        <ol className="relative flex flex-col justify-between gap-2.5 pl-5 text-[13px] leading-tight min-[1800px]:text-sm">
           <span className="line-in absolute top-1.5 bottom-2 left-[5px] w-px bg-linear-to-b from-accent via-line to-transparent" />
           <li className="row-in relative">
             <span className="absolute top-0.5 -left-5 size-[11px] rounded-full bg-accent ring-3 ring-accent/20" />
@@ -294,14 +296,16 @@ function NowPlaying() {
         className="group flex size-full flex-col p-4 text-left"
       >
         {/* The cover is the largest square that fits above the text. */}
-        <span className="mb-3 block min-h-0 w-full flex-1 [container-type:size]">
+        <span className="block aspect-square min-h-0 w-full shrink [container-type:size]">
           <span
             style={{ backgroundImage: `url("${track.cover}")` }}
             className="block size-[min(100cqw,100cqh)] rounded-xl bg-side bg-cover bg-center shadow-md ring-1 ring-black/10 transition-transform group-hover:scale-[1.03] group-active:scale-97 dark:ring-white/12"
           />
         </span>
-        <span className="block w-full truncate text-[15px] leading-tight font-semibold">{track.title}</span>
-        <span className="mt-0.5 block w-full truncate text-sm text-soft">{track.artist}</span>
+        <span className="flex w-full grow shrink-0 flex-col justify-center pt-3">
+          <span className="truncate text-[15px] leading-tight font-semibold min-[1800px]:text-base">{track.title}</span>
+          <span className="mt-0.5 truncate text-sm text-soft">{track.artist}</span>
+        </span>
       </button>
     </section>
   );
