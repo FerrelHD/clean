@@ -1,12 +1,15 @@
 "use client";
 
 import {
+  animate,
   cancelFrame,
   frame,
   motion,
+  useMotionTemplate,
+  useMotionValue,
+  useReducedMotionConfig,
   useScroll,
   useTransform,
-  useMotionTemplate,
   type MotionValue,
 } from "motion/react";
 import Image from "next/image";
@@ -14,12 +17,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { LogoId } from "@/data/logos";
 import { projects } from "@/data/projects";
 import { beatAt, clamp, cues, INK, mix, PULL } from "@/lib/timeline";
-import { useCue } from "@/lib/use-cue";
+import { springs, useCue } from "@/lib/use-cue";
 import { useNudge } from "@/lib/use-nudge";
 import { useWide } from "@/lib/use-wide";
 import { Compass, turnCompass, useOpenCompass } from "./compass";
 import { DeviceStage, useDevice } from "./devices";
-import { cardFlights, FolderArt } from "./folder";
+import { cardFlights, cardPeeks, FolderArt } from "./folder";
 import { FlyingFace } from "./flying-face";
 import { Hero } from "./hero";
 import { LogoTile } from "./icons";
@@ -110,7 +113,7 @@ function Pop({
   me,
   children,
 }: Scene & { from: number; delay: number; me?: boolean; children: React.ReactNode }) {
-  const p = useCue(beat, from, { delay, duration: 0.45, bounce: 0.3 });
+  const p = useCue(beat, from, { delay, duration: 0.4, bounce: 0.32 });
   const scale = useTransform(p, (v) => 0.6 + v * 0.4);
   return (
     <motion.div style={{ opacity: p, scale, originX: me ? 1 : 0, originY: 1 }}>{children}</motion.div>
@@ -452,30 +455,97 @@ function Ask({ beat }: Scene) {
 function OpenFolder({ beat }: Scene) {
   const { t, goTo } = useOS();
   const wide = useWide();
+  const calm = useReducedMotionConfig();
   const shown = useCue(beat, cues.folder, { to: cues.desk, delay: 0.2, bounce: 0 });
   const label = useCue(beat, cues.folder, { delay: 0.4 });
   const open = useCue(beat, cues.open, { delay: 0.1 });
   const visibility = useVisibility(shown);
-  const lid = useTransform(open, [0, 1], [0, -38], { clamp: false });
+  const lid = useMotionValue(0);
+  const [hovered, setHovered] = useState(false);
+  const [pressed, setPressed] = useState(false);
+  const [scene, setScene] = useState(() => {
+    const b = beat.get();
+    return { active: b >= cues.folder && b < cues.desk, isOpen: b >= cues.open };
+  });
+
+  useEffect(() => {
+    const sync = (b: number) => {
+      const active = b >= cues.folder && b < cues.desk;
+      const isOpen = b >= cues.open;
+      setScene((prev) => (prev.active === active && prev.isOpen === isOpen ? prev : { active, isOpen }));
+      if (!active || isOpen) {
+        setHovered(false);
+        setPressed(false);
+      }
+    };
+    sync(beat.get());
+    return beat.on("change", sync);
+  }, [beat]);
+
+  const peeking = hovered && scene.active && !scene.isOpen;
+
+  useEffect(() => {
+    const target = scene.isOpen ? -38 : peeking ? -26 : 0;
+    if (calm) {
+      lid.jump(target);
+      return;
+    }
+    const spring = scene.isOpen
+      ? { ...springs.bounce, delay: lid.get() < -1 ? 0 : 0.1 }
+      : peeking
+      ? springs.bounce
+      : springs.move;
+    const run = animate(lid, target, spring);
+    return () => run.stop();
+  }, [scene.isOpen, peeking, calm, lid]);
+
   const color = useTransform(open, (o) => (o > 0.5 ? "#ffffff" : "var(--ink)"));
   const backgroundColor = useTransform(open, [0, 1], ["rgb(0 0 0 / 0)", "rgb(0 0 0 / 0.6)"]);
+
   return (
     <motion.section
       data-scene
       style={{ opacity: shown, visibility }}
-      className="absolute inset-0 grid place-items-center"
+      className="absolute inset-0 grid place-items-center [container-type:size]"
     >
       {cardFlights.map((f, i) => (
         <FlyingCard key={i} beat={beat} index={i} wide={wide} {...f} />
       ))}
-      <button
+      <motion.button
         type="button"
         data-cursor={t.cursor.open}
         onClick={() => goTo("work")}
-        className="relative mt-[12svh] w-60 sm:w-88"
+        onPointerEnter={(e) => e.pointerType !== "touch" && scene.active && !scene.isOpen && setHovered(true)}
+        onPointerLeave={(e) => {
+          if (e.pointerType !== "touch") setHovered(false);
+          setPressed(false);
+        }}
+        onPointerDown={() => {
+          if (scene.active && !scene.isOpen) setHovered(true);
+          setPressed(true);
+        }}
+        onPointerUp={() => setPressed(false)}
+        onPointerCancel={() => {
+          setHovered(false);
+          setPressed(false);
+        }}
+        onFocus={(e) => e.currentTarget.matches(":focus-visible") && scene.active && !scene.isOpen && setHovered(true)}
+        onBlur={() => {
+          setHovered(false);
+          setPressed(false);
+        }}
+        animate={{ scale: pressed ? 0.97 : 1 }}
+        transition={springs.press}
+        className="relative mt-[16svh] w-60 will-change-transform sm:w-88"
       >
         <span data-slot="folder" className="relative block h-51 opacity-(--show-folder,1) sm:h-67">
-          <FolderArt lid={lid} />
+          <FolderArt lid={lid}>
+            <span aria-hidden className="pointer-events-none absolute inset-0 z-1 block">
+              {cardPeeks.map((peek, i) => (
+                <PeekCard key={projects[i].slug} index={i} peeking={peeking} isOpen={scene.isOpen} {...peek} />
+              ))}
+            </span>
+          </FolderArt>
         </span>
         <motion.span
           style={{ color, backgroundColor, opacity: label }}
@@ -483,8 +553,63 @@ function OpenFolder({ beat }: Scene) {
         >
           {t.folder}
         </motion.span>
-      </button>
+      </motion.button>
     </motion.section>
+  );
+}
+
+function PeekCard({
+  index,
+  peeking,
+  isOpen,
+  x,
+  y,
+  r,
+  scale,
+}: {
+  index: number;
+  peeking: boolean;
+  isOpen: boolean;
+  x: string;
+  y: string;
+  r: number;
+  scale: number;
+}) {
+  const target = peeking
+    ? { x, y, rotate: r, scale, opacity: 1 }
+    : isOpen
+    ? { opacity: 0 }
+    : { x: "0%", y: "10%", rotate: 0, scale: 0.72, opacity: 0 };
+
+  const transition = peeking
+    ? {
+        ...springs.bounce,
+        delay: index * 0.04,
+        opacity: { duration: 0.12, delay: index * 0.04 },
+      }
+    : isOpen
+    ? { duration: 0.14, ease: "easeOut" as const }
+    : {
+        ...springs.move,
+        opacity: { duration: 0.14, delay: 0.06 },
+      };
+
+  return (
+    <motion.span
+      initial={{ x: "0%", y: "10%", rotate: 0, scale: 0.72, opacity: 0 }}
+      animate={target}
+      transition={transition}
+      className="absolute top-[22%] left-1/2 -ml-[23%] block w-[46%] overflow-hidden rounded-xl border-[3px] border-white bg-white shadow-lg will-change-transform"
+    >
+      <Image
+        src={`/projects/${projects[index].slug}.webp`}
+        alt=""
+        width={384}
+        height={240}
+        sizes="(min-width: 640px) 170px, 115px"
+        className="aspect-[16/10] w-full rounded-[7px] object-cover"
+      />
+    </motion.span>
   );
 }
 
@@ -500,21 +625,21 @@ function FlyingCard({
   // On small ones they slip back into the folder as it grows.
   const go = useCue(beat, cues.open, {
     to: wide ? undefined : cues.desk,
-    delay: 0.2 + index * 0.04,
-    duration: 0.7,
-    bounce: 0.25,
+    delay: 0.12 + index * 0.04,
+    duration: 0.54,
+    bounce: 0.32,
     linger: index * 0.025,
   });
   const opacity = useMotionTemplate`calc(${go} * var(--show-cards, 1))`;
-  const left = useTransform(go, (g) => `${50 + x * 100 * g}%`);
-  const top = useTransform(go, (g) => `${mix(58, 50 + y * 100, g)}%`);
+  const tx = useTransform(go, (g) => `calc(-50% + ${(x * 100 * g).toFixed(3)}cqw)`);
+  const ty = useTransform(go, (g) => `calc(-50% + ${((y * 100 - 8) * g).toFixed(3)}cqh)`);
   const rotate = useTransform(go, (g) => r * g);
   const scale = useTransform(go, (g) => 0.35 + g * 0.65);
   return (
     <motion.div
       data-card={projects[index].slug}
-      style={{ left, top, rotate, scale, opacity, x: "-50%", y: "-50%" }}
-      className="absolute w-36 overflow-hidden rounded-xl border-4 border-white bg-white shadow-xl sm:w-64"
+      style={{ x: tx, y: ty, rotate, scale, opacity }}
+      className="absolute top-[58%] left-1/2 w-36 overflow-hidden rounded-xl border-4 border-white bg-white shadow-xl will-change-transform sm:w-64"
     >
       <Image
         src={`/projects/${projects[index].slug}.webp`}
