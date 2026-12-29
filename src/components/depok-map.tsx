@@ -5,6 +5,7 @@ import type { LayerSpecification, Map as MapLibreMap, StyleSpecification } from 
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { site } from "@/data/site";
+import { afterBoot } from "@/lib/timeline";
 import { useOS } from "./os-provider";
 
 const PERMATA_DEPOK = {
@@ -153,47 +154,51 @@ export function MapCanvas({
     let alive = true;
     let observer: ResizeObserver | null = null;
 
-    import("maplibre-gl")
-      .then((maplibregl) => {
-        if (!alive || !container.current) return;
-        // The bundler hides where the package lives, so the map can't find its worker by itself.
-        maplibregl.setWorkerUrl(
-          new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).href,
-        );
-        const map = new maplibregl.Map({
-          container: container.current,
-          center: PERMATA_DEPOK.coords,
-          zoom: mode === "widget" ? PERMATA_DEPOK.widgetZoom : PERMATA_DEPOK.fullZoom,
-          pitch: PERMATA_DEPOK.pitch,
-          bearing: PERMATA_DEPOK.bearing,
-          interactive: mode === "full",
-          attributionControl: mode === "full" ? { compact: true } : false,
-        });
-        mapRef.current = map;
-        applyStyle(map, darkRef.current);
+    // Starting a map holds the page up for a moment, so that waits until the lock screen is there.
+    const cancel = afterBoot(2.4, () =>
+      import("maplibre-gl")
+        .then((maplibregl) => {
+          if (!alive || !container.current) return;
+          // The bundler hides where the package lives, so the map can't find its worker by itself.
+          maplibregl.setWorkerUrl(
+            new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).href,
+          );
+          const map = new maplibregl.Map({
+            container: container.current,
+            center: PERMATA_DEPOK.coords,
+            zoom: mode === "widget" ? PERMATA_DEPOK.widgetZoom : PERMATA_DEPOK.fullZoom,
+            pitch: PERMATA_DEPOK.pitch,
+            bearing: PERMATA_DEPOK.bearing,
+            interactive: mode === "full",
+            attributionControl: mode === "full" ? { compact: true } : false,
+          });
+          mapRef.current = map;
+          applyStyle(map, darkRef.current);
 
-        const syncNeedle = () => {
-          if (needle.current) {
-            needle.current.style.transform = `rotate(${(-map.getBearing()).toFixed(1)}deg)`;
+          const syncNeedle = () => {
+            if (needle.current) {
+              needle.current.style.transform = `rotate(${(-map.getBearing()).toFixed(1)}deg)`;
+            }
+          };
+          syncNeedle();
+
+          if (mode === "full") {
+            map.on("rotate", syncNeedle);
           }
-        };
-        syncNeedle();
 
-        if (mode === "full") {
-          map.on("rotate", syncNeedle);
-        }
+          new maplibregl.Marker({ element: createBluePin() }).setLngLat(PERMATA_DEPOK.coords).addTo(map);
 
-        new maplibregl.Marker({ element: createBluePin() }).setLngLat(PERMATA_DEPOK.coords).addTo(map);
-
-        observer = new ResizeObserver(() => map.resize());
-        observer.observe(container.current);
-      })
-      .catch(() => {
-        if (alive) setFailed(true);
-      });
+          observer = new ResizeObserver(() => map.resize());
+          observer.observe(container.current);
+        })
+        .catch(() => {
+          if (alive) setFailed(true);
+        }),
+    );
 
     return () => {
       alive = false;
+      cancel();
       observer?.disconnect();
       mapRef.current?.remove();
       mapRef.current = null;

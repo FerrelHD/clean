@@ -14,9 +14,9 @@ import { ProjectGhost } from "./project-window";
 import { WindowMorph } from "./window-morph";
 
 export function Home() {
-  const { t } = useOS();
+  const { t, phase } = useOS();
   const beat = useBeat();
-  useRehearsal(beat);
+  useRehearsal(beat, phase);
   // The page works from here on, so the loading screen may go. The layout's script holds it.
   useLayoutEffect(() => document.documentElement.classList.remove("hold"), []);
   return (

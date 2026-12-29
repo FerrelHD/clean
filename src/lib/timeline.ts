@@ -88,3 +88,14 @@ export const bootLeft = () => {
   const at = document.querySelector(".boot")?.getAnimations()[0]?.currentTime;
   return typeof at === "number" ? Math.max(0, BOOT - at / 1000) : 0;
 };
+
+/** Does heavy work `seconds` after the loading screen let go, or at once if that was long ago. */
+export const afterBoot = (seconds: number, work: () => void) => {
+  const left = bootLeft();
+  if (!left) {
+    work();
+    return () => {};
+  }
+  const id = setTimeout(work, (left + seconds) * 1000);
+  return () => clearTimeout(id);
+};

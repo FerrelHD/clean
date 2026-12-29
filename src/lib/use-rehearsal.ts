@@ -1,5 +1,7 @@
 import type { MotionValue } from "motion/react";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
+import type { Phase } from "@/components/os-provider";
+import { afterBoot, bootLeft } from "./timeline";
 
 const FRAMES = 4; // how long each scene stays on, enough for the graphics card to draw it once
 const AGAIN = 1200; // ms until the second round, by when the pictures have loaded too
@@ -18,15 +20,17 @@ const release = (scene?: HTMLElement) => {
 /**
  * The first time a kind of shadow, gradient or blur is drawn, the graphics card has to prepare
  * for it, which can hold up the page for a quarter of a second. So every `data-scene` is drawn
- * ahead of time, too faint to see, while the loading and lock screens are up. See globals.css.
+ * ahead of time, too faint to see, while nothing moves: on the lock screen, or else in the hero.
+ * See globals.css.
  */
-export function useRehearsal(beat: MotionValue<number>) {
+export function useRehearsal(beat: MotionValue<number>, phase: Phase) {
+  const rounds = useRef(2);
   useEffect(() => {
+    if (!rounds.current || (phase !== "lock" && phase !== "hero")) return;
     const scenes = [...document.querySelectorAll<HTMLElement>("[data-scene]")];
     let id = 0;
     let frame = 0;
     let again = 0;
-    let rounds = 2;
     const stop = () => {
       cancelAnimationFrame(id);
       clearTimeout(again);
@@ -39,7 +43,7 @@ export function useRehearsal(beat: MotionValue<number>) {
       if (at >= scenes.length) {
         stop();
         frame = 0;
-        if (--rounds) again = window.setTimeout(next, AGAIN);
+        if (--rounds.current) again = window.setTimeout(next, AGAIN);
         return;
       }
       if (frame % FRAMES === 0) {
@@ -49,11 +53,17 @@ export function useRehearsal(beat: MotionValue<number>) {
       frame++;
       id = requestAnimationFrame(next);
     };
-    id = requestAnimationFrame(next);
+    const start = () => {
+      id = requestAnimationFrame(next);
+    };
+    // Coming from the lock screen, the hero is busy making its entrance.
+    const late = phase === "hero" && !bootLeft() ? window.setTimeout(start, 3200) : 0;
+    const cancel = late ? () => clearTimeout(late) : afterBoot(1.3, start);
     const unwatch = beat.on("change", (b) => b > 0 && stop());
     return () => {
       unwatch();
+      cancel();
       stop();
     };
-  }, [beat]);
+  }, [beat, phase]);
 }
