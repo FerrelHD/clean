@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, Lock as LockIcon, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Lock as LockIcon } from "lucide-react";
 import {
   animate,
   motion,
@@ -21,7 +21,6 @@ import { clamp, mix } from "@/lib/timeline";
 import { TrafficLights } from "./icons";
 import { useOS, type Device } from "./os-provider";
 import { PhoneBody, PhoneScreen } from "./phone";
-import { Wallpaper } from "./wallpaper";
 
 /** The screen the page shrinks into, in pixels of the stage. `cut` is trimmed off its top. */
 type Screen = { x: number; y: number; w: number; h: number; r: number; scale: number; cut: number };
@@ -90,7 +89,7 @@ export function useDevice(stage: React.RefObject<HTMLElement | null>, beat: Moti
     const spring = (visualDuration: number, bounce: number, delay = 0) =>
       calm ? { duration: 0 } : ({ type: "spring", visualDuration, bounce, delay } as const);
     const runs = shown
-      ? [animate(p, 1, spring(0.38, 0.1, 0.05)), animate(q, 1, spring(0.4, 0.2, 0.55))]
+      ? [animate(p, 1, spring(0.38, 0.1, 0.05)), animate(q, 1, spring(0.4, 0.2, 0.3))]
       : [animate(p, 0, spring(0.32, 0)), animate(q, 0, { duration: calm ? 0 : 0.12 })];
     if (!shown)
       Promise.all(runs).then(() => {
@@ -154,14 +153,13 @@ export function DeviceStage({
   close: () => void;
   swap: (kind: Device) => void;
 }) {
-  const { t, device } = useOS();
+  const { device } = useOS();
   const { kind, screen: s, W, H } = view;
   const box = phoneBox(W, H);
   const scale = useTransform(p, (v) => mix(1, s.scale, v) / s.scale);
   const x = useTransform(p, (v) => mix(0, s.x, v) - s.x);
   const y = useTransform(p, (v) => mix(0, s.y, v) - s.y);
   const around = { scale, x, y, transformOrigin: `${s.x}px ${s.y}px` };
-  const hint = useTransform(q, (v) => (1 - v) * 30);
   const extras = { q, screen: s, close };
   return (
     <div inert={!device}>
@@ -170,10 +168,8 @@ export function DeviceStage({
         tabIndex={-1}
         aria-hidden
         onClick={close}
-        className={`absolute inset-0 z-25 ${kind === "game" ? "" : "device-floor"}`}
-      >
-        {kind === "game" && <Wallpaper />}
-      </button>
+        className="device-floor absolute inset-0 z-25"
+      />
       <motion.div style={around} className="pointer-events-none absolute inset-0 z-28">
         {kind === "web" && <BrowserFrame screen={s} close={close} />}
         {kind === "phone" && <PhoneBody box={box} p={p} on={!!device} W={W} H={H} />}
@@ -183,17 +179,6 @@ export function DeviceStage({
         {kind === "phone" && <PhoneScreen box={box} on={!!device} close={close} swap={swap} />}
         {kind === "game" && <Games {...extras} />}
       </div>
-      {kind === "game" && (
-        <motion.button
-          type="button"
-          autoFocus
-          onClick={close}
-          style={{ opacity: q, y: hint, x: "-50%" }}
-          className="absolute bottom-[3.5svh] left-1/2 z-40 flex h-11 items-center gap-2 rounded-full bg-black/60 px-5 font-medium text-white backdrop-blur-md hover:bg-black/75"
-        >
-          <X className="size-4" /> {t.close}
-        </motion.button>
-      )}
     </div>
   );
 }
@@ -353,6 +338,7 @@ function Games({ q, screen: s, close }: Extras) {
         </span>
         <button
           type="button"
+          autoFocus
           aria-label={`${t.play}: ${getProject(games[at])?.title}`}
           onClick={enter}
           style={{ left: s.x + s.w + side / 2 - button * 0.1 + 4, top: s.y + s.h / 2 - button * 1.1, width: button, height: button }}
