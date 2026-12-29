@@ -7,7 +7,6 @@ import {
   motion,
   useMotionValue,
   useMotionValueEvent,
-  usePresence,
   useReducedMotionConfig,
   useSpring,
   useTransform,
@@ -17,7 +16,7 @@ import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { logos } from "@/data/logos";
 import { journey, stack } from "@/data/site";
-import { animateGenie, clearGenieStyles } from "@/lib/genie";
+import { useGenie } from "@/lib/genie";
 import { tracks } from "@/lib/music";
 import { cues, fitDesk } from "@/lib/timeline";
 import { useCue } from "@/lib/use-cue";
@@ -33,93 +32,61 @@ import { AppIcon, LogoTile, type AppIconId } from "./icons";
 import { useOS, type AppId } from "./os-provider";
 
 const apps = { chat: Messages, notes: Notes, music: Music, terminal: Terminal, photos: Photos, maps: Maps };
+const appIds = Object.keys(apps) as (keyof typeof apps)[];
 
-function GenieOverlay({
-  id,
-  targetSelector,
-  children,
-}: {
-  id: AppId;
-  targetSelector: string;
-  children: React.ReactNode;
-}) {
-  const { lastAction } = useOS();
-  const calm = Boolean(useReducedMotionConfig());
-  const [isPresent, safeToRemove] = usePresence();
+/**
+ * One running app. It stays mounted until it is closed, so a minimized chat or terminal is still
+ * there afterwards. The outer box opens and closes, the inner one goes in and out of the dock.
+ */
+function AppFrame({ id, instant }: { id: keyof typeof apps; instant: boolean }) {
+  const { app, open, minimized } = useOS();
+  const App = apps[id];
+  const map = id === "maps";
   const ref = useRef<HTMLDivElement>(null);
-  const entered = useRef(false);
-
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el || entered.current) return;
-    entered.current = true;
-    if (lastAction.type === "restore" && lastAction.id === id) {
-      return animateGenie(el, targetSelector, "restore", { calm });
-    }
-    if (calm) {
-      const c = animate(el, { opacity: [0, 1] }, { duration: 0.16 });
-      return () => c.stop();
-    }
-    const target = document.querySelector<HTMLElement>(targetSelector);
-    const w = el.getBoundingClientRect();
-    const d = target?.getBoundingClientRect();
-    const dx = d ? (d.left + d.width / 2 - (w.left + w.width / 2)) * 0.22 : 0;
-    const dy = d ? Math.min(Math.max((d.top + d.height / 2 - w.bottom) * 0.22, 20), 52) : 28;
-    const c = animate(
-      el,
-      { x: [dx, 0], y: [dy, 0], scale: [0.92, 1], opacity: [0, 1] },
-      { type: "spring", bounce: 0.18, duration: 0.4 },
-    );
-    return () => c.stop();
-  }, [calm, id, lastAction.id, lastAction.type, targetSelector]);
-
-  useLayoutEffect(() => {
-    if (isPresent) return;
-    const el = ref.current;
-    if (!el) {
-      safeToRemove();
-      return;
-    }
-    if (lastAction.type === "minimize" && lastAction.id === id) {
-      return animateGenie(el, targetSelector, "minimize", { calm, onComplete: safeToRemove });
-    }
-    let cancelled = false;
-    const c = animate(
-      el,
-      calm ? { opacity: 0 } : { opacity: 0, scale: 0.94, y: 14 },
-      { duration: lastAction.type === "reset" ? 0.1 : 0.18, ease: [0.4, 0, 1, 1] },
-    );
-    c.then(() => {
-      if (!cancelled) safeToRemove();
-    });
-    return () => {
-      cancelled = true;
-      c.stop();
-    };
-  }, [isPresent, calm, id, lastAction.id, lastAction.type, safeToRemove, targetSelector]);
-
+  const isMinimized = minimized.includes(id);
+  useGenie(ref, {
+    target: map ? "[data-map-widget]" : `[data-dock-id="${id}"]`,
+    minimized: isMinimized,
+    instant,
+    morph: map,
+  });
+  const gone = { opacity: 0, scale: 0.94, y: 14 };
   return (
-    <div ref={ref} className="fixed inset-x-3 top-18 bottom-26 z-40 lg:absolute lg:inset-0">
-      {children}
-    </div>
+    <motion.div
+      initial={map ? false : { opacity: 0, scale: 0.92, y: 28 }}
+      animate={{ opacity: 1, scale: 1, y: 0 }}
+      exit={{ ...gone, transition: { duration: 0.18, ease: [0.4, 0, 1, 1] } }}
+      transition={{ type: "spring", bounce: 0.18, duration: 0.4 }}
+      style={{ zIndex: (map ? 60 : 40) + open.indexOf(id) }}
+      inert={app !== id}
+      className={`fixed inset-x-3 top-18 ${
+        // On small screens Work scrolls with the page, and what is behind it would stick out.
+        isMinimized ? "pointer-events-none" : app === id ? "" : "max-lg:invisible"
+      } ${
+        map ? "bottom-3 lg:absolute" : "bottom-26 lg:absolute lg:inset-0"
+      }`}
+    >
+      {/* Only the window in front casts a shadow, or they would add up. */}
+      <div ref={ref} className={`size-full ${app === id || isMinimized ? "" : "*:shadow-none!"}`}>
+        <App />
+      </div>
+    </motion.div>
   );
 }
 
 export function Desktop({ beat }: { beat: MotionValue<number> }) {
-  const { app, minimized, lastAction, closeApp, resetMinimized } = useOS();
-  const calm = Boolean(useReducedMotionConfig());
+  const { app, open, minimized, openApp, closeApp, minimizeApp, resetWindows } = useOS();
   const [on, setOn] = useState(false);
   useMotionValueEvent(beat, "change", (b) => {
     const active = b >= cues.desk && b < cues.chat;
     setOn(active);
-    if (!active) resetMinimized();
+    if (!active) resetWindows();
   });
-  const overlayApp = app && app !== "work" ? app : null;
-  const App = overlayApp ? apps[overlayApp] : null;
+  const overlayApp = app === "work" ? null : app;
   const workMinimized = minimized.includes("work");
   const root = useRef<HTMLElement>(null);
   const workWrap = useRef<HTMLDivElement>(null);
-  const prevWorkMin = useRef(false);
+  useGenie(workWrap, { target: '[data-dock-id="work"]', minimized: workMinimized, instant: !on });
 
   useLayoutEffect(() => {
     fitDesk();
@@ -131,23 +98,14 @@ export function Desktop({ beat }: { beat: MotionValue<number> }) {
 
   useEffect(() => {
     if (!overlayApp) return;
-    const close = (e: KeyboardEvent) => e.key === "Escape" && closeApp();
+    const close = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (overlayApp === "maps") minimizeApp("maps");
+      else closeApp();
+    };
     window.addEventListener("keydown", close);
     return () => window.removeEventListener("keydown", close);
-  }, [overlayApp, closeApp]);
-
-  useLayoutEffect(() => {
-    const el = workWrap.current;
-    if (!el || prevWorkMin.current === workMinimized) return;
-    prevWorkMin.current = workMinimized;
-
-    if (lastAction.type === "reset") {
-      clearGenieStyles(el);
-      if (workMinimized) el.style.opacity = "0";
-      return;
-    }
-    return animateGenie(el, '[data-dock-id="work"]', workMinimized ? "minimize" : "restore", { calm });
-  }, [workMinimized, lastAction.type, calm]);
+  }, [overlayApp, closeApp, minimizeApp]);
 
   return (
     <div className="desk-way">
@@ -173,32 +131,29 @@ export function Desktop({ beat }: { beat: MotionValue<number> }) {
             <div
               ref={workWrap}
               inert={app !== "work" || workMinimized}
-              className={`h-full max-lg:*:min-h-svh ${workMinimized ? "pointer-events-none" : ""}`}
+              style={{ zIndex: 40 + open.indexOf("work") }}
+              className={`relative h-full max-lg:*:min-h-svh ${workMinimized ? "pointer-events-none" : ""} ${
+                app === "work" || workMinimized ? "" : "*:shadow-none!"
+              }`}
             >
               <Work />
             </div>
             <AnimatePresence>
-              {App && overlayApp && (
+              {overlayApp && overlayApp !== "maps" && (
                 <motion.div
-                  key={`${overlayApp}-backdrop`}
+                  key="backdrop"
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
                   transition={{ duration: 0.2 }}
-                  className="fixed inset-0 z-30 bg-black/35 lg:hidden"
-                  onClick={closeApp}
+                  // Level with the window in front, which comes later and so lies over it.
+                  style={{ zIndex: 40 + open.indexOf(overlayApp) }}
+                  className="fixed inset-0 bg-black/35 lg:hidden"
+                  onClick={() => openApp("work")}
                 />
               )}
-              {App && overlayApp && (
-                <GenieOverlay
-                  key={overlayApp}
-                  id={overlayApp}
-                  targetSelector={
-                    overlayApp === "maps" ? "[data-map-widget]" : `[data-dock-id="${overlayApp}"]`
-                  }
-                >
-                  <App />
-                </GenieOverlay>
+              {appIds.map(
+                (id) => id !== "maps" && open.includes(id) && <AppFrame key={id} id={id} instant={!on} />,
               )}
             </AnimatePresence>
           </div>
@@ -212,6 +167,10 @@ export function Desktop({ beat }: { beat: MotionValue<number> }) {
           </div>
         </div>
         <Dock beat={beat} />
+        {/* Outside the window's place, because the map goes over the dock and the widgets. */}
+        <AnimatePresence>
+          {open.includes("maps") && <AppFrame key="maps" id="maps" instant={!on} />}
+        </AnimatePresence>
       </section>
     </div>
   );
@@ -414,21 +373,11 @@ function NowPlaying() {
   );
 }
 
-/** Live 3D vector map of Depok via MapLibre GL, expandable into a full desktop window. */
+/** Live 3D map of Depok, which grows into a window. */
 function DepokMap() {
-  const { openApp, lastAction } = useOS();
-  const calm = useReducedMotionConfig();
-  const ref = useRef<HTMLElement>(null);
-  const bounce = lastAction.type === "minimize" && lastAction.id === "maps" ? lastAction.seq : 0;
-
-  useEffect(() => {
-    if (!bounce || calm || !ref.current) return;
-    const c = animate(ref.current, { scale: [1, 1.03, 1] }, { duration: 0.34, delay: 0.32, ease: [0.22, 1, 0.36, 1] });
-    return () => c.stop();
-  }, [bounce, calm]);
-
+  const { openApp } = useOS();
   return (
-    <section ref={ref} data-map-widget className={card}>
+    <section data-map-widget className={card}>
       <MapCanvas mode="widget" onExpand={() => openApp("maps")} />
     </section>
   );
@@ -438,7 +387,7 @@ function DepokMap() {
 const featured = { slug: "charles-leclerc", title: "Charles Leclerc #16" };
 
 function Dock({ beat }: { beat: MotionValue<number> }) {
-  const { t, lang, app, minimized, lastAction, openApp } = useOS();
+  const { t, lang, app, open, minimized, openApp } = useOS();
   const mouse = useMotionValue(Infinity);
   const items: { id: AppIconId; label: string }[] = [
     { id: "work", label: t.folder },
@@ -459,30 +408,26 @@ function Dock({ beat }: { beat: MotionValue<number> }) {
         onPointerLeave={() => mouse.set(Infinity)}
         className="flex h-16 items-end gap-0.5 rounded-[1.4rem] border border-white/30 bg-white/60 px-1.5 pb-1.5 shadow-window backdrop-blur-xl backdrop-saturate-150 sm:h-18 lg:bg-white/40 sm:gap-1.5 sm:px-2.5 dark:border-white/10 dark:bg-black/50"
       >
-        {items.map(({ id, label }, i) => {
-          const isMin = minimized.includes(id as AppId);
-          const bounce = lastAction.type === "minimize" && lastAction.id === id ? lastAction.seq : 0;
-          return (
-            <DockIcon
-              key={id}
-              beat={beat}
-              index={i}
-              id={id}
-              label={label}
-              mouse={mouse}
-              active={id === app}
-              minimized={isMin}
-              bounce={bounce}
-            >
-              <button
-                type="button"
-                aria-label={label}
-                className="absolute inset-0 rounded-2xl"
-                onClick={() => openApp(id as AppId)}
-              />
-            </DockIcon>
-          );
-        })}
+        {items.map(({ id, label }, i) => (
+          <DockIcon
+            key={id}
+            beat={beat}
+            index={i}
+            id={id}
+            label={label}
+            mouse={mouse}
+            active={id === app}
+            running={open.includes(id as AppId)}
+            minimized={minimized.includes(id as AppId)}
+          >
+            <button
+              type="button"
+              aria-label={label}
+              className="absolute inset-0 rounded-2xl"
+              onClick={() => openApp(id as AppId)}
+            />
+          </DockIcon>
+        ))}
         <span className="mx-1 h-11 w-px self-center bg-ink/20" />
         <DockIcon beat={beat} index={items.length} id="leclerc" label={featured.title} mouse={mouse}>
           <Link
@@ -504,8 +449,8 @@ function DockIcon({
   label,
   mouse,
   active,
+  running,
   minimized,
-  bounce = 0,
   children,
 }: {
   beat: MotionValue<number>;
@@ -514,8 +459,8 @@ function DockIcon({
   label: string;
   mouse: MotionValue<number>;
   active?: boolean;
+  running?: boolean;
   minimized?: boolean;
-  bounce?: number;
   children: React.ReactNode;
 }) {
   const ref = useRef<HTMLSpanElement>(null);
@@ -531,14 +476,11 @@ function DockIcon({
   const arrival = useArrival(beat, 5.5 + index * 0.55);
 
   useEffect(() => {
-    if (!bounce || calm || !art.current) return;
-    const controls = animate(
-      art.current,
-      { y: [0, -7, 0] },
-      { duration: 0.34, delay: 0.3, ease: [0.22, 1, 0.36, 1] },
-    );
+    if (!minimized || calm || !art.current) return;
+    // The window has just gone in.
+    const controls = animate(art.current, { y: [0, -5, 0] }, { duration: 0.34, delay: 0.56, ease: [0.22, 1, 0.36, 1] });
     return () => controls.stop();
-  }, [bounce, calm]);
+  }, [minimized, calm]);
 
   return (
     <motion.span
@@ -553,7 +495,7 @@ function DockIcon({
       <span className="glass pointer-events-none absolute bottom-[112%] left-1/2 hidden lg:block -translate-x-1/2 rounded-lg px-2.5 py-1 text-xs font-medium whitespace-nowrap opacity-0 shadow-md transition-opacity group-hover/dock:opacity-100 group-has-focus-visible/dock:opacity-100">
         {label}
       </span>
-      {(active || minimized) && (
+      {running && (
         <span
           className={`absolute -bottom-1 left-1/2 size-1 -translate-x-1/2 rounded-full ${active ? "bg-ink" : "bg-ink/40"}`}
         />

@@ -377,6 +377,28 @@
   transition-delay: calc(1.02s + var(--i, 0) * 0.07s);
 }
 
+/* A window on its way into the dock, cut into strips. See genie.ts. */
+.genie {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 60;
+  pointer-events: none;
+}
+.genie > * {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+  contain: layout size style; /* not paint: the shadow is drawn outside */
+}
+.genie * {
+  animation: none !important;
+  transition: none !important;
+  backdrop-filter: none !important;
+}
+
 .dock-in {
   transform: translateY(calc((1 - var(--arrive)) * 140px));
 }

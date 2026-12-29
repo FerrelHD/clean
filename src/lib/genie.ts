@@ -1,128 +1,186 @@
-import { animate } from "motion/react";
+import { animate, useReducedMotionConfig } from "motion/react";
+import { useLayoutEffect, useRef, type RefObject } from "react";
 
-export type GenieDirection = "minimize" | "restore";
+/** Horizontal strips the window is cut into. Each is a trapezoid, so few of them still make a smooth curve. */
+const STRIPS = 18;
+const SECONDS = 0.6;
+/** How far outside the window its shadow is still drawn. */
+const BLEED = 70;
 
-const SLICES = 14;
+type Rect = { x: number; y: number; w: number; h: number };
 
-const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
-const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
-const easeInOutCubic = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
-const easeInCubic = (t: number) => t * t * t;
-const easeInQuad = (t: number) => t * t;
+const clamp = (v: number) => Math.min(1, Math.max(0, v));
+const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+const smooth = (t: number) => t * t * (3 - 2 * t);
 
-export function clearGenieStyles(el: HTMLElement) {
-  el.style.transform = "";
-  el.style.transformOrigin = "";
-  el.style.clipPath = "";
-  el.style.opacity = "";
-  el.style.willChange = "";
-}
+const rectOf = (el: Element): Rect => {
+  const { x, y, width: w, height: h } = el.getBoundingClientRect();
+  return { x, y, w, h };
+};
 
-function renderFrame(el: HTMLElement, w: DOMRect, d: DOMRect, p: number) {
-  const dCenterX = d.left + d.width / 2;
-  const dCenterY = d.top + d.height / 2;
-  const mouthW = Math.min(d.width * 0.56, w.width * 0.24);
-
-  const pinch = easeInOutCubic(clamp(p / 0.44, 0, 1));
-  const slide = easeInQuad(clamp((p - 0.14) / 0.86, 0, 1));
-  const topPinch = easeInCubic(clamp((p - 0.46) / 0.54, 0, 1));
-
-  const dx = dCenterX - (w.left + w.width / 2);
-  const dockY = dCenterY - w.top;
-
-  const sx = lerp(1, 0.3, slide);
-  const sy = lerp(1, 0.62, slide);
-  const txShift = (w.width * (1 - sx)) / 2 + dx * slide * 0.85;
-  const ty = slide * dockY;
-
-  // Map the exact screen-space target into the element's transformed local space.
-  const localDockX = (dCenterX - w.left - txShift) / sx;
-  const localDockY = (dCenterY - w.top - ty) / sy;
-  const localMouth = mouthW / sx;
-  const visBottom = clamp(lerp(w.height, Math.min(w.height, localDockY), pinch), 0, w.height);
-
-  const botL = lerp(0, localDockX - localMouth / 2, pinch);
-  const botR = lerp(w.width, localDockX + localMouth / 2, pinch);
-  const topL = lerp(0, localDockX - localMouth / 2, topPinch);
-  const topR = lerp(w.width, localDockX + localMouth / 2, topPinch);
-
-  const left: string[] = [];
-  const right: string[] = [];
-  for (let k = 0; k <= SLICES; k++) {
-    const t = k / SLICES;
-    const ly = t * visBottom;
-    const s = 0.5 - 0.5 * Math.cos(Math.PI * t);
-    left.push(`${lerp(topL, botL, s).toFixed(1)}px ${ly.toFixed(1)}px`);
-    right.push(`${lerp(topR, botR, s).toFixed(1)}px ${ly.toFixed(1)}px`);
-  }
-  right.reverse();
-
-  el.style.transformOrigin = "0 0";
-  el.style.transform = `translate3d(${txShift.toFixed(2)}px, ${ty.toFixed(2)}px, 0) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`;
-  el.style.clipPath = `polygon(${left.join(",")},${right.join(",")})`;
-  el.style.opacity = String(1 - clamp((p - 0.82) / 0.18, 0, 1));
+/** The matrix that turns a `w` by `h` box into a trapezoid with a level top and bottom. */
+function trapezoid(w: number, h: number, top: { x: number; w: number; y: number }, bottom: typeof top) {
+  const k = top.w / bottom.w;
+  const g = (k - 1) / h;
+  const b = (bottom.x * k - top.x) / h;
+  const e = (bottom.y * k - top.y) / h;
+  return `matrix3d(${top.w / w},0,0,0,${b},${e},0,${g},0,0,1,0,${top.x},${top.y},0,1)`;
 }
 
 /**
- * Runs a 2-phase cosine S-curve Genie animation between `el` and the element matched by
- * `targetSelector` (typically `[data-dock-id="<id>"]` or `[data-map-widget]`).
+ * Where a row of the window is at `p`, from 0 (open) to 1 (in the dock). First the bottom reaches for
+ * the icon and the sides curve towards it, then the rest slides down between those curves.
  */
-export function animateGenie(
-  el: HTMLElement,
-  targetSelector: string,
-  direction: GenieDirection,
-  { calm = false, onComplete }: { calm?: boolean; onComplete?: () => void } = {},
-) {
-  let cancelled = false;
-  const done = () => {
-    if (cancelled) return;
-    if (direction === "restore") clearGenieStyles(el);
-    else {
-      el.style.opacity = "0";
-      el.style.willChange = "";
+function row(win: Rect, icon: Rect, v: number, p: number) {
+  const pinch = smooth(clamp(p / 0.5));
+  const slide = smooth(clamp((p - 0.18) / 0.82));
+  const end = icon.y + icon.h / 2;
+  const y = mix(mix(win.y, end, slide), mix(win.y + win.h, end, pinch), v);
+  const pull = smooth(clamp((y - win.y) / (end - win.y))) * pinch;
+  const mouth = icon.w * 0.8;
+  return {
+    x: mix(win.x, icon.x + (icon.w - mouth) / 2, pull),
+    w: mix(win.w, mouth, pull),
+    y,
+  };
+}
+
+/** Copies of the window, one per strip, laid exactly over it. */
+function cutStrips(el: HTMLElement, win: Rect) {
+  const h = win.h / STRIPS;
+  const all = [...el.querySelectorAll<HTMLElement>("*")];
+  const boxes = new Map(all.map((e) => [e, { ...rectOf(e), inline: getComputedStyle(e).display === "inline" }]));
+  const scrolled: { copy: Element; top: number; left: number }[] = [];
+
+  /** Copies what shows between `top` and `bottom`. The rest only keeps its place, or this takes far too long. */
+  const copyPart = (from: HTMLElement, top: number, bottom: number) => {
+    const copy = from.cloneNode(false) as HTMLElement;
+    for (const child of from.childNodes) {
+      const box = boxes.get(child as HTMLElement);
+      if (!(child instanceof HTMLElement) || !box) copy.append(child.cloneNode(true));
+      else if (box.inline || (box.y + box.h >= top && box.y <= bottom)) copy.append(copyPart(child, top, bottom));
+      else {
+        const blank = child.cloneNode(false) as HTMLElement;
+        blank.style.cssText += `;box-sizing:border-box;width:${box.w}px;height:${box.h}px;min-height:0;flex:none;visibility:hidden`;
+        copy.append(blank);
+      }
     }
-    onComplete?.();
+    // A copy starts out unscrolled, and without what was typed.
+    if (from.scrollTop || from.scrollLeft) scrolled.push({ copy, top: from.scrollTop, left: from.scrollLeft });
+    if (from instanceof HTMLTextAreaElement) (copy as HTMLTextAreaElement).value = from.value;
+    return copy;
   };
 
-  if (calm) {
-    clearGenieStyles(el);
-    const controls = animate(el, { opacity: direction === "minimize" ? [1, 0] : [0, 1] }, { duration: 0.16 });
-    controls.then(done);
-    return () => {
-      cancelled = true;
-      controls.stop();
-    };
-  }
-
-  const target = document.querySelector<HTMLElement>(targetSelector);
-  const prevTransform = el.style.transform;
-  const prevClip = el.style.clipPath;
-  el.style.transform = "none";
-  el.style.clipPath = "none";
-  const w = el.getBoundingClientRect();
-  el.style.transform = prevTransform;
-  el.style.clipPath = prevClip;
-
-  const d =
-    target?.getBoundingClientRect() ??
-    new DOMRect(w.left + w.width / 2 - 24, w.bottom + 40, 48, 48);
-
-  el.style.willChange = "transform, clip-path, opacity";
-  const from = direction === "minimize" ? 0 : 1;
-  const to = direction === "minimize" ? 1 : 0;
-  renderFrame(el, w, d, from);
-
-  const controls = animate(from, to, {
-    duration: direction === "minimize" ? 0.46 : 0.44,
-    ease: direction === "minimize" ? [0.28, 0.05, 0.22, 1] : [0.22, 1, 0.36, 1],
-    onUpdate: (p) => {
-      if (!cancelled) renderFrame(el, w, d, p);
-    },
+  const layer = document.createElement("div");
+  layer.className = "genie";
+  layer.inert = true;
+  layer.ariaHidden = "true";
+  const strips = Array.from({ length: STRIPS }, (_, i) => {
+    const strip = document.createElement("div");
+    const copy = copyPart(el, win.y + i * h - 8, win.y + (i + 1) * h + 8);
+    copy.style.cssText = `position:absolute;inset:auto;left:0;top:${-i * h}px;width:${win.w}px;height:${win.h}px`;
+    // One pixel over the next strip, so no seam shows between them.
+    const top = i ? 0 : -BLEED;
+    const bottom = i < STRIPS - 1 ? -1 : -BLEED;
+    strip.style.cssText = `width:${win.w}px;height:${h}px;clip-path:inset(${top}px ${-BLEED}px ${bottom}px)`;
+    strip.append(copy);
+    layer.append(strip);
+    return strip;
   });
-  controls.then(done);
+  el.parentElement!.append(layer);
+  scrolled.forEach(({ copy, top, left }) => copy.scrollTo({ top, left, behavior: "instant" }));
+  const at = layer.getBoundingClientRect();
+  return { layer, strips, h, dx: win.x - at.x, dy: win.y - at.y };
+}
 
-  return () => {
-    cancelled = true;
-    controls.stop();
-  };
+/**
+ * Minimizes a window into `target` and brings it back, whenever `minimized` changes. Turning around
+ * halfway carries on from there. `morph` shrinks the window as one piece, for what can't be copied,
+ * such as a WebGL canvas. That one also starts out from its target.
+ */
+export function useGenie(
+  ref: RefObject<HTMLElement | null>,
+  { target, minimized, instant, morph = false }: { target: string; minimized: boolean; instant: boolean; morph?: boolean },
+) {
+  const calm = Boolean(useReducedMotionConfig());
+  const progress = useRef(morph ? 1 : 0);
+
+  useLayoutEffect(() => {
+    const el = ref.current!;
+    const to = minimized ? 1 : 0;
+    const settle = () => {
+      progress.current = to;
+      el.style.visibility = minimized ? "hidden" : "";
+      el.style.transform = el.style.clipPath = el.style.opacity = "";
+    };
+    const icon = document.querySelector(target);
+    if (progress.current === to || calm || instant || !icon) return settle();
+
+    el.style.transform = el.style.clipPath = "";
+    const win = rectOf(el);
+    const end = rectOf(icon);
+    const from = progress.current;
+    let draw: (p: number) => void;
+    let clear = () => {};
+
+    // A window much taller than the screen, as Work is on phones, would only show a few huge strips.
+    if (morph || win.h > innerHeight * 1.2) {
+      const scale = Math.max(end.w / win.w, end.h / win.h);
+      // Cut down to the shape of its target, around the middle, which is where the pin on the map is.
+      const cutX = (win.w - end.w / scale) / 2;
+      const cutY = (win.h - end.h / scale) / 2;
+      el.style.transformOrigin = "50% 50%";
+      el.style.visibility = "";
+      draw = (p) => {
+        const t = smooth(p);
+        const s = mix(1, scale, t);
+        const x = (end.x + end.w / 2 - win.x - win.w / 2) * t;
+        const y = (end.y + end.h / 2 - win.y - win.h / 2) * t;
+        el.style.transform = `translate(${x}px, ${y}px) scale(${s})`;
+        el.style.clipPath = `inset(${cutY * t}px ${cutX * t}px round ${24 / s}px)`;
+        el.style.opacity = String(1 - clamp((p - 0.8) / 0.2));
+      };
+    } else {
+      const { layer, strips, h, dx, dy } = cutStrips(el, win);
+      const local = { ...win, x: dx, y: dy };
+      const icon = { ...end, x: end.x - win.x + dx, y: end.y - win.y + dy };
+      el.style.visibility = "hidden";
+      draw = (p) => {
+        const rows = Array.from({ length: STRIPS + 1 }, (_, i) => row(local, icon, i / STRIPS, p));
+        strips.forEach((strip, i) => (strip.style.transform = trapezoid(win.w, h, rows[i], rows[i + 1])));
+        layer.style.opacity = String(1 - clamp((p - 0.94) / 0.06));
+      };
+      clear = () => layer.remove();
+    }
+
+    draw(from);
+    let stop = () => {};
+    const start = () => {
+      let current = true;
+      const run = animate(from, to, {
+        duration: SECONDS * Math.max(0.35, Math.abs(to - from)),
+        ease: "linear", // the easing is in how each row moves
+        onUpdate: (p) => {
+          progress.current = p;
+          draw(p);
+        },
+      });
+      run.then(() => {
+        if (!current) return;
+        settle();
+        clear();
+      });
+      stop = () => {
+        current = false;
+        run.stop();
+      };
+    };
+    // The first picture of the strips is the slow one. The clock only starts once it is up.
+    let frame = requestAnimationFrame(() => (frame = requestAnimationFrame(start)));
+    return () => {
+      cancelAnimationFrame(frame);
+      stop();
+      clear();
+    };
+  }, [ref, target, minimized, instant, morph, calm]);
 }

@@ -17,11 +17,6 @@ import { keepPlace, scrollPage, startSmoothScroll } from "@/lib/smooth-scroll";
 import { beatSize, scenes, scrollAt } from "@/lib/timeline";
 
 export type AppId = "work" | "chat" | "notes" | "music" | "terminal" | "photos" | "maps";
-export type WindowAction = {
-  type: "open" | "restore" | "minimize" | "close" | "reset";
-  id?: AppId;
-  seq: number;
-};
 export type Place = "top" | "about" | "work" | "chat";
 /**
  * Every visit starts with the lock screen and the chat, before the page can scroll. "recall" is
@@ -36,13 +31,15 @@ type OS = {
   t: Dict;
   dark: boolean;
   toggleDark: () => void;
+  /** The window in front, or null when all of them are minimized. */
   app: AppId | null;
+  /** Every window that is running, from back to front. The Work folder always is. */
+  open: AppId[];
   minimized: AppId[];
-  lastAction: WindowAction;
   openApp: (app: AppId) => void;
   minimizeApp: (app: AppId) => void;
   closeApp: () => void;
-  resetMinimized: () => void;
+  resetWindows: () => void;
   goTo: (place: Place, smooth?: boolean) => void;
   atHome: boolean;
   phase: Phase;
@@ -111,16 +108,17 @@ export function scrollToPlace(place: Place, smooth: boolean) {
   scrollPage(place === "top" ? 0 : scrollAt(scenes[place]), smooth);
 }
 
+type Windows = { open: AppId[]; minimized: AppId[] };
+const onlyWork: Windows = { open: ["work"], minimized: [] };
+const frontOf = ({ open, minimized }: Windows) => open.findLast((id) => !minimized.includes(id)) ?? null;
+
 export function OSProvider({ lang, children }: { lang: Lang; children: React.ReactNode }) {
   const router = useRouter();
   const home = `/${lang}`;
   const atHome = usePathname() === home;
   const dark = useSyncExternalStore(watchTheme, readDark, () => false);
-  const [win, setWin] = useState<{ app: AppId | null; minimized: AppId[]; lastAction: WindowAction }>({
-    app: "work",
-    minimized: [],
-    lastAction: { type: "reset", seq: 0 },
-  });
+  const [win, setWin] = useState(onlyWork);
+  const app = frontOf(win);
 
   const [device, setDevice] = useState<Device | null>(null);
   const [chosen, choose] = useState<Phase | null>(() => (atHome ? null : "hero"));
@@ -161,7 +159,7 @@ export function OSProvider({ lang, children }: { lang: Lang; children: React.Rea
 
   const goTo = useCallback(
     (place: Place, smooth = true) => {
-      setWin((s) => ({ app: "work", minimized: [], lastAction: { type: "reset", seq: s.lastAction.seq + 1 } }));
+      setWin(onlyWork);
       setPhase("hero");
       setDevice(null);
       if (!atHome) router.push(home, { scroll: false });
@@ -173,60 +171,26 @@ export function OSProvider({ lang, children }: { lang: Lang; children: React.Rea
   const openApp = useCallback(
     (next: AppId) => {
       if (!atHome) goTo("work", false);
-      setWin((s) => {
-        if (s.app === next && !s.minimized.includes(next)) return s;
-        const wasMinimized = s.minimized.includes(next);
-        return {
-          app: next,
-          minimized: s.minimized.filter((x) => x !== next),
-          lastAction: { type: wasMinimized ? "restore" : "open", id: next, seq: s.lastAction.seq + 1 },
-        };
-      });
+      setWin((s) => ({
+        open: [...s.open.filter((id) => id !== next), next],
+        minimized: s.minimized.filter((id) => id !== next),
+      }));
     },
     [atHome, goTo],
   );
 
   const minimizeApp = useCallback((id: AppId) => {
-    setWin((s) => {
-      const nextMin = s.minimized.includes(id) ? s.minimized : [...s.minimized, id];
-      const nextApp =
-        id === "work"
-          ? s.app === "work"
-            ? null
-            : s.app
-          : s.app === id
-            ? nextMin.includes("work")
-              ? null
-              : "work"
-            : s.app;
-      return {
-        app: nextApp,
-        minimized: nextMin,
-        lastAction: { type: "minimize", id, seq: s.lastAction.seq + 1 },
-      };
-    });
+    setWin((s) => (s.minimized.includes(id) ? s : { ...s, minimized: [...s.minimized, id] }));
   }, []);
 
   const closeApp = useCallback(() => {
     setWin((s) => {
-      if (!s.app || s.app === "work") return s;
-      const closing = s.app;
-      const nextMin = s.minimized.filter((x) => x !== closing);
-      return {
-        app: nextMin.includes("work") ? null : "work",
-        minimized: nextMin,
-        lastAction: { type: "close", id: closing, seq: s.lastAction.seq + 1 },
-      };
+      const front = frontOf(s);
+      return !front || front === "work" ? s : { ...s, open: s.open.filter((id) => id !== front) };
     });
   }, []);
 
-  const resetMinimized = useCallback(() => {
-    setWin((s) =>
-      s.minimized.length === 0 && s.app === "work"
-        ? s
-        : { app: "work", minimized: [], lastAction: { type: "reset", seq: s.lastAction.seq + 1 } },
-    );
-  }, []);
+  const resetWindows = useCallback(() => setWin(onlyWork), []);
 
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -273,13 +237,13 @@ export function OSProvider({ lang, children }: { lang: Lang; children: React.Rea
       t: dict[lang],
       dark,
       toggleDark,
-      app: win.app,
+      app,
+      open: win.open,
       minimized: win.minimized,
-      lastAction: win.lastAction,
       openApp,
       minimizeApp,
       closeApp,
-      resetMinimized,
+      resetWindows,
       goTo,
       atHome,
       phase,
@@ -288,7 +252,7 @@ export function OSProvider({ lang, children }: { lang: Lang; children: React.Rea
       setDevice,
       music,
     }),
-    [lang, dark, toggleDark, win, openApp, minimizeApp, closeApp, resetMinimized, goTo, atHome, phase, setPhase, device, music],
+    [lang, dark, toggleDark, app, win, openApp, minimizeApp, closeApp, resetWindows, goTo, atHome, phase, setPhase, device, music],
   );
   return <Context value={value}>{children}</Context>;
 }

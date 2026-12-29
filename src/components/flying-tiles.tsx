@@ -93,8 +93,8 @@ export function readWindow(layer: HTMLElement) {
   const win = document.querySelector<HTMLElement>("[data-slot=window]");
   const o = layer.getBoundingClientRect();
   const frame = win?.getBoundingClientRect() ?? o;
-  // Another app may be open on top of the projects.
-  const items = win?.querySelector("[inert]") ? [] : [...(win?.querySelectorAll<HTMLElement>("[data-project]") ?? [])];
+  // Another app may be in front of the projects, which are inert then.
+  const items = [...(win?.querySelectorAll<HTMLElement>("[data-project]") ?? [])].filter((item) => !item.closest("[inert]"));
   const slots = items.flatMap((item): Slot[] => {
     const img = item.querySelector("img");
     const at = img?.parentElement?.getBoundingClientRect();
