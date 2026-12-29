@@ -779,9 +779,9 @@
 
 /* Keycaps: a stack of thin layers in 3D, with the face on top. */
 .key {
-  --a: #ff7a66;
-  --b: #df2415;
-  --side: #8d140b;
+  --a: #ffd166;
+  --b: #f59a0b;
+  --side: #a45d04;
   position: relative;
   display: block;
   width: 1.12em;
