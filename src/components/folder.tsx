@@ -11,6 +11,9 @@ export const FRONT = 0.164;
  */
 export const cardsFree = motionValue(0);
 
+/** 1 once the window is away in its folder, so the list in it starts afresh. Set by window-morph.tsx. */
+export const packed = motionValue(0);
+
 /**
  * The beat for everything that opens along with the folder: its front, the cards, the wallpaper.
  * On large screens the window goes back into a closed folder in one go, so from there up this

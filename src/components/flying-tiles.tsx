@@ -1,10 +1,11 @@
 import { animate, motion, useMotionValue, useTransform, type ValueAnimationTransition } from "motion/react";
 import { useImperativeHandle, useRef } from "react";
+import { projects } from "@/data/projects";
 import { CARD_RISE, cardFlights } from "./folder";
 import { useBox, useSkipped, type Box } from "@/lib/use-box";
 
-/** A picture's place and look. `edge` is its white border, `cut` what the window hides below. */
-type Pose = Box & { opacity: number; edge: number; cut: number };
+/** A picture's place and look. `edge` is its white border, `top` and `cut` what the window hides above and below. */
+type Pose = Box & { opacity: number; edge: number; top: number; cut: number };
 type Run = ReturnType<typeof animate>;
 
 export type Tile = {
@@ -17,7 +18,8 @@ export type Tile = {
   hide: (seconds?: number) => void;
 };
 
-export const TILES = cardFlights.length;
+/** One for each project, as a tall window can show them all. */
+export const TILES = projects.length;
 const RADIUS = { card: 12, slot: 16 };
 
 /** One project picture on its way between the folder, the window and the closing chat. */
@@ -25,10 +27,13 @@ export function FlyingTile({ ref }: { ref: React.Ref<Tile> }) {
   const box = useBox();
   const opacity = useMotionValue(0);
   const edge = useMotionValue(0);
+  const top = useMotionValue(0);
   const cut = useMotionValue(0);
   const visibility = useSkipped(opacity);
   // Room around it for the shadow, except where the window ends.
-  const clipPath = useTransform(cut, (c) => (c > 0 ? `inset(-40px -40px ${c}px -40px)` : "none"));
+  const clipPath = useTransform([top, cut], ([t, c]: number[]) =>
+    t > 0 || c > 0 ? `inset(${t > 0 ? t : -40}px -40px ${c > 0 ? c : -40}px -40px)` : "none",
+  );
   const img = useRef<HTMLImageElement>(null);
   useImperativeHandle(
     ref,
@@ -38,11 +43,13 @@ export function FlyingTile({ ref }: { ref: React.Ref<Tile> }) {
         box.jump(to);
         opacity.jump(to.opacity);
         edge.jump(to.edge);
+        top.jump(to.top);
         cut.jump(to.cut);
       },
       fly: (to, spring, fade = { duration: 0.12 }) => [
         ...box.fly(to, spring),
         animate(edge, to.edge, { duration: 0.25, delay: spring.delay }),
+        animate(top, to.top, spring),
         animate(cut, to.cut, spring),
         animate(opacity, to.opacity, fade),
       ],
@@ -54,7 +61,7 @@ export function FlyingTile({ ref }: { ref: React.Ref<Tile> }) {
         else opacity.jump(0);
       },
     }),
-    [box, opacity, edge, cut],
+    [box, opacity, edge, top, cut],
   );
   return (
     <motion.span
@@ -77,10 +84,11 @@ export const slotPose = (at: DOMRect, o: DOMRect, r = RADIUS.slot): Pose => ({
   turn: 0,
   opacity: 1,
   edge: 0,
+  top: 0,
   cut: 0,
 });
 
-export type Slot = { item: HTMLElement; src: string; pose: Pose };
+export type Slot = { item: HTMLElement; slug: string; src: string; pose: Pose };
 
 /** What a project in the window leaves out while its picture is on its way there. */
 export function waitFor(slot: Slot, what: "all" | "picture" | null) {
@@ -93,13 +101,16 @@ export function readWindow(layer: HTMLElement) {
   const win = document.querySelector<HTMLElement>("[data-slot=window]");
   const o = layer.getBoundingClientRect();
   const frame = win?.getBoundingClientRect() ?? o;
+  // The list scrolls below the search field, so that is where its pictures are cut off.
+  const top = win?.querySelector("[data-list]")?.getBoundingClientRect().top ?? frame.top;
   // Another app may be in front of the projects, which are inert then.
   const items = [...(win?.querySelectorAll<HTMLElement>("[data-project]") ?? [])].filter((item) => !item.closest("[inert]"));
   const slots = items.flatMap((item): Slot[] => {
     const img = item.querySelector("img");
     const at = img?.parentElement?.getBoundingClientRect();
-    if (!img || !at || at.bottom < frame.top + 60 || at.top > frame.bottom) return [];
-    return [{ item, src: img.currentSrc, pose: { ...slotPose(at, o), cut: Math.max(0, at.bottom - frame.bottom) } }];
+    if (!img || !at || at.bottom < top + 4 || at.top > frame.bottom || !img.currentSrc) return [];
+    const pose = { ...slotPose(at, o), top: Math.max(0, top - at.top), cut: Math.max(0, at.bottom - frame.bottom) };
+    return [{ item, slug: item.dataset.project!, src: img.currentSrc, pose }];
   });
   const w = 26;
   const h = 13;
@@ -112,6 +123,7 @@ export function readWindow(layer: HTMLElement) {
     turn: 0,
     opacity: 0,
     edge: 0,
+    top: 0,
     cut: 0,
   };
   return { slots, middle };
@@ -128,12 +140,12 @@ export function readCards(layer: HTMLElement) {
     const pose = (cx: number, cy: number, scale: number, turn: number, opacity: number): Pose => {
       const w = card.offsetWidth * scale;
       const h = card.offsetHeight * scale;
-      return { x: cx - o.x - w / 2, y: cy - o.y - h / 2, w, h, r: RADIUS.card, turn, opacity, edge: 4, cut: 0 };
+      return { x: cx - o.x - w / 2, y: cy - o.y - h / 2, w, h, r: RADIUS.card, turn, opacity, edge: 4, top: 0, cut: 0 };
     };
     const { x, y, r, s } = cardFlights[i];
     const folder = card.parentElement!.getBoundingClientRect();
     return {
-      slug: card.dataset.card,
+      slug: card.dataset.card!,
       src: card.querySelector("img")?.currentSrc ?? "",
       now: pose(
         at.x + at.width / 2,

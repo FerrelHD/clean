@@ -1,11 +1,12 @@
 "use client";
 
 import { AppWindow as WindowIcon, Boxes, BrainCircuit, LayoutGrid, Search, Sparkles } from "lucide-react";
-import { AnimatePresence, motion, useReducedMotionConfig } from "motion/react";
+import { AnimatePresence, motion, useMotionValueEvent, useReducedMotionConfig } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { kinds, projectLine, projects, type Kind } from "@/data/projects";
+import { packed } from "../folder";
 import { TrafficLights } from "../icons";
 import { useOS } from "../os-provider";
 
@@ -36,6 +37,12 @@ export function Work() {
     setKind(next);
     scroller.current?.scrollTo({ top: 0 });
   };
+  // The cards that come out of the folder are the first projects, so those must be in view again.
+  useMotionValueEvent(packed, "change", (away) => {
+    if (!away) return;
+    selectKind("all");
+    setQuery("");
+  });
 
   return (
     <section
@@ -111,7 +118,7 @@ export function Work() {
             />
           </label>
         </div>
-        <div ref={scroller} className="lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
+        <div ref={scroller} data-list className="lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
           <AnimatePresence mode="wait" initial={false}>
             <motion.ul
               key={kind}

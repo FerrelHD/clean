@@ -15,7 +15,7 @@ import { springs, useCue } from "@/lib/use-cue";
 import { useWide } from "@/lib/use-wide";
 import { Spidey, useOpenCard } from "./spidey";
 import { FlyingTile, readCards, readWindow, TILES, waitFor, type Tile } from "./flying-tiles";
-import { cardsFree, FolderArt, FolderFront, FRONT } from "./folder";
+import { cardsFree, FolderArt, FolderFront, FRONT, packed } from "./folder";
 import { TrafficLights } from "./icons";
 import { useOS } from "./os-provider";
 
@@ -132,6 +132,7 @@ export function WindowMorph({ beat, folderBeat }: { beat: MotionValue<number>; f
   const last = useRef<Place | null>(null);
   const flying = useRef(false);
   const tiles = useRef<(Tile | null)[]>([]);
+  const carried = useRef<string[]>([]); // which project each of them has
   const unfolded = useOpenCard(beat);
 
   useEffect(() => {
@@ -172,13 +173,18 @@ export function WindowMorph({ beat, folderBeat }: { beat: MotionValue<number>; f
     if (!all.length) return []; // small screens do without
     const { slots, middle } = readWindow(root);
     const cards = readCards(root);
+    // One that is still in the air keeps its project. The others take what is left, in order.
+    const taken = all.map((tile, i) => (tile.busy() ? carried.current[i] : null));
+    const left = slots.filter((s) => !taken.includes(s.slug));
+    const own = all.map((tile) => (tile.busy() ? undefined : left.shift()));
+    const slotOf = (slug: string) => slots.find((s) => s.slug === slug);
     // Anywhere but the last bubble, they end where the window itself is going.
     const end = to === "bubble" || to === "window" ? middle : { ...middle, x: goal.x + (goal.w - middle.w) / 2, y: goal.y + (goal.h - middle.h) / 2 };
     const pile = (i: number) => ({
       ...end,
       x: end.x + ((i % 3) - 1) * 9,
-      y: end.y + (i < 3 ? -4 : 4),
-      turn: lean[i],
+      y: end.y + (i % 6 < 3 ? -4 : 4),
+      turn: lean[i % lean.length],
       edge: 2,
     });
     // One that is in the air already goes on at once. Waiting its turn, it would hang there.
@@ -187,15 +193,19 @@ export function WindowMorph({ beat, folderBeat }: { beat: MotionValue<number>; f
 
     if (to === "window") {
       showCards(false);
+      const turnedBack = taken.some(Boolean);
       return all.flatMap((tile, i) => {
-        const slot = from === "bubble" ? slots[i] : slots.find((s) => s.item.dataset.project === cards[i].slug);
-        const { now, rest } = cards[i];
-        const moving = tile.busy() || (from !== "bubble" && now.opacity > 0 && Math.hypot(now.x - rest.x, now.y - rest.y) > 8);
+        const card = from === "bubble" || turnedBack ? undefined : cards[i];
+        // Out of the folder only as many come as there are cards. Any others are in the window already.
+        if (!tile.busy() && !card && (from !== "bubble" || !own[i])) return [];
+        const slot = tile.busy() ? slotOf(carried.current[i]) : card ? slotOf(card.slug) : own[i];
+        const moving =
+          tile.busy() || (!!card && card.now.opacity > 0 && Math.hypot(card.now.x - card.rest.x, card.now.y - card.rest.y) > 8);
         const wait = turn(i, moving);
         if (!tile.busy()) {
-          if (from === "bubble" && !slot) return [];
-          tile.show(slot?.src || cards[i].src);
-          tile.jump(from === "bubble" ? pile(i) : now);
+          carried.current[i] = slot?.slug ?? card!.slug;
+          tile.show(slot?.src || card!.src);
+          tile.jump(card ? card.now : pile(i));
         }
         if (slot) waitFor(slot, "all");
         // Its words come in as it is about to land.
@@ -226,17 +236,20 @@ export function WindowMorph({ beat, folderBeat }: { beat: MotionValue<number>; f
       turn: lean[i % lean.length] * 0.7,
       opacity: 1,
       edge: 3,
+      top: 0,
       cut: 0,
     });
     const inside = (i: number) => {
       const from = over(i);
       return { ...from, x: goal.x + (goal.w - w) / 2 + (from.x - goal.x - (goal.w - w) / 2) * 0.7, y: goal.y + goal.h * 0.34, turn: from.turn * 0.3 };
     };
+    const step = Math.min(0.022, 0.13 / Math.max(1, slots.length));
     return all.flatMap((tile, i) => {
-      const slot = slots[i];
+      const slot = own[i];
       if (!tile.busy()) {
         // Turned back before the window was there, its pictures were never seen in it.
         if (!slot || !landed) return [];
+        carried.current[i] = slot.slug;
         tile.show(slot.src);
         tile.jump(slot.pose);
       }
@@ -250,7 +263,7 @@ export function WindowMorph({ beat, folderBeat }: { beat: MotionValue<number>; f
       // The second flight takes over from the first with the speed it has.
       const drop = setTimeout(
         () => runs.push(...tile.fly(inside(i), { type: "spring", visualDuration: 0.26, bounce: 0 })),
-        (FOLD.drop + i * 0.022) * 1000,
+        (FOLD.drop + i * step) * 1000,
       );
       return [{ stop: () => (clearTimeout(drop), runs.forEach((run) => run.stop())) }];
     });
@@ -264,6 +277,7 @@ export function WindowMorph({ beat, folderBeat }: { beat: MotionValue<number>; f
     const land = () => {
       flying.current = false;
       show(spot);
+      packed.set(wide && spot !== "window" && spot !== "bubble" ? 1 : 0);
       if (spot === "folder") cardsFree.set(1);
       // Those behind the front go at once, or they would show through it as they dissolve.
       const inside = over.get() > 0;
