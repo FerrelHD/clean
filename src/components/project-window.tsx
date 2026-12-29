@@ -218,7 +218,12 @@ export function ProjectWindow({ slug, title, children }: { slug: string; title: 
           </button>
           <span className="flex min-w-0 items-center rounded-full bg-chip pl-4 text-sm font-medium">
             <span className="truncate">{title}</span>
-            <button type="button" aria-label={t.close} onClick={close} className="grid size-9 place-items-center">
+            <button
+              type="button"
+              aria-label={t.close}
+              onClick={close}
+              className="tab-close relative isolate grid size-9 place-items-center rounded-full"
+            >
               <X className="size-3.5" />
             </button>
           </span>
