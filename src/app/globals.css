@@ -373,15 +373,20 @@
   opacity: clamp(0, var(--arrive) * 2, 1);
 }
 @media (max-width: 1023.98px) {
-  /* They come out of the folder, which is about as far down as they are wide. */
+  /* They wait behind the window, which is right below them, and rise over its edge. */
   .from-left,
   .from-right {
-    --way: calc((1 - var(--arrive)) * 50%);
-    opacity: clamp(0, var(--arrive) * 3, 1);
-    transform: translate(var(--way), calc((1 - var(--arrive)) * 40%)) scale(calc(0.4 + var(--arrive) * 0.6));
+    --far: 1;
+    --lean: 7deg;
+    opacity: clamp(0, var(--arrive) * 5, 1);
+    transform: translateY(calc((1 - var(--arrive)) * var(--far) * (100% + 0.75rem)))
+      rotate(calc((1 - var(--arrive)) * var(--lean)));
+  }
+  .from-left {
+    --far: 2;
   }
   :is(.from-left, .from-right):nth-child(even) {
-    --way: calc((var(--arrive) - 1) * 50%);
+    --lean: -7deg;
   }
 }
 /* Once a widget is out, its rows come in one by one. They leave with it. */
@@ -406,6 +411,11 @@
     translate 0.5s cubic-bezier(0.22, 1, 0.36, 1),
     scale 0.7s cubic-bezier(0.22, 1, 0.36, 1);
   transition-delay: calc(1.02s + var(--i, 0) * 0.07s);
+}
+@media (max-width: 1023.98px) {
+  .desk[data-on="true"] :is(.row-in, .line-in) {
+    transition-delay: calc(1.34s + var(--i, 0) * 0.07s);
+  }
 }
 
 /* A window on its way into the dock, cut into strips. See genie.ts. */
