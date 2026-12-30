@@ -1,14 +1,17 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { site } from "@/data/site";
 import { isFresh, loadActivity, toWeeks, WEEKS, type Activity } from "@/lib/activity";
 import { Avatar } from "./avatar";
 import { brands } from "./icons";
-import { useOS } from "./os-provider";
+import { useOS, type AppId } from "./os-provider";
 
+/** Where a button below an answer leads. */
+export type Then = "work" | "mail" | "leclerc" | "music" | "maps" | "photos" | "notes";
 export type Reply =
-  | { kind: "text"; text: string; then?: "work" | "mail"; asked?: string }
+  | { kind: "text"; text: string; then?: Then; asked?: string }
   | { kind: "mail" }
   | { kind: "card"; to: "github" | "linkedin" };
 
@@ -17,13 +20,13 @@ const pill =
 
 /** What comes back in the chat. Nothing opens until the visitor clicks something in here. */
 export function ReplyBubble({ reply }: { reply: Reply }) {
-  const { t, goTo } = useOS();
+  const { t, lang, goTo, openApp } = useOS();
   const r = t.replies;
   if (reply.kind === "card") return <LinkCard to={reply.to} />;
   if (reply.kind === "mail") return <MailReply />;
   return (
     <div className="space-y-2">
-      <p className="bubble break-words" data-tail>
+      <p className="bubble break-words whitespace-pre-line" data-tail>
         {reply.text}
       </p>
       {reply.then === "work" && (
@@ -35,6 +38,16 @@ export function ReplyBubble({ reply }: { reply: Reply }) {
         <a href={`mailto:${site.email}?body=${encodeURIComponent(reply.asked ?? "")}`} className={pill}>
           {r.write}
         </a>
+      )}
+      {reply.then === "leclerc" && (
+        <Link href={`/${lang}/work/charles-leclerc`} scroll={false} className={pill}>
+          {r.open("Charles Leclerc")}
+        </Link>
+      )}
+      {(reply.then === "music" || reply.then === "maps" || reply.then === "photos" || reply.then === "notes") && (
+        <button type="button" onClick={() => openApp(reply.then as AppId)} className={pill}>
+          {r.open(t[reply.then])}
+        </button>
       )}
     </div>
   );
