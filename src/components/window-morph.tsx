@@ -238,13 +238,22 @@ export function WindowMorph({ beat, folderBeat }: { beat: MotionValue<number>; f
         const words = setTimeout(() => slot && waitFor(slot, "picture"), (wait + 0.3) * 1000);
         const runs = tile.fly(slot?.pose ?? middle, spring(wait), { duration: 0.14, delay: tile.busy() ? 0 : wait });
         let current = true;
-        Promise.all(runs).then(() => {
-          if (!current) return;
+        let unwatch = () => {};
+        const leave = () => {
+          unwatch();
           tile.hide();
           if (slot) waitFor(slot, null);
+        };
+        // It stays until the empty window has dissolved. The real picture is still covered before that,
+        // and would blink.
+        Promise.all(runs).then(() => {
+          if (!current) return;
+          if (opacity.get()) unwatch = opacity.on("change", (o) => !o && leave());
+          else leave();
         });
         const forget = (): void => {
           current = false;
+          unwatch();
           clearTimeout(words);
         };
         return [...runs, { stop: forget }];
@@ -293,7 +302,7 @@ export function WindowMorph({ beat, folderBeat }: { beat: MotionValue<number>; f
       );
       return [{ stop: () => (clearTimeout(drop), runs.forEach((run) => run.stop())) }];
     });
-  }, [wide]);
+  }, [wide, opacity]);
 
   useLayoutEffect(() => {
     const root = layer.current;
