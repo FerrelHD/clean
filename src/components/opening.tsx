@@ -693,11 +693,13 @@ function FlyingCard({
   });
   const rotate = useTransform(go, (g) => r * g);
   const scale = useTransform(go, (g) => 0.35 + g * (s - 0.35));
+  // On small screens it looks just like the LightTile that takes over from it, which can't change
+  // its shape on the way: twice as wide as high, with the border over the picture.
   return (
     <motion.span
       data-card={projects[index].slug}
       style={{ x: tx, y: ty, rotate, scale, opacity }}
-      className="pointer-events-none absolute top-[58%] left-1/2 block w-36 overflow-hidden rounded-xl border-4 border-white bg-white shadow-xl will-change-transform sm:w-64"
+      className="pointer-events-none absolute top-[58%] left-1/2 block w-36 overflow-hidden rounded-xl bg-white will-change-transform max-lg:shadow-[0_10px_20px_-6px_rgb(0_0_0/.2)] max-lg:after:absolute max-lg:after:inset-0 max-lg:after:rounded-[inherit] max-lg:after:shadow-[inset_0_0_0_4px_#fff] sm:w-64 lg:border-4 lg:border-white lg:shadow-xl"
     >
       <Image
         src={`/projects/${projects[index].slug}.webp`}
@@ -705,7 +707,7 @@ function FlyingCard({
         width={512}
         height={320}
         sizes="256px"
-        className="aspect-[16/10] rounded-md object-cover"
+        className="aspect-[2/1] w-full object-cover lg:aspect-[16/10] lg:rounded-md"
       />
     </motion.span>
   );

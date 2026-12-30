@@ -107,10 +107,10 @@ const cardFlights = [
 ];
 /** On small screens there are fewer, loose from each other in the space above the folder. */
 const phoneFlights = [
-  { x: -0.58, y: -3.55, r: -8, s: 1 },
-  { x: 0.6, y: -3, r: 7, s: 1 },
-  { x: -0.66, y: -2.15, r: 6, s: 0.95 },
-  { x: 0.56, y: -1.65, r: -9, s: 1 },
+  { x: -0.58, y: -4.59, r: -8, s: 1 },
+  { x: 0.6, y: -3.88, r: 7, s: 1 },
+  { x: -0.66, y: -2.78, r: 6, s: 0.95 },
+  { x: 0.56, y: -2.13, r: -9, s: 1 },
 ];
 /** `rise` is the highest a card may go, as a share of the stage, to stay clear of the menu on low screens. */
 export const flightsOf = (wide: boolean) =>
