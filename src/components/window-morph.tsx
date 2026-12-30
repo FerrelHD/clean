@@ -93,14 +93,14 @@ const lean = [-16, 11, -7, 14, -12, 9];
 
 /** Seconds between one project picture setting off and the next. */
 const STEP = 0.025;
-/** On small screens they land on time, just past their place and back. A spring goes on for a second
-    after it looks still, and the list may scroll by then. */
-const FLIGHT = { duration: 0.46, ease: [0.25, 1.12, 0.4, 1] } as const;
+/** On small screens they land on time, right in their place. A spring goes on for a second after it
+    looks still, and the list may scroll by then. */
+const FLIGHT = { duration: 0.46, ease: [0.2, 0.8, 0.2, 1] } as const;
 /** As many pictures as a phone shows of the list. Around the folder there are fewer cards. */
 const PHONE_TILES = 8;
 const PHONE_CARDS = 4;
 /** Seconds until the last card lies in the window. */
-const DROPPED = 0.07 + (PHONE_CARDS - 1) * STEP + FLIGHT.duration + 0.03;
+const DROPPED = FLIGHT.duration + 0.03;
 /** Between the window and the last bubble, in one short movement either way. */
 const CHAT = { type: "spring", visualDuration: 0.38, bounce: 0.12 } as const;
 /** Into the folder it slows down to a stop. A spring would still be past its place when the real one
@@ -227,7 +227,8 @@ export function WindowMorph({ beat, folderBeat }: { beat: MotionValue<number>; f
         const slot = tile.busy() ? slotOf(carried.current[i]) : card ? slotOf(card.slug) : own[i];
         const moving =
           tile.busy() || (!!card && card.now.opacity > 0 && Math.hypot(card.now.x - card.rest.x, card.now.y - card.rest.y) > 8);
-        const wait = turn(i, moving);
+        // On small screens the cards leave the folder together.
+        const wait = !wide && from !== "bubble" ? 0 : turn(i, moving);
         if (!tile.busy()) {
           carried.current[i] = slot?.slug ?? card!.slug;
           tile.show(slot?.src || card!.src);
