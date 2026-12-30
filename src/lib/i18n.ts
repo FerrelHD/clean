@@ -89,6 +89,14 @@ const en = {
   anything: "anything you want to talk about?",
   type: "Type a message",
   send: "Send",
+  messages: {
+    list: "Conversations",
+    compose: "New message to Ferrel",
+    more: "Ask for a link",
+    emoji: "Emoji",
+    delivered: "Delivered",
+    read: "Read",
+  },
   replies: {
     work: "here's the folder again, take your time",
     stack: "mostly React, Next.js, TypeScript and Laravel. Swift when it's a Mac app.",
@@ -206,6 +214,14 @@ const id: typeof en = {
   anything: "ada yang mau diobrolin?",
   type: "Tulis pesan",
   send: "Kirim",
+  messages: {
+    list: "Percakapan",
+    compose: "Pesan baru ke Ferrel",
+    more: "Minta link",
+    emoji: "Emoji",
+    delivered: "Terkirim",
+    read: "Dibaca",
+  },
   replies: {
     work: "ini foldernya lagi, santai aja lihatnya",
     stack: "paling sering React, Next.js, TypeScript, dan Laravel. Swift kalau aplikasi Mac.",
