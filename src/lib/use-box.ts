@@ -27,9 +27,12 @@ export function useBox() {
 export const useSkipped = (opacity: MotionValue<number>) =>
   useTransform(opacity, (o) => (o > 0 ? "visible" : "hidden"));
 
+/** How much the loading picture grows before it flies to the notification, as in globals.css. */
+export const SWELL = 1.3;
+
 /** The loading picture in the middle of the screen, for whatever takes over from it. */
-export function bootBox(page: HTMLElement): Box {
-  const size = 176;
+export function bootBox(page: HTMLElement, scale = 1): Box {
+  const size = 176 * scale;
   return {
     x: (page.offsetWidth - size) / 2,
     y: (page.offsetHeight - size) / 2,

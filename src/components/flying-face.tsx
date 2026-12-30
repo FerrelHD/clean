@@ -3,7 +3,7 @@
 import { animate, motion, useReducedMotionConfig } from "motion/react";
 import { useLayoutEffect, useRef } from "react";
 import { bootLeft } from "@/lib/timeline";
-import { bootBox, slotRect, useBox } from "@/lib/use-box";
+import { bootBox, slotRect, SWELL, useBox } from "@/lib/use-box";
 import { AppIcon } from "./icons";
 import { Avatar } from "./menu-bar";
 import { useOS } from "./os-provider";
@@ -30,6 +30,7 @@ export const chatMotion = (phase: Phase) => ({
 export function FlyingFace() {
   const { phase } = useOS();
   const root = useRef<HTMLDivElement>(null);
+  const face = useRef<HTMLDivElement>(null);
   const badge = useRef<HTMLSpanElement>(null);
   const calm = useReducedMotionConfig();
   const { style, jump, fly } = useBox();
@@ -54,8 +55,13 @@ export function FlyingFace() {
     const wait = from === null && locked ? bootLeft() : 0;
     if (to && !calm && (wait || (from !== null && from !== locked))) {
       flying.current = true;
-      if (wait) jump(bootBox(page));
-      const runs = fly(to, { type: "spring", duration: 0.75, bounce: 0.14, delay: wait });
+      if (wait) jump(bootBox(page, SWELL));
+      // Until the loading picture has grown over it, this one would stick out from behind.
+      const hidden = wait
+        ? face.current?.animate({ visibility: ["hidden", "hidden"] }, { duration: Math.max(0, wait - 0.1) * 1000, fill: "backwards" })
+        : null;
+      if (hidden) hidden.startTime = performance.now(); // not with the next frame, see boot.tsx
+      const runs = fly(to, { type: "spring", duration: 0.75, bounce: wait ? 0.34 : 0.14, delay: wait });
       const pop =
         wait && badge.current
           ? animate(badge.current, { scale: [0, 1] }, { type: "spring", duration: 0.45, bounce: 0.35, delay: wait + 0.5 })
@@ -68,6 +74,7 @@ export function FlyingFace() {
         current = false;
         runs.forEach((run) => run.stop());
         pop?.complete();
+        hidden?.cancel();
         // React runs effects twice while developing. The second run has to start over.
         if (wait && flying.current) redo.current = true;
       };
@@ -98,7 +105,7 @@ export function FlyingFace() {
       style={look.style}
       className="pointer-events-none absolute inset-0 z-10"
     >
-      <motion.div id="face" style={style} className="absolute top-0 left-0">
+      <motion.div ref={face} id="face" style={style} className="absolute top-0 left-0">
         <Avatar className="size-full rounded-[inherit]!" />
         <span
           className="absolute -right-[11.5%] -bottom-[7.7%] size-[46%] transition-[scale] duration-300"
