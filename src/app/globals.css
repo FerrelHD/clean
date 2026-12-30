@@ -324,9 +324,21 @@
     min-height: 100svh;
     pointer-events: auto;
   }
-  /* The browser's toolbar slides away and leaves more room than 100svh. */
+  /* The browser's toolbar slides away and leaves more room than 100svh. What is pinned at that
+     height may go on below it, down to the edge of the screen. */
   .shell {
     overflow: clip;
+  }
+  .desk,
+  .morph-layer {
+    overflow: clip visible;
+  }
+  .desk-list::after {
+    content: "";
+    position: absolute;
+    inset: 100% 0 auto;
+    height: calc(100lvh - 100svh);
+    background: var(--panel);
   }
   .closing-paper {
     bottom: calc(100svh - 100lvh);

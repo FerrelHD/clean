@@ -64,7 +64,7 @@ const showCards = (on: boolean) =>
     .querySelectorAll<HTMLElement>("[data-card]")
     .forEach((card) => card.style.setProperty("--show-cards", on ? "1" : "0"));
 
-function measure(layer: HTMLElement, spot: Spot): Box | null {
+function measure(layer: HTMLElement, spot: Spot, wide: boolean): Box | null {
   // The last bubble must be in view to be a target, so a scrolled chat goes back to its start.
   if (spot === "bubble") document.querySelector("[data-slot=bubble]")?.closest("[role=log]")?.scrollTo(0, 0);
   const slot = slotRect(nameOf(spot), layer);
@@ -76,7 +76,10 @@ function measure(layer: HTMLElement, spot: Spot): Box | null {
   }
   // On small screens the window goes on far below. What can't be seen needn't be drawn.
   if (spot === "window") {
-    const end = Math.min(slot.y + slot.h, layer.offsetHeight * 2);
+    // It does cover the screen to its edge, which is lower once the browser's toolbar is away, and
+    // its round corners are below that.
+    const low = wide ? 0 : window.innerHeight + 32;
+    const end = Math.min(Math.max(slot.y + slot.h, low), layer.offsetHeight * 2);
     slot.y = Math.max(slot.y, -60);
     slot.h = end - slot.y;
   }
@@ -313,7 +316,7 @@ export function WindowMorph({ beat, folderBeat }: { beat: MotionValue<number>; f
     tiles.current.forEach((tile) => tile?.settle());
     drift.jump(0);
     origin.current = spot === "window" ? real("window")!.getBoundingClientRect().top : null;
-    const to = measure(root, spot);
+    const to = measure(root, spot, wide);
     const still = from === "away" && place !== "window" && place !== "bubble";
     // From the hero, the paragraph's own card is still on its way. See morph.tsx.
     if (!to || !from || from === place || place === "away" || still || calm) {
@@ -332,7 +335,7 @@ export function WindowMorph({ beat, folderBeat }: { beat: MotionValue<number>; f
     cardsFree.set(spot === "window" || spot === "bubble" || (wide && spot === "folder" && start === "window") ? 1 : 0);
     const landed = !flying.current;
     if (landed) {
-      const at = measure(root, start);
+      const at = measure(root, start, wide);
       if (at) box.jump(at);
     }
     flying.current = true;

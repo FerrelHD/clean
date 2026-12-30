@@ -118,7 +118,7 @@ export function Desktop({ beat }: { beat: MotionValue<number> }) {
         id="desk"
         data-scene
         data-on={on}
-        className="desk relative z-20 px-3 pt-20 pb-3 lg:flex lg:flex-col lg:px-4 lg:pt-22 lg:pb-5"
+        className="desk relative z-20 px-3 pt-20 lg:flex lg:flex-col lg:px-4 lg:pt-22 lg:pb-5"
       >
         {/* The widgets grow with the screen, up to a point. Laptops keep them narrow, for the window's sake. */}
         <div className="mx-auto grid w-full max-w-[1760px] grid-cols-1 gap-3 [--side:clamp(13rem,14.6vw,17.5rem)] lg:min-h-0 lg:flex-1 lg:grid-rows-[minmax(0,1fr)] lg:grid-cols-[var(--side)_minmax(0,1fr)_var(--side)] lg:gap-6">
@@ -137,7 +137,7 @@ export function Desktop({ beat }: { beat: MotionValue<number> }) {
               ref={workWrap}
               inert={app !== "work" || workMinimized}
               style={{ zIndex: 40 + open.indexOf("work") }}
-              className={`relative h-full max-lg:*:min-h-svh ${workMinimized ? "pointer-events-none" : ""} ${
+              className={`desk-list relative h-full max-lg:*:min-h-svh ${workMinimized ? "pointer-events-none" : ""} ${
                 app === "work" || workMinimized ? "" : "*:shadow-none!"
               }`}
             >
@@ -378,7 +378,7 @@ function Dock({ beat }: { beat: MotionValue<number> }) {
   return (
     <motion.div
       style={useArrival(beat, 4.5)}
-      className="dock-in sticky bottom-3 z-50 mx-auto -mt-19 w-fit sm:-mt-21 lg:static lg:mt-5"
+      className="dock-in fixed inset-x-0 bottom-3 z-50 mx-auto w-fit lg:static lg:mt-5"
     >
       <nav
         ref={lens}
