@@ -19,9 +19,9 @@ export const site = {
 
 export const journey: { slug: string; title: string; role: Record<Lang, string> }[] = [
   { slug: "notchflow", title: "NotchFlow", role: { en: "macOS engineer", id: "Engineer macOS" } },
+  { slug: "chemicvll", title: "chemicvll", role: { en: "Full-stack developer", id: "Developer full-stack" } },
   { slug: "tactiq", title: "TactIQ", role: { en: "Front-end lead", id: "Front-end lead" } },
-  { slug: "student-life", title: "Student Life", role: { en: "Lead developer", id: "Lead developer" } },
-  { slug: "stock-prediction", title: "Stock Prediction ML", role: { en: "ML engineer", id: "Engineer ML" } },
+  { slug: "street-rush", title: "Street Rush", role: { en: "Game developer", id: "Developer game" } },
 ];
 
 export const stack: { id: LogoId; use: Record<Lang, string> }[] = [
