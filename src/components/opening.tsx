@@ -167,11 +167,17 @@ function align(el: HTMLElement) {
   const photo = document.querySelector<HTMLElement>("[data-slot=photo]");
   if (!photo) return;
   text.style.left = text.style.top = "0px";
-  const [to, at] = [middle(photo, el.parentElement!), middle(card, el)];
+  text.style.paddingLeft = "";
+  const to = middle(photo, el.parentElement!);
+  let at = middle(card, el);
   const fit = (by: number, low: number, high: number) => Math.min(Math.max(by, low), Math.max(low, high));
   const x = to.x - photo.offsetWidth / 2 - (at.x - card.offsetWidth / 2);
-  const { offsetLeft, offsetTop, offsetWidth, offsetHeight } = text;
-  text.style.left = `${fit(x, MARGIN - offsetLeft, el.offsetWidth - MARGIN - offsetLeft - offsetWidth)}px`;
+  const left = fit(x, MARGIN - text.offsetLeft, el.offsetWidth - MARGIN - text.offsetLeft - text.offsetWidth);
+  text.style.left = `${left}px`;
+  // On a phone it is as wide as the screen. The rest of the way comes off its width.
+  if (x > left) text.style.paddingLeft = `${x - left}px`;
+  at = middle(card, el);
+  const { offsetTop, offsetHeight } = text;
   text.style.top = `${fit(to.y - at.y, MENU - offsetTop, el.offsetHeight - MARGIN - offsetTop - offsetHeight)}px`;
 }
 
@@ -217,7 +223,11 @@ const CREST = 0.45; // how wide the wave from the switch is, as a share of its w
 
 function Intro({ beat }: Scene) {
   const { t } = useOS();
-  const words = useMemo(() => t.intro.split(" "), [t]);
+  const wide = useWide();
+  const words = useMemo(() => {
+    const all = t.intro.split(" ");
+    return wide ? all : [t.introStart, ...all.slice(all.indexOf("[time]"))];
+  }, [t, wide]);
   const root = useRef<HTMLElement>(null);
   const opacity = useCue(beat, cues.intro, { delay: 0.2, bounce: 0 });
   const pop = useCue(beat, cues.intro, { delay: 0.95 });

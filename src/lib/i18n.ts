@@ -34,6 +34,8 @@ const en = {
   // "~" marks the wobbly word. [time], [tools] and [toggle] are the inline widgets.
   intro:
     "I'm from [time] Depok, just south of Jakarta. I turn [tools] ~messy ideas into apps that feel [toggle] alive.",
+  // How it starts on small screens, short enough for the card to open where the photo was.
+  introStart: "From",
   introPlain:
     "I'm from Depok, just south of Jakarta. I turn messy ideas into apps that feel alive.",
   ask: "can I see your work?",
@@ -140,6 +142,7 @@ const id: typeof en = {
   skip: "Lihat karyaku",
   intro:
     "Aku dari [time] Depok, di selatan Jakarta. Aku mengubah [tools] ide ~berantakan jadi aplikasi yang terasa [toggle] hidup.",
+  introStart: "Dari",
   introPlain:
     "Aku dari Depok, di selatan Jakarta. Aku mengubah ide berantakan jadi aplikasi yang terasa hidup.",
   ask: "boleh lihat karyamu?",
