@@ -46,10 +46,10 @@ const delayTo = (to: Spot, from: Spot) => {
 };
 
 /** Seconds before its look changes. */
-const fadeTo = (to: Spot, from: Spot) => {
+const fadeTo = (to: Spot, from: Spot, wide: boolean) => {
   if (to === "folder") return from === "window" ? 0.16 : 0.08;
   if (to === "window") return 0.12;
-  if (to === "bubble") return 0.5;
+  if (to === "bubble") return wide ? 0.5 : 0.36;
   if (from === "card") return PULL + 0.1;
   return from === "folder" ? 0.2 : 0;
 };
@@ -88,25 +88,8 @@ function measure(layer: HTMLElement, spot: Spot, wide: boolean): Box | null {
   return { ...slot, r, turn: 0 };
 }
 
-/** The pile of pictures in the middle of a small screen, before it becomes the last bubble. */
-const pileBox = (layer: HTMLElement): Box => ({
-  x: (layer.offsetWidth - PILE) / 2,
-  y: (layer.offsetHeight - PILE / 2) / 2,
-  w: PILE,
-  h: PILE / 2,
-  r: 24,
-  turn: 0,
-});
-
-/** The card the window draws back into, clear of the menu, around that pile. */
-const cardBox = (layer: HTMLElement): Box => ({
-  x: 22,
-  y: 88,
-  w: layer.offsetWidth - 44,
-  h: layer.offsetHeight - 176,
-  r: 30,
-  turn: 0,
-});
+/** The pile the pictures make on small screens, around the middle of the last bubble. */
+const pileIn = (box: Box) => ({ x: box.x + (box.w - PILE) / 2, y: box.y + (box.h - PILE / 2) / 2, w: PILE, h: PILE / 2, r: 10 });
 
 /** How far each picture leans in the pile they make in the middle of the window. */
 const lean = [-16, 11, -7, 14, -12, 9];
@@ -122,11 +105,12 @@ const PHONE_TILES = 4;
 const DROPPED = 0.07 + (PHONE_TILES - 1) * STEP + FLIGHT.duration + 0.03;
 /**
  * On small screens the window fills the screen, and has no edges to follow into the last bubble. So
- * it first draws back into a card with the wallpaper around it, while its pictures gather, and
- * shrinks from there. This is when, in seconds.
+ * it sets off slowly, and shows them with the wallpaper around it while its pictures gather. It is
+ * one movement, as a stop on the way would look like it got stuck.
  */
-const PILED = 0.46;
-const PILE = 132; // width of that pile
+const SHRINK = { duration: 0.74, ease: [0.5, 0, 0.15, 1], delay: 0.06 } as const;
+const PILED = 0.4; // when the pictures dissolve into it, in seconds
+const PILE = 132; // width of their pile
 
 /** Into the folder it slows down to a stop. A spring would still be past its place when the real one
     takes over, which then looks like it slips sideways. */
@@ -218,7 +202,7 @@ export function WindowMorph({ beat, folderBeat }: { beat: MotionValue<number>; f
     // On small screens the whole list is there, however far down. Only what is in view comes along.
     const screen = root.offsetHeight;
     const gather = !wide && (to === "bubble" || from === "bubble");
-    if (gather) Object.assign(middle, pileBox(root), { r: 10 });
+    if (gather) Object.assign(middle, pileIn(to === "bubble" ? goal : (measure(root, "bubble", wide) ?? goal)));
     const inView = ({ pose }: Slot) => !gather || (pose.y + pose.h > 0 && pose.y < screen);
     const cards = readCards(root, wide);
     // One that is still in the air keeps its project. The others take what is left, in order.
@@ -393,7 +377,7 @@ export function WindowMorph({ beat, folderBeat }: { beat: MotionValue<number>; f
     const delay = fold ? FOLD.cover : delayTo(spot, start);
     const spring = { ...(spot === "folder" && (fold || start !== "window") ? LANDING : springs.morph), delay } as const;
     const runs: { stop: () => void }[] = [
-      ...(unpack ? [] : pack ? box.fly(cardBox(root), { type: "spring", visualDuration: 0.34, bounce: 0.12, delay: 0.08 }) : box.fly(to, spring)),
+      ...(unpack ? [] : box.fly(to, pack ? SHRINK : spring)),
       // On small screens the folder stands in the open, where its back would stick out of the window.
       animate(stand, spot === "window" || spot === "bubble" ? 0 : 1, wide || spot !== "window" ? spring : { duration: 0.18, delay }),
     ];
@@ -405,8 +389,6 @@ export function WindowMorph({ beat, folderBeat }: { beat: MotionValue<number>; f
     if (spot === "window") animate(shut, 1, { duration: wide ? 0.3 : 0.16, delay: 0.06 });
     if (spot === "folder") animate(shut, 0, { duration: 0.3, delay: 0.4 });
     let shutting: ReturnType<typeof setTimeout> | undefined;
-    // It takes over from the card with the speed it has.
-    const shrink = pack ? setTimeout(() => runs.push(...box.fly(to, LANDING)), PILED * 1000) : undefined;
     if (fold) {
       runs.push(animate(letIn, 0.62, { duration: 0.2, ease: "easeOut", delay: FOLD.lean }));
       runs.push(animate(over, 1, { duration: 0, delay: FOLD.drop }));
@@ -421,7 +403,7 @@ export function WindowMorph({ beat, folderBeat }: { beat: MotionValue<number>; f
     const held = letGo && setTimeout(letGo, DROPPED * 1000);
     let current = true;
     // The window hands over just before it settles, so it isn't seen empty for long.
-    const sooner = spot === "window" || fold || pack ? setTimeout(land, (fold ? FOLD.end : pack ? PILED + LANDING.duration + 0.03 : delay + 0.42) * 1000) : undefined;
+    const sooner = spot === "window" || fold || pack ? setTimeout(land, (fold ? FOLD.end : pack ? SHRINK.delay + SHRINK.duration + 0.03 : delay + 0.42) * 1000) : undefined;
     if (!sooner)
       Promise.all(runs).then(() => {
         if (!current) return;
@@ -433,7 +415,6 @@ export function WindowMorph({ beat, folderBeat }: { beat: MotionValue<number>; f
       clearTimeout(hide);
       clearTimeout(sooner);
       clearTimeout(shutting);
-      clearTimeout(shrink);
       clearTimeout(held);
       letGo?.();
       runs.forEach((run) => run.stop());
@@ -443,7 +424,7 @@ export function WindowMorph({ beat, folderBeat }: { beat: MotionValue<number>; f
   // The words leave before the shape changes much, and the new ones wait until it has.
   const words = (name: Spot) => ({
     opacity: face.spot === name ? 1 : 0,
-    transition: `opacity .14s ${fadeTo(face.spot, face.from) + (face.spot === name ? 0.16 : -0.06)}s`,
+    transition: `opacity .14s ${fadeTo(face.spot, face.from, wide) + (face.spot === name ? 0.16 : -0.06)}s`,
   });
   const tail = { "--tail": face.spot === "typing" || face.spot === "reply" ? 1 : 0 } as React.CSSProperties;
 
@@ -451,7 +432,7 @@ export function WindowMorph({ beat, folderBeat }: { beat: MotionValue<number>; f
   const sudden = wide && face.spot === "folder" && face.from === "window";
   const look = (name: Spot) => {
     const on = face.spot === name;
-    const wait = fadeTo(face.spot, face.from);
+    const wait = fadeTo(face.spot, face.from, wide);
     const fades = on ? !face.back : face.back;
     return {
       "data-face": name,
