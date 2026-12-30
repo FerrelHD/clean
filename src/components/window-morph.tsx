@@ -447,10 +447,12 @@ export function WindowMorph({ beat, folderBeat }: { beat: MotionValue<number>; f
     };
   }, [place, spot, calm, box, shut, stand, letIn, over, opacity, show, moveTiles, drift, pinned, y, wide]);
 
-  // The words leave before the shape changes much, and the new ones wait until it has.
+  // The words leave before the shape changes much, and the new ones wait until it has. The dots take
+  // longest to be wide enough for the answer, which would touch the edge before that.
+  const room = face.from === "typing" ? 0.3 : 0.16;
   const words = (name: Spot) => ({
     opacity: face.spot === name ? 1 : 0,
-    transition: `opacity .14s ${fadeTo(face.spot, face.from) + (face.spot === name ? 0.16 : -0.06)}s`,
+    transition: `opacity .14s ${fadeTo(face.spot, face.from) + (face.spot === name ? room : -0.06)}s`,
   });
   const tail = { "--tail": face.spot === "typing" || face.spot === "reply" ? 1 : 0 } as React.CSSProperties;
 
