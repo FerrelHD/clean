@@ -240,12 +240,12 @@ export function WindowMorph({ beat, folderBeat }: { beat: MotionValue<number>; f
         let current = true;
         let unwatch = () => {};
         const leave = () => {
-          unwatch();
           tile.hide();
           if (slot) waitFor(slot, null);
         };
         // It stays until the empty window has dissolved. The real picture is still covered before that,
-        // and would blink.
+        // and would blink. It goes on listening until the next move: one that stops while they are all
+        // being told makes the next one miss it, and that picture would stay for good.
         Promise.all(runs).then(() => {
           if (!current) return;
           if (opacity.get()) unwatch = opacity.on("change", (o) => !o && leave());
