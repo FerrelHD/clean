@@ -31,5 +31,7 @@ npm run dev
 To add a project, add an entry to `projects.json` and to `case-studies.json`, a line to
 `projects.ts`, and a screenshot at `public/projects/<slug>.webp`.
 
+The motion is inspired by [farhanfym](https://farhanfym.my.id).
+
 The code and icons were made for this site. The songs belong to their artists and are played as
 previews that Apple Music publishes. Tool logos come from [Simple Icons](https://simpleicons.org) (CC0).
