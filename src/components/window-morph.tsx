@@ -117,7 +117,7 @@ const PILE = 132; // width of their pile
 const LANDING = { duration: 0.56, ease: [0.2, 0.8, 0.2, 1] } as const;
 
 /**
- * On large screens the window goes back into its folder in one go, in seconds: it turns blue where
+ * The window goes back into its folder in one go, in seconds: it turns blue where
  * it is, the pictures gather over the mouth, the front leans out, they drop in, and it shuts.
  */
 const FOLD = { cover: 0.1, lean: 0.24, drop: 0.42, shut: 0.64, end: 1.1 };
@@ -193,17 +193,12 @@ export function WindowMorph({ beat, folderBeat }: { beat: MotionValue<number>; f
    */
   const moveTiles = useCallback((root: HTMLElement, to: Spot, from: Spot, goal: Box, delay: number, landed: boolean): { stop: () => void }[] => {
     const all = tiles.current.filter((tile) => tile !== null);
-    // On small screens the cards come out of the folder anew, so nothing goes back into it.
-    if (!wide && to !== "window" && to !== "bubble") {
-      all.forEach((tile) => tile.busy() && tile.hide(0.12));
-      return [];
-    }
     const { slots, middle } = readWindow(root);
     // On small screens the whole list is there, however far down. Only what is in view comes along.
     const screen = root.offsetHeight;
     const gather = !wide && (to === "bubble" || from === "bubble");
     if (gather) Object.assign(middle, pileIn(to === "bubble" ? goal : (measure(root, "bubble", wide) ?? goal)));
-    const inView = ({ pose }: Slot) => !gather || (pose.y + pose.h > 0 && pose.y < screen);
+    const inView = ({ pose }: Slot) => wide || (pose.y + pose.h > 0 && pose.y < screen);
     const cards = readCards(root, wide);
     // One that is still in the air keeps its project. The others take what is left, in order.
     const taken = all.map((tile, i) => (tile.busy() ? carried.current[i] : null));
@@ -351,7 +346,7 @@ export function WindowMorph({ beat, folderBeat }: { beat: MotionValue<number>; f
     const start = from === "away" ? "folder" : from;
     folderAt.set(spot !== "folder" ? "" : start === "window" ? "back" : "coming");
     // Behind the window they take their places unseen, for the pictures to come back to.
-    cardsFree.set(spot === "window" || spot === "bubble" || (wide && spot === "folder" && start === "window") ? 1 : 0);
+    cardsFree.set(spot === "window" || spot === "bubble" || (spot === "folder" && start === "window") ? 1 : 0);
     const landed = !flying.current;
     const pack = !wide && landed && start === "window" && spot === "bubble";
     const unpack = !wide && start === "bubble" && spot === "window";
@@ -360,7 +355,7 @@ export function WindowMorph({ beat, folderBeat }: { beat: MotionValue<number>; f
       if (at) box.jump(at);
     }
     flying.current = true;
-    const fold = wide && spot === "folder" && start === "window";
+    const fold = spot === "folder" && start === "window";
     // Leaving the window, the empty one first covers the real contents. Going into the folder, that is
     // already blue.
     const cover = fold ? FOLD.cover : start === "window" ? 0.14 : 0;
@@ -429,7 +424,7 @@ export function WindowMorph({ beat, folderBeat }: { beat: MotionValue<number>; f
   const tail = { "--tail": face.spot === "typing" || face.spot === "reply" ? 1 : 0 } as React.CSSProperties;
 
   // It covers the window as the folder already, not as an empty window that turns blue later.
-  const sudden = wide && face.spot === "folder" && face.from === "window";
+  const sudden = face.spot === "folder" && face.from === "window";
   const look = (name: Spot) => {
     const on = face.spot === name;
     const wait = fadeTo(face.spot, face.from, wide);

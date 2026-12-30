@@ -35,7 +35,7 @@ const AGAIN = 0.04;
  * One swipe can pass both the folder opening and the window. The scenes then wait at the folder
  * until its cards are out, or there would be nothing to fly into the window. On small screens the
  * page waits too, or the window would open with its list half gone by.
- * The other way, on large screens, the window goes back into a closed folder in one go, so from
+ * The other way, the window goes back into a closed folder in one go, so from
  * there up the folder stays closed, until you scroll down again.
  */
 export function usePacedBeats(beat: MotionValue<number>, wide: boolean) {
@@ -61,7 +61,7 @@ export function usePacedBeats(beat: MotionValue<number>, wide: boolean) {
       else if (!wait) letGo = letGo?.() as undefined;
 
       if (at >= cues.desk || at < cues.open) shut = false;
-      else if (wide && !calm && last >= cues.desk) [shut, lowest] = [true, at];
+      else if (!calm && last >= cues.desk) [shut, lowest] = [true, at];
       else if (shut) {
         lowest = Math.min(lowest, at);
         if (folderAt.get() === "here" && at > lowest + AGAIN) shut = false;
