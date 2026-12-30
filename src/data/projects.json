@@ -101,19 +101,21 @@
     "github": "https://github.com/LuthfiMirza/TactIQ"
   },
   {
-    "slug": "fersya-shop",
-    "title": "Fersya Shop",
-    "year": "2025",
+    "slug": "fersya-bakery",
+    "title": "Fersya Bakery",
+    "year": "2026",
     "kind": "web",
-    "description": "Modern storefront with Filament admin dashboard, granular RBAC, and inventory management.",
+    "description": "Pre-order shop for a home bakery with bundle pricing, QRIS payment, order tracking, and an admin panel.",
     "tech": [
-      "Laravel 11",
-      "Filament Admin",
-      "MySQL",
+      "Next.js 16",
+      "React 19",
+      "TypeScript",
+      "Supabase",
+      "PostgreSQL",
       "Tailwind CSS",
-      "Blade"
+      "Zod"
     ],
-    "github": "https://github.com/FerrelHD/Fersya-Shop"
+    "live": "https://fersya-bakery.vercel.app"
   },
   {
     "slug": "student-life",

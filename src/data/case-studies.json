@@ -813,107 +813,130 @@
       }
     ]
   },
-  "fersya-shop": {
-    "tagline": "Modern storefront with Filament admin dashboard, granular RBAC, and inventory management.",
-    "role": "Fullstack Laravel Developer",
-    "context": "Retail Commerce Platform",
+  "fersya-bakery": {
+    "tagline": "Pre-order shop for a home bakery with bundle pricing, QRIS payment, order tracking, and an admin panel.",
+    "role": "Full-stack Developer",
+    "context": "Pre-order Bakery Shop",
     "metrics": [
       {
-        "label": "Backend",
-        "value": "Laravel 11"
-      },
-      {
-        "label": "Admin Panel",
-        "value": "Filament 3"
-      },
-      {
-        "label": "Architecture",
-        "value": "MVC + RBAC"
+        "label": "Framework",
+        "value": "Next.js 16"
       },
       {
         "label": "Database",
-        "value": "MySQL"
+        "value": "Supabase Postgres"
+      },
+      {
+        "label": "Menu",
+        "value": "16 breads"
+      },
+      {
+        "label": "Payment",
+        "value": "QRIS"
       }
     ],
     "problem": {
-      "headline": "Streamlining organic retail commerce with automated stock management and staff permissions.",
-      "description": "Small businesses often struggle with managing offline and online stock counts. Fersya Shop provides a unified back-office with role-based staff access."
+      "headline": "A full online store was more than a pre-order bakery needed.",
+      "description": "The first Fersya Shop was a Laravel store with product variants, coupons, a shipping calculator and reviews. The bakery itself only takes pre-orders for bread, so most of that was in the way, and it needed a PHP server to run."
     },
     "architecture": {
-      "headline": "Modular Laravel architecture with reactive Filament tables and automated audit trails.",
-      "description": "Designed database schemas with foreign key constraints and transactional order placement to guarantee inventory integrity.",
+      "headline": "One page to order from, with every total worked out again on the server.",
+      "description": "Rebuilt with the Next.js App Router and Server Actions on Supabase. The cart lives in the browser as a draft. When an order is sent, the server validates it, recalculates the prices from the database, and stores the order and its items in a single Postgres function.",
       "highlights": [
         {
-          "title": "Granular Role-Based Access",
-          "detail": "Multi-guard authentication separating store managers, fulfillment staff, and customers."
+          "title": "Order Access",
+          "detail": "Orders open with a signed cookie, or with the order code and the last four digits of the phone number, so an address is never one guessed link away."
         },
         {
-          "title": "Stock Ledger Logging",
-          "detail": "Immutable inventory change logs tracking stock additions, sales, and expirations."
+          "title": "Row Level Security",
+          "detail": "Database policies and rate limits sit in Postgres, and the admin panel only lets listed email addresses in."
+        },
+        {
+          "title": "Automatic Bundles",
+          "detail": "Five or more breads of the same category get the bundle price, and a single flavour gets a lower one still."
         }
       ]
     },
     "features": [
       {
-        "title": "Filament 3 Back-Office",
-        "description": "High-speed administrative panel for product curation and order fulfillment.",
-        "tag": "Back-Office"
+        "title": "Bread Mood Picker",
+        "description": "Suggests a box of five or ten for people who can't choose, sweet, savoury or mixed.",
+        "tag": "Storefront"
       },
       {
-        "title": "Responsive Customer Storefront",
-        "description": "Clean organic-themed shopping experience with fast category filtering.",
-        "tag": "Storefront"
+        "title": "Order Tracking",
+        "description": "Five steps from waiting for confirmation to done, with a button to order the same box again.",
+        "tag": "Customer"
+      },
+      {
+        "title": "Kitchen Recap",
+        "description": "Adds up what to bake per bread and per customer, ready to paste into WhatsApp.",
+        "tag": "Admin"
       }
     ],
     "takeaways": [
-      "Using mature ecosystem tools like Filament drastically accelerates back-office delivery while preserving enterprise security."
+      "Rewriting was mostly deciding what to leave out. The shop got better when it only did what the bakery does.",
+      "Prices from the browser are a suggestion. The server has to work out the total itself."
     ],
     "chat": [
       {
         "ask": {
-          "en": "just an online shop?",
-          "id": "toko online biasa?"
+          "en": "didn't you build this shop before?",
+          "id": "bukannya toko ini udah pernah dibikin?"
         },
         "replies": [
           {
-            "en": "the shop is the easy half. small businesses mostly struggle with keeping stock right, online and offline",
-            "id": "tokonya itu bagian gampangnya. usaha kecil biasanya pusing jaga stok tetap cocok, online dan offline"
+            "en": "yes, in Laravel, with coupons, reviews and a shipping calculator. but the bakery only takes pre-orders, so I started over with just that",
+            "id": "udah, pakai Laravel, lengkap sama kupon, ulasan, dan kalkulator ongkir. tapi tokonya cuma terima pre-order, jadi aku bikin ulang khusus buat itu"
           }
         ]
       },
       {
         "ask": {
-          "en": "so what's behind it?",
-          "id": "terus di belakangnya ada apa?"
+          "en": "how do you order?",
+          "id": "cara pesannya gimana?"
         },
         "replies": [
           {
-            "en": "an admin panel for products, orders and stock. managers, warehouse staff and customers each see only their own part",
-            "id": "panel admin buat produk, pesanan, dan stok. manajer, staf gudang, dan pelanggan cuma lihat bagiannya masing-masing"
+            "en": "pick your breads, fill in your details, confirm on WhatsApp. if you can't choose, it fills a box that fits your mood",
+            "id": "pilih rotinya, isi data, terus konfirmasi lewat WhatsApp. kalau bingung, dia bisa isiin kotak sesuai mood kamu"
+          },
+          {
+            "pictures": [
+              {
+                "src": "/projects/fersya-bakery-2.webp",
+                "w": 1600,
+                "h": 1000,
+                "caption": {
+                  "en": "A box picked by mood, with the bundle prices above it",
+                  "id": "Kotak pilihan sesuai mood, dengan harga paket di atasnya"
+                }
+              }
+            ]
           }
         ]
       },
       {
         "ask": {
-          "en": "how does the stock stay right?",
-          "id": "stoknya kok bisa tetap cocok?"
+          "en": "can someone else see my order?",
+          "id": "pesananku bisa dilihat orang lain?"
         },
         "replies": [
           {
-            "en": "an order goes through completely or not at all. and every change to the stock is written down and can't be edited later",
-            "id": "pesanan itu masuk semua atau batal semua. dan tiap perubahan stok dicatat, nggak bisa diedit belakangan"
+            "en": "no. you need the order code and the last four digits of your phone number. there's an address in there, after all",
+            "id": "nggak. harus tahu kode pesanan dan 4 digit terakhir nomor HP kamu. soalnya di situ ada alamat"
           }
         ]
       },
       {
         "ask": {
-          "en": "what did you learn?",
-          "id": "kamu belajar apa?"
+          "en": "and on the bakery's side?",
+          "id": "kalau dari sisi tokonya?"
         },
         "replies": [
           {
-            "en": "not to build an admin panel from zero. Filament gave me most of it, so I could spend the time on the rules",
-            "id": "nggak perlu bikin panel admin dari nol. Filament sudah ngasih sebagian besarnya, jadi waktuku bisa dipakai buat aturannya"
+            "en": "an admin panel for the orders and the menu. it also adds up what to bake, ready to paste into WhatsApp",
+            "id": "ada panel admin buat pesanan dan menu. dia juga ngerekap apa aja yang harus dipanggang, tinggal salin ke WhatsApp"
           }
         ]
       }

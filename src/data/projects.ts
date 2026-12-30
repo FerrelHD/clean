@@ -48,9 +48,9 @@ const lines: Record<string, Record<Lang, string>> = {
     en: "Live pitch tracking and player scouting for football analysts",
     id: "Pelacakan lapangan dan pencarian pemain untuk analis sepak bola",
   },
-  "fersya-shop": {
-    en: "An organic shop with a proper back office for stock and staff",
-    id: "Toko organik dengan back office untuk stok dan staf",
+  "fersya-bakery": {
+    en: "Pre-orders for a home bakery, from picking a box to tracking it",
+    id: "Pre-order untuk toko roti rumahan, dari pilih isi kotak sampai lacak pesanan",
   },
   "student-life": {
     en: "Tasks, schedules and focus timers in one app that works offline",

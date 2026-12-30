@@ -200,7 +200,7 @@ function BrowserFrame({ screen: s, close }: { screen: Screen; close: () => void 
   );
 }
 
-const sites = ["nusantara-observatory", "tactiq", "fersya-shop"];
+const sites = ["nusantara-observatory", "tactiq", "fersya-bakery"];
 
 /** Three of my websites, on the page itself: they rise into it once it is a browser. */
 export function Shelf() {

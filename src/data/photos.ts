@@ -19,7 +19,7 @@ const covers: Record<string, [number, number]> = {
   "nusantara-observatory": [1600, 848],
   vhs: [1600, 844],
   tactiq: [1600, 778],
-  "fersya-shop": [1024, 540],
+  "fersya-bakery": [1600, 800],
   "student-life": [1600, 851],
   "charles-leclerc": [1600, 850],
   "stock-prediction": [1024, 542],
@@ -51,6 +51,10 @@ const more: Record<string, Omit<Photo, "src" | "slug">[]> = {
   "charles-leclerc": [
     { ...wide, caption: { en: "The car and the numbers", id: "Mobil dan angka-angkanya" } },
     { ...wide, caption: { en: "The signature draws itself", id: "Tanda tangan yang tergambar sendiri" } },
+  ],
+  "fersya-bakery": [
+    { ...wide, caption: { en: "A box picked by mood", id: "Kotak pilihan sesuai mood" } },
+    { ...tall, caption: { en: "The shop on a phone", id: "Tokonya di HP" } },
   ],
   "student-life": [{ ...tall, caption: { en: "Signing in on a phone", id: "Halaman masuk di HP" } }],
   "street-rush": [
