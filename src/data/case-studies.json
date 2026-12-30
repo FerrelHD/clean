@@ -286,6 +286,95 @@
     "takeaways": [
       "Custom lightweight canvas rendering often outperforms heavy general-purpose map libraries when rendering thousands of custom dynamic particles and heat trails.",
       "Accessibility and clarity during crisis information visualization requires strict color contrast and unambiguous typography."
+    ],
+    "chat": [
+      {
+        "ask": {
+          "en": "why did you make this?",
+          "id": "kenapa kamu bikin ini?"
+        },
+        "replies": [
+          {
+            "en": "Indonesia has earthquakes all the time, but the data sits on separate agency sites, mostly as tables. it's hard to see where they cluster",
+            "id": "gempa di Indonesia sering banget, tapi datanya kepisah di beberapa situs lembaga, kebanyakan berupa tabel. jadi susah lihat ngumpulnya di mana"
+          }
+        ]
+      },
+      {
+        "ask": {
+          "en": "so what did you make?",
+          "id": "terus jadinya apa?"
+        },
+        "replies": [
+          {
+            "en": "one live map with the quakes, volcanoes and fires on it",
+            "id": "satu peta langsung yang isinya gempa, gunung api, dan titik api"
+          },
+          {
+            "pictures": [
+              {
+                "src": "/projects/nusantara-observatory-2.webp",
+                "w": 1600,
+                "h": 1000,
+                "caption": {
+                  "en": "Playing past earthquakes back",
+                  "id": "Memutar ulang gempa yang sudah lewat"
+                }
+              }
+            ]
+          },
+          {
+            "pictures": [
+              {
+                "src": "/projects/nusantara-observatory-3.webp",
+                "w": 1600,
+                "h": 1000,
+                "caption": {
+                  "en": "The same data as a list",
+                  "id": "Data yang sama dalam bentuk daftar"
+                }
+              },
+              {
+                "src": "/projects/nusantara-observatory-4.webp",
+                "w": 1600,
+                "h": 1000,
+                "caption": {
+                  "en": "The start of the guided tour",
+                  "id": "Awal dari tur ekspedisinya"
+                }
+              }
+            ]
+          },
+          {
+            "en": "a bigger dot is a stronger quake, and the colour tells you how deep it was",
+            "id": "makin besar titiknya, makin kuat gempanya. warnanya nunjukin seberapa dalam"
+          }
+        ]
+      },
+      {
+        "ask": {
+          "en": "what was the hard part?",
+          "id": "bagian susahnya apa?"
+        },
+        "replies": [
+          {
+            "en": "keeping it smooth with thousands of dots. map libraries were too heavy for that, so I wrote my own on canvas. it loads in under 90 KB",
+            "id": "bikin tetap mulus walau titiknya ribuan. library peta terlalu berat buat itu, jadi aku tulis sendiri pakai canvas. muatnya di bawah 90 KB"
+          }
+        ]
+      },
+      {
+        "ask": {
+          "en": "can I try it?",
+          "id": "bisa aku coba?"
+        },
+        "replies": [
+          {
+            "en": "yes, it's online. try the replay first, that's the best part",
+            "id": "bisa, sudah online. coba putar ulangnya dulu, itu bagian paling serunya"
+          }
+        ]
+      }
     ]
   },
   "vhs": {

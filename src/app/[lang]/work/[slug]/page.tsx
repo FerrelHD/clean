@@ -1,8 +1,9 @@
-import { ArrowUpRight, Code, Download } from "lucide-react";
+import { ArrowUpRight, ChevronDown, Code, Download } from "lucide-react";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ProjectChat } from "@/components/project-chat";
 import { ProjectWindow } from "@/components/project-window";
 import { caseStudies } from "@/data/case-studies";
 import { getProject, projectLine, projects } from "@/data/projects";
@@ -50,11 +51,72 @@ export default async function Page({ params }: Props) {
     ...(p.credit ? [[t.project.credit, p.credit]] : []),
   ];
   const h2 = "text-sm font-medium text-soft";
+  const study = (
+    <>
+      {t.project.note && <p className="mt-8 rounded-2xl bg-side px-4 py-3 text-sm text-soft">{t.project.note}</p>}
+
+      <div lang="en">
+        <dl
+          className={`mt-8 grid gap-4 border-y border-line py-5 sm:gap-8 ${
+            facts.length > 3 ? "sm:grid-cols-2 lg:grid-cols-4" : "sm:grid-cols-[1fr_1fr_auto]"
+          }`}
+        >
+          {facts.map(([k, v]) => (
+            <div key={k}>
+              <dt className="text-sm text-soft">{k}</dt>
+              <dd className="mt-0.5 font-medium">{v}</dd>
+            </div>
+          ))}
+        </dl>
+
+        <section className="mt-12">
+          <h2 className={h2}>{t.project.problem}</h2>
+          <p className="mt-2 text-2xl leading-snug font-semibold tracking-tight">{p.problem.headline}</p>
+          <p className="mt-3 text-lg leading-relaxed text-soft">{p.problem.description}</p>
+        </section>
+
+        <section className="mt-12">
+          <h2 className={h2}>{t.project.solution}</h2>
+          <p className="mt-2 text-2xl leading-snug font-semibold tracking-tight">{p.architecture.headline}</p>
+          <p className="mt-3 text-lg leading-relaxed text-soft">{p.architecture.description}</p>
+          <ul className="mt-6 divide-y divide-line border-y border-line">
+            {p.architecture.highlights.map((h) => (
+              <li key={h.title} className="grid gap-1 py-4 sm:grid-cols-[14rem_1fr] sm:gap-6">
+                <h3 className="font-semibold">{h.title}</h3>
+                <p className="leading-relaxed text-soft">{h.detail}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section className="mt-12">
+          <h2 className={h2}>{t.project.features}</h2>
+          <ul className="mt-3 space-y-5">
+            {p.features.map((f) => (
+              <li key={f.title}>
+                <h3 className="text-lg font-semibold">{f.title}</h3>
+                <p className="mt-0.5 leading-relaxed text-soft">{f.description}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section className="mt-12">
+          <h2 className={h2}>{t.project.takeaways}</h2>
+          <ul className="mt-3 space-y-3 text-lg leading-relaxed">
+            {p.takeaways.map((text) => (
+              <li key={text}>{text}</li>
+            ))}
+          </ul>
+        </section>
+      </div>
+    </>
+  );
 
   return (
     <ProjectWindow slug={p.slug} title={p.title}>
       <div className="mx-auto max-w-5xl px-4 py-4 sm:px-8 sm:py-8">
-        <div data-picture className="relative aspect-[16/9] overflow-hidden rounded-2xl bg-side shadow-[0_0_0_1px_var(--line)] sm:rounded-3xl">
+        <div data-picture className={`relative aspect-[16/9] overflow-hidden rounded-2xl bg-side shadow-[0_0_0_1px_var(--line)] sm:rounded-3xl ${p.chat ? "sm:aspect-[5/2]" : ""}`}>
           <Image
             src={`/projects/${p.slug}.webp`}
             alt={p.title}
@@ -89,63 +151,20 @@ export default async function Page({ params }: Props) {
             ))}
           </ul>
 
-          {t.project.note && <p className="mt-8 rounded-2xl bg-side px-4 py-3 text-sm text-soft">{t.project.note}</p>}
-
-          <div lang="en">
-            <dl
-              className={`mt-8 grid gap-4 border-y border-line py-5 sm:gap-8 ${
-                facts.length > 3 ? "sm:grid-cols-2 lg:grid-cols-4" : "sm:grid-cols-[1fr_1fr_auto]"
-              }`}
-            >
-              {facts.map(([k, v]) => (
-                <div key={k}>
-                  <dt className="text-sm text-soft">{k}</dt>
-                  <dd className="mt-0.5 font-medium">{v}</dd>
-                </div>
-              ))}
-            </dl>
-
-            <section className="mt-12">
-              <h2 className={h2}>{t.project.problem}</h2>
-              <p className="mt-2 text-2xl leading-snug font-semibold tracking-tight">{p.problem.headline}</p>
-              <p className="mt-3 text-lg leading-relaxed text-soft">{p.problem.description}</p>
-            </section>
-
-            <section className="mt-12">
-              <h2 className={h2}>{t.project.solution}</h2>
-              <p className="mt-2 text-2xl leading-snug font-semibold tracking-tight">{p.architecture.headline}</p>
-              <p className="mt-3 text-lg leading-relaxed text-soft">{p.architecture.description}</p>
-              <ul className="mt-6 divide-y divide-line border-y border-line">
-                {p.architecture.highlights.map((h) => (
-                  <li key={h.title} className="grid gap-1 py-4 sm:grid-cols-[14rem_1fr] sm:gap-6">
-                    <h3 className="font-semibold">{h.title}</h3>
-                    <p className="leading-relaxed text-soft">{h.detail}</p>
-                  </li>
-                ))}
-              </ul>
-            </section>
-
-            <section className="mt-12">
-              <h2 className={h2}>{t.project.features}</h2>
-              <ul className="mt-3 space-y-5">
-                {p.features.map((f) => (
-                  <li key={f.title}>
-                    <h3 className="text-lg font-semibold">{f.title}</h3>
-                    <p className="mt-0.5 leading-relaxed text-soft">{f.description}</p>
-                  </li>
-                ))}
-              </ul>
-            </section>
-
-            <section className="mt-12">
-              <h2 className={h2}>{t.project.takeaways}</h2>
-              <ul className="mt-3 space-y-3 text-lg leading-relaxed">
-                {p.takeaways.map((text) => (
-                  <li key={text}>{text}</li>
-                ))}
-              </ul>
-            </section>
-          </div>
+          {p.chat ? (
+            <>
+              <ProjectChat turns={p.chat} lang={lang} />
+              <details className="group/details mt-16 rounded-3xl bg-side px-5 sm:px-7">
+                <summary className="flex h-15 cursor-pointer list-none items-center justify-between font-semibold [&::-webkit-details-marker]:hidden">
+                  {t.project.details}
+                  <ChevronDown aria-hidden className="size-5 text-soft transition-transform group-open/details:rotate-180" />
+                </summary>
+                <div className="pb-7">{study}</div>
+              </details>
+            </>
+          ) : (
+            study
+          )}
 
           <Link
             href={`/${lang}/work/${next.slug}`}
