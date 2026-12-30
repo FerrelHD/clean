@@ -19,13 +19,13 @@ const art = (path: string) => `https://is1-ssl.mzstatic.com/image/thumb/${path}/
 
 export const tracks: Track[] = [
   {
-    title: "I Really Want to Stay at Your House",
-    artist: "Rosa Walton & Hallie Coggins",
-    album: "Cyberpunk 2077: Radio, Vol. 2",
-    year: 2020,
-    file: preview("AudioPreview221/v4/41/34/56/4134564c-7b29-3107-55d8-9efe67b3d305/mzaf_6935030530292179362"),
-    cover: art("Music114/v4/1b/41/2b/1b412bef-ba81-3173-6d26-41128c0f366c/780163581720.jpg"),
-    link: "https://music.apple.com/us/album/i-really-want-to-stay-at-your-house/1540792622?i=1540793097",
+    title: "oh yeah?",
+    artist: "Steve Lacy",
+    album: "Oh yeah?",
+    year: 2026,
+    file: preview("AudioPreview221/v4/3d/f4/e2/3df4e2b3-c8ec-5484-fdd1-5fe8a943014d/mzaf_5036834163941053775"),
+    cover: art("Music221/v4/1c/b2/46/1cb246db-afae-a599-d377-44a7ea7267fa/196874346976.jpg"),
+    link: "https://music.apple.com/us/album/oh-yeah/6773775032?i=6773775282",
   },
   {
     title: "Color Your Night",
