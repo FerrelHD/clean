@@ -5,16 +5,17 @@ import { animate, useReducedMotionConfig } from "motion/react";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { appSpot, flown, phoneBox, type Flown } from "@/lib/phone-frame";
 import { bootLeft } from "@/lib/timeline";
+import { isWide } from "@/lib/is-wide";
 import { useOS, type Device } from "./os-provider";
 import { Stickers } from "./stickers";
 import { Verb } from "./verb";
 
 type Kind = "word" | "key" | "extra" | "sticker";
 
-/** Fades a word in, still blurred until it is half there. */
+/** Fades a word in, still blurred until it is half there. Phones can't keep up with the blur. */
 const focus = (node: HTMLElement, delay: number) => {
   animate(node, { opacity: 1 }, { duration: 0.3, delay, ease: "linear" });
-  animate(node, { filter: ["blur(8px)", "blur(6px)", "blur(0px)"] }, { duration: 0.4, delay, times: [0, 0.4, 1], ease: "linear" });
+  if (isWide()) animate(node, { filter: ["blur(8px)", "blur(6px)", "blur(0px)"] }, { duration: 0.4, delay, times: [0, 0.4, 1], ease: "linear" });
 };
 
 /** The middle of a node, from the layout, which the running animations don't affect. */

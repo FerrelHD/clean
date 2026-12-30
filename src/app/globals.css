@@ -801,6 +801,13 @@
     filter 0.4s var(--in),
     background-color 0.3s;
 }
+/* A blur is drawn anew for every frame it changes, which phones can't keep up with. */
+@media (max-width: 1023.98px) {
+  [data-word],
+  .words > span {
+    filter: none;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   [data-word],
   [data-pulled] {

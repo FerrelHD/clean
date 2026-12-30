@@ -1,14 +1,11 @@
 import { useSyncExternalStore } from "react";
-
-const query = "(min-width: 1024px)";
-
-/** On large screens the desktop fits the screen. On small ones it scrolls. */
-const isWide = () => window.matchMedia(query).matches;
+import { isWide, wideQuery } from "./is-wide";
 
 const watch = (cb: () => void) => {
-  const media = window.matchMedia(query);
+  const media = window.matchMedia(wideQuery);
   media.addEventListener("change", cb);
   return () => media.removeEventListener("change", cb);
 };
 
+/** The same as `isWide`, for components. While rendering on the server it says no. */
 export const useWide = () => useSyncExternalStore(watch, isWide, () => false);
