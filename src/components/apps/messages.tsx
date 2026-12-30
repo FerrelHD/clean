@@ -1,12 +1,10 @@
 "use client";
 
-import { ArrowUp, ArrowUpRight, ChevronLeft, ChevronRight, Mail, Plus, Search, Smile, SquarePen } from "lucide-react";
+import { ArrowUp, ChevronLeft, Mail, Plus, Search, Smile, SquarePen } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotionConfig, type Variants } from "motion/react";
 import Image from "next/image";
-import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { Turn } from "@/data/case-studies";
-import { getProject, projectLine, projects } from "@/data/projects";
+import { chats } from "@/data/chats";
 import { site } from "@/data/site";
 import { loadActivity } from "@/lib/activity";
 import { about, answer, topicLabel, topics, type Topic } from "@/lib/replies";
@@ -17,13 +15,11 @@ import { useOS } from "../os-provider";
 import { Sent } from "../sent";
 import { WindowLights } from "./window";
 
-type Pictures = Extract<Turn["replies"][number], { pictures: unknown }>["pictures"];
-type Answer = Reply | { kind: "pictures"; pictures: Pictures };
 /** `from` is where a message was written. What was there from the start has none. */
-type Entry = { me: true; text: string; from?: DOMRect } | { me: false; reply: Answer };
+type Entry = { me: true; text: string; from?: DOMRect } | { me: false; reply: Reply };
 
 /** Something to say with one click. Each is offered once. */
-type Suggestion = { id: string; text: string; replies: Answer[] };
+type Suggestion = { id: string; text: string; reply: () => Reply };
 
 const FERREL = "ferrel";
 const EMOJI = ["👋", "😄", "😂", "😍", "🤯", "🥳", "👍", "🙏", "🔥", "❤️", "🚀", "☕"];
@@ -45,39 +41,25 @@ const menu: Variants = {
 };
 const item: Variants = { shut: { opacity: 0, y: 10, scale: 0.7 }, open: { opacity: 1, y: 0, scale: 1, transition: pop } };
 
-/** The replies of a project's chat, in the shape the bubbles take. */
-const toAnswers = (turn: Turn, lang: "en" | "id"): Answer[] =>
-  turn.replies.map((r) => ("pictures" in r ? { kind: "pictures", pictures: r.pictures } : { kind: "text", text: r[lang] }));
-
-const aboutTopic = (topic: Topic): Suggestion => ({ id: topic, text: topicLabel[topic], replies: [about[topic]] });
+const aboutTopic = (topic: Topic): Suggestion => ({ id: topic, text: topicLabel[topic], reply: () => about[topic] });
 
 /**
- * Chat, laid out like Messages on a Mac. The first conversation is with me, and every project has one
- * of its own, which is the chat from its page. On small screens the list and the conversation take turns.
+ * Chat, laid out like Messages on a Mac. The first conversation is with me, and the others are each
+ * about something, see data/chats.ts. On small screens the list and the conversation take turns.
  */
 export function Messages() {
-  const { t, lang } = useOS();
+  const { t, lang, music } = useOS();
   const calm = useReducedMotionConfig() ?? false;
   const [view, setView] = useState<"list" | "thread">("thread");
   const [thread, setThread] = useState(FERREL);
   // The conversation that was used last comes first.
-  const [order, setOrder] = useState([FERREL, ...projects.map((p) => p.slug)]);
+  const [order, setOrder] = useState([FERREL, ...chats.map((c) => c.id)]);
   const [sent, setSent] = useState<Record<string, Entry[]>>({});
   const [asked, setAsked] = useState<string[]>([]);
   const [typing, setTyping] = useState<string[]>([]);
   const [query, setQuery] = useState("");
   const [draft, setDraft] = useState("");
   const [open, setOpen] = useState<"more" | "emoji" | null>(null);
-  // Only downloaded once the app is opened.
-  const [turns, setTurns] = useState<Record<string, Turn[]>>({});
-  useEffect(() => {
-    let current = true;
-    import("@/data/case-studies").then(({ caseStudies }) => {
-      if (current) setTurns(Object.fromEntries(Object.entries(caseStudies).map(([slug, { chat }]) => [slug, chat])));
-    });
-    return () => void (current = false);
-  }, []);
-
   const log = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLInputElement>(null);
   const timers = useRef(new Set<ReturnType<typeof setTimeout>>());
@@ -93,46 +75,41 @@ export function Messages() {
     timers.current.add(id);
   };
 
-  const project = getProject(thread);
-  const name = project?.title ?? site.name;
-  const chat = turns[thread];
-  const [first, ...rest] = chat ?? [];
-  const past: Entry[] = project
-    ? first
-      ? [{ me: true, text: first.ask[lang] }, ...toAnswers(first, lang).map((reply) => ({ me: false, reply }) as const)]
-      : []
-    : [{ me: false, reply: { kind: "text", text: t.anything } }];
+  const chat = chats.find((c) => c.id === thread);
+  const name = chat?.title[lang] ?? site.name;
+  const past = (chat?.first(lang) ?? [{ me: false, text: t.anything }]).map(
+    ({ me, text }): Entry => (me ? { me, text } : { me: false, reply: { kind: "text", text } }),
+  );
   const entries = [...past, ...(sent[thread] ?? [])];
   const busy = typing.includes(thread);
   const lastMine = entries.findLastIndex((e) => e.me);
-  const waiting = busy || entries.at(-1)?.me;
+  const last = entries.at(-1);
+  const waiting = busy || (last?.me && last.from);
 
   // A conversation opens at its end, and then follows what is said.
   useLayoutEffect(() => {
     log.current!.scrollTo({ top: log.current!.scrollHeight, behavior: "instant" });
-  }, [thread, chat]);
+  }, [thread]);
   useEffect(() => {
     log.current!.scrollTo({ top: log.current!.scrollHeight, behavior: calm ? "instant" : "smooth" });
   }, [entries.length, busy, calm]);
 
-  const say = (text: string, from: DOMRect, replies: Answer[], to = thread) => {
+  const say = (text: string, from: DOMRect, reply: Reply, to = thread) => {
     const add = (entry: Entry) => setSent((s) => ({ ...s, [to]: [...(s[to] ?? []), entry] }));
-    if (replies.some((r) => r.kind === "card" && r.to === "github")) loadActivity(); // here by the time the dots are gone
+    if (reply.kind === "card" && reply.to === "github") loadActivity(); // here by the time the dots are gone
     add({ me: true, text, from });
     setOrder((o) => [to, ...o.filter((x) => x !== to)]);
     setOpen(null);
     later(READ, () => setTyping((x) => [...x, to]));
-    replies.forEach((reply, i) =>
-      later(REPLY + i * 0.55, () => {
-        if (!i) setTyping((x) => x.filter((_, at) => at !== x.indexOf(to)));
-        add({ me: false, reply });
-      }),
-    );
+    later(REPLY, () => {
+      setTyping((x) => x.filter((_, at) => at !== x.indexOf(to)));
+      add({ me: false, reply });
+    });
   };
 
-  const ask = ({ id, text, replies }: Suggestion, from: DOMRect) => {
+  const ask = ({ id, text, reply }: Suggestion, from: DOMRect) => {
     setAsked((a) => [...a, id]);
-    say(text, from, replies);
+    say(text, from, reply());
   };
 
   const submit = (e: React.FormEvent) => {
@@ -141,7 +118,9 @@ export function Messages() {
     if (!text) return;
     const { x, y, height } = field.current!.getBoundingClientRect();
     setDraft("");
-    say(text, new DOMRect(x, y, Math.min(300, text.length * 8 + 36), height), [answer(text, t.replies)]);
+    // What I write to myself comes back as it is, like it does on a phone.
+    const reply: Reply = thread === "self" ? { kind: "text", text } : answer(text, t.replies);
+    say(text, new DOMRect(x, y, Math.min(300, text.length * 8 + 36), height), reply);
   };
 
   const pick = (id: string) => {
@@ -151,32 +130,28 @@ export function Messages() {
   };
 
   const suggestions = (
-    project
-      ? rest.map((turn) => ({
-          id: `${thread} ${turn.ask.en}`,
-          text: turn.ask[lang],
-          replies: toAnswers(turn, lang),
+    chat
+      ? chat.asks.map(({ ask, reply }) => ({
+          id: `${thread} ${ask.en}`,
+          text: ask[lang],
+          reply: () => reply({ t, lang, playing: music.playing ? music.index : null }),
         }))
       : topics.map(aboutTopic)
   ).filter((s) => !asked.includes(s.id));
 
-  const summary = (reply: Answer) => {
-    if (reply.kind === "text") return reply.text;
-    if (reply.kind === "card") return t.replies.cards[reply.to].title;
-    return reply.kind === "mail" ? site.email : reply.pictures[0].caption[lang];
-  };
-  const out = project && (project.live ?? project.download ?? project.github);
+  const summary = (reply: Reply) =>
+    reply.kind === "text" ? reply.text : reply.kind === "card" ? t.replies.cards[reply.to].title : site.email;
   const q = query.trim().toLowerCase();
   const rows = order
     .map((id) => {
-      const p = getProject(id);
+      const about = chats.find((c) => c.id === id);
       const last = sent[id]?.at(-1);
       const said = last && (last.me ? last.text : summary(last.reply));
       return {
         id,
-        title: p?.title ?? site.name,
-        line: said ?? (p ? projectLine(p, lang) : t.anything),
-        when: p && !last ? p.year : t.now,
+        title: about?.title[lang] ?? site.name,
+        line: said ?? about?.first(lang).at(-1)?.text ?? t.anything,
+        when: !about || last ? t.now : "",
       };
     })
     .filter((r) => !q || `${r.title} ${r.line}`.toLowerCase().includes(q));
@@ -283,7 +258,7 @@ export function Messages() {
             transition={{ duration: 0.3, ease: [0.2, 0.8, 0.2, 1] }}
             className="relative flex min-h-full flex-col justify-end"
           >
-            <p className="pb-3 text-center text-xs text-soft">{project ? project.year : t.now}</p>
+            <p className="pb-3 text-center text-xs text-soft">{t.now}</p>
             {entries.map((entry, i) => {
               const tail = entries[i + 1]?.me !== entry.me && !(busy && !entry.me && i === entries.length - 1);
               const gap = !i ? "" : entries[i - 1].me === entry.me ? "mt-1" : "mt-3";
@@ -380,13 +355,8 @@ export function Messages() {
           >
             <SquarePen className="size-4" />
           </button>
-          <a
-            href={out || `mailto:${site.email}`}
-            {...(out && { target: "_blank", rel: "noopener" })}
-            aria-label={project ? `${t.project.live}: ${name}` : t.replies.write}
-            className={`${round} size-9 ${project && !out ? "invisible" : ""}`}
-          >
-            {project ? <ArrowUpRight className="size-4.5" /> : <Mail className="size-4" />}
+          <a href={`mailto:${site.email}`} aria-label={t.replies.write} className={`${round} size-9`}>
+            <Mail className="size-4" />
           </a>
         </header>
         <AnimatePresence initial={false}>
@@ -399,7 +369,9 @@ export function Messages() {
             className="pointer-events-none absolute inset-x-28 top-2.5 flex flex-col items-center"
           >
             <Face id={thread} className="size-12" />
-            <Name slug={project?.slug}>{name}</Name>
+            <span className="relative -mt-1.5 flex h-6 max-w-full items-center rounded-full bg-panel/90 px-2.5 text-xs font-semibold shadow-[0_0_0_1px_var(--line),0_3px_10px_-5px_rgb(0_0_0/.3)] backdrop-blur-md">
+              <span className="truncate">{name}</span>
+            </span>
           </motion.div>
         </AnimatePresence>
 
@@ -509,48 +481,17 @@ export function Messages() {
 
 const sheet = "absolute bottom-full mb-2 flex rounded-2xl bg-panel shadow-[0_0_0_1px_var(--line),0_14px_40px_-10px_rgb(0_0_0/.4)]";
 
-/** Me, or the picture of a project. */
+/** Me, or the picture of what a conversation is about. */
 function Face({ id, className }: { id: string; className: string }) {
   if (id === FERREL) return <Avatar className={`${className} shrink-0`} happy />;
   return (
-    <span className={`${className} relative shrink-0 overflow-hidden rounded-full bg-chip shadow-[0_0_0_1px_var(--line)]`}>
-      <Image src={`/projects/${id}.webp`} alt="" fill sizes="128px" className="object-cover" />
+    <span className={`${className} relative shrink-0 overflow-hidden rounded-full`}>
+      <Image src={`/chat/${id}.webp`} alt="" fill sizes="96px" />
     </span>
   );
 }
 
-/** The name below the picture. That of a project leads to its page. */
-function Name({ slug, children }: { slug?: string; children: string }) {
-  const { t, lang } = useOS();
-  const look = "pointer-events-auto relative -mt-1.5 flex h-6 max-w-full items-center gap-0.5 rounded-full bg-panel/90 px-2.5 text-xs font-semibold shadow-[0_0_0_1px_var(--line),0_3px_10px_-5px_rgb(0_0_0/.3)] backdrop-blur-md";
-  if (!slug) return <span className={look}>{children}</span>;
-  return (
-    <Link href={`/${lang}/work/${slug}`} scroll={false} data-cursor={t.cursor.view} className={`${look} transition-colors hover:text-accent-ink`}>
-      <span className="truncate">{children}</span>
-      <ChevronRight className="-mr-1 size-3 shrink-0 text-soft" />
-    </Link>
-  );
-}
-
-function Received({ reply, tail }: { reply: Answer; tail: boolean }) {
-  const { lang } = useOS();
-  if (reply.kind === "pictures")
-    return (
-      <div className="flex flex-wrap gap-2 py-0.5">
-        {reply.pictures.map((p) => (
-          <Image
-            key={p.src}
-            src={p.src}
-            alt={p.caption[lang]}
-            title={p.caption[lang]}
-            width={p.w}
-            height={p.h}
-            sizes="320px"
-            className={`h-auto rounded-2xl bg-side shadow-[0_0_0_1px_var(--line)] ${p.h > p.w ? "w-36" : "w-72"}`}
-          />
-        ))}
-      </div>
-    );
+function Received({ reply, tail }: { reply: Reply; tail: boolean }) {
   if (reply.kind === "text" && !reply.then)
     return (
       <p className="bubble break-words" data-tail={tail}>
