@@ -8,6 +8,7 @@ import { useRef, useState } from "react";
 import { kinds, projectLine, projects, type Kind } from "@/data/projects";
 import { packed } from "../folder";
 import { TrafficLights } from "../icons";
+import { useWide } from "@/lib/use-wide";
 import { useOS } from "../os-provider";
 
 const icons = {
@@ -22,6 +23,7 @@ const easeOut = [0.22, 1, 0.36, 1] as const;
 
 export function Work() {
   const { t, lang, minimizeApp } = useOS();
+  const wide = useWide();
   const calm = useReducedMotionConfig();
   const [kind, setKind] = useState<Kind | "all">("all");
   const [query, setQuery] = useState("");
@@ -139,6 +141,8 @@ export function Work() {
                   <Link
                     href={`/${lang}/work/${p.slug}`}
                     scroll={false}
+                    // On phones they come into view one by one, and loading each page then holds up the scroll.
+                    prefetch={wide ? null : false}
                     data-cursor={t.cursor.view}
                     className="group flex h-full w-full flex-col rounded-2xl"
                   >
