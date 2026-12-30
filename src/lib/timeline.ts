@@ -1,6 +1,9 @@
+import { isWide } from "./is-wide";
+
 // Scene times are written in "beats". One beat is PACE screens of scrolling, so PACE is
-// the single knob that makes the whole opening longer or shorter.
-export const PACE = 0.74;
+// the single knob that makes the whole opening longer or shorter. On small screens a swipe covers
+// more than a turn of the wheel, so there the scenes lie further apart.
+const PACE = { wide: 0.74, small: 1.05 };
 
 export const STAGE_BEATS = 4.3; // the opening, before the desktop takes over
 export const END_BEAT = 5.85; // where the page ends, on the closing chat
@@ -31,12 +34,14 @@ export const PULL = 0.38;
 /** Beats the menu and buttons scroll to. */
 export const scenes = { about: 2.2, work: 4.55, chat: 5.75 };
 
-export const deskTop = `${scenes.work * PACE * 100}svh`;
-export const shell = `${(END_BEAT * PACE + 1) * 100}svh`;
+/** For the style of the page. `--pace` is set in globals.css, as the server can't know the screen. */
+export const paces = { "--pace-wide": PACE.wide, "--pace-small": PACE.small };
+export const deskTop = `calc(${scenes.work} * var(--pace) * 100svh)`;
+export const shell = `calc((${END_BEAT} * var(--pace) + 1) * 100svh)`;
 
 /** Pixels per beat. Uses the stage, not innerHeight, so mobile toolbars don't cause jumps. */
 export const beatSize = () =>
-  (document.getElementById("stage")?.offsetHeight ?? window.innerHeight) * PACE;
+  (document.getElementById("stage")?.offsetHeight ?? window.innerHeight) * (isWide() ? PACE.wide : PACE.small);
 
 /**
  * On small screens the desktop is taller than the screen and scrolls. The beats wait meanwhile,
@@ -57,9 +62,11 @@ const measureDesk = (free: number) => {
   style.setProperty("--pause", `${pause}px`);
   return pause;
 };
+/** Screens to scroll at the end of the list before the chat comes. */
+const REST = 0.08;
 // Screens of the desktop that need no pause: the one in view, and the last part of the list. That
 // already counts towards the chat, or the end of it would drag on.
-const FREE = 1 + 0.69 * PACE;
+const FREE = 1 + (cues.chat - scenes.work) * PACE.small - REST;
 export const fitDesk = () => {
   pause = measureDesk(FREE);
 };

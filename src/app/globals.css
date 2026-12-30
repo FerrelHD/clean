@@ -280,6 +280,7 @@
  * one grid cell and are pinned, so each appears in place.
  */
 .shell {
+  --pace: var(--pace-small);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   height: calc(var(--shell) + var(--pause, 0px));
@@ -345,6 +346,9 @@
   }
 }
 @media (min-width: 1024px) {
+  .shell {
+    --pace: var(--pace-wide);
+  }
   .desk-way {
     display: contents;
   }

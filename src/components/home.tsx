@@ -1,7 +1,7 @@
 "use client";
 
 import { MotionConfig } from "motion/react";
-import { deskTop, shell } from "@/lib/timeline";
+import { deskTop, paces, shell } from "@/lib/timeline";
 import { useRehearsal } from "@/lib/use-rehearsal";
 import { useWide } from "@/lib/use-wide";
 import { Boot } from "./boot";
@@ -28,7 +28,7 @@ export function Home() {
       <MenuBar />
       <main>
         <h1 className="sr-only">{t.heading}</h1>
-        <div className="shell" style={{ "--shell": shell, "--desk-top": deskTop } as React.CSSProperties}>
+        <div className="shell" style={{ ...paces, "--shell": shell, "--desk-top": deskTop } as React.CSSProperties}>
           <Opening beat={beat} folderBeat={folderBeat} />
           <Desktop beat={beat} />
           <ClosingChat beat={beat} />
