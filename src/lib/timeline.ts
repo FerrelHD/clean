@@ -13,7 +13,7 @@ export const cues = {
   intro: 0.32,
   ink: 0.86, // the paragraph starts filling with colour, the only part tied to the scroll
   grow: 0.96, // the card opens
-  toggle: 1.94,
+  toggle: 2.1, // once the last letter has its ink, and sends a wave back through the paragraph
   ask: 2.39,
   reply: 2.75,
   folder: 3.31,

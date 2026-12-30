@@ -190,6 +190,11 @@ function measureIntro(el: HTMLElement) {
     node.toggleAttribute("data-beside", at.x > card.x && Math.abs(at.y - card.y) < node.offsetHeight / 2);
   });
   const mid = middle(spot, el);
+  // How far each piece is from the switch, from 0 to 1 for the farthest.
+  const from = middle(el.querySelector<HTMLElement>("[data-switch]")!, el);
+  const away = (at: { x: number; y: number }) => Math.hypot(at.x - from.x, at.y - from.y);
+  const reach = [...letters, ...extras].map(({ node }) => away(middle(node, el)));
+  const most = Math.max(...reach, away(card), 1);
   const [width, height] = [spot.offsetWidth, spot.offsetHeight];
   return {
     letters,
@@ -198,6 +203,7 @@ function measureIntro(el: HTMLElement) {
     card,
     stage,
     box: { width, height, left: mid.x - width / 2, top: mid.y - height / 2 },
+    waves: { pieces: reach.map((d) => d / most), box: away(mid) / most, card: away(card) / most },
     falls: [...letters, ...extras].map(({ node }) => {
       const at = middle(node, el);
       const [dx, dy] = [card.x - at.x, card.y - at.y];
@@ -207,17 +213,24 @@ function measureIntro(el: HTMLElement) {
 }
 
 const SPREAD = 0.7; // how much later the far letters set off than the near ones
+const CREST = 0.45; // how wide the wave from the switch is, as a share of its way
 
 function Intro({ beat }: Scene) {
   const { t } = useOS();
+  const words = useMemo(() => t.intro.split(" "), [t]);
   const root = useRef<HTMLElement>(null);
   const opacity = useCue(beat, cues.intro, { delay: 0.2, bounce: 0 });
   const pop = useCue(beat, cues.intro, { delay: 0.95 });
   const grow = useCue(beat, cues.grow);
   // The question about the work pulls the whole paragraph into the card.
   const pull = useCue(beat, cues.ask, { even: true, duration: PULL, back: 0.6, linger: 0.24 });
+  // The switch at the end brings the paragraph to life: a wave runs from it through the letters and
+  // the tools, and the card blinks as it gets there. It waits for the knob to slide over.
+  // Coming straight from the menu, the switch first waits for the words, see `--in` in globals.css.
+  const wordsIn = useCue(beat, cues.intro, { even: true, delay: 0.9 + words.length * 0.055, duration: 0.01, back: 0.01 });
+  const switchBeat = useTransform([beat, wordsIn], ([b, ready]: number[]) => (ready === 1 ? b : Math.min(b, cues.toggle - 0.01)));
+  const wave = useCue(switchBeat, cues.toggle, { even: true, duration: 0.85, delay: 0.2, back: 0.3 });
   const visibility = useTransform([opacity, pull], ([o, p]: number[]) => (o > 0.01 && p < 1 ? "visible" : "hidden"));
-  const words = useMemo(() => t.intro.split(" "), [t]);
   const tiles = useTiles(beat, inkAt(words, "[tools]"));
   const unfolded = useOpenCard(beat);
 
@@ -227,6 +240,8 @@ function Intro({ beat }: Scene) {
   // Where everything rests. It only changes with the layout, so it is measured once per layout.
   const rest = useRef<ReturnType<typeof measureIntro> | null>(null);
   const bursting = useRef(false);
+  const waving = useRef(true);
+  const winked = useRef(false);
   // What was written last, so that letters which stay as they are cost nothing.
   const written = useRef(new WeakMap<HTMLElement, string>());
   const paint = useCallback(() => {
@@ -244,11 +259,23 @@ function Intro({ beat }: Scene) {
     };
     write(el, { "--grow": String(grow.get()) });
     rest.current ??= measureIntro(el);
-    const { letters, extras, falls, card, box, stage, em } = rest.current;
+    const { letters, extras, falls, waves, card, box, stage, em } = rest.current;
     const pulled = pull.get();
     // Which way it plays only changes at either end, so turning around halfway never jumps.
     if (pulled === 0) bursting.current = false;
     if (pulled === 1) bursting.current = true;
+    // Once it is through, scrolling back up only resets it, or it would run backwards.
+    const waved = wave.get();
+    if (waved === 0) [waving.current, winked.current] = [true, false];
+    if (waved === 1) waving.current = false;
+    const front = waved * (1 + CREST);
+    /** How high the wave lifts something right now, in pixels. */
+    const lift = (away: number) =>
+      waving.current ? Math.sin(clamp((front - away) / CREST) * Math.PI) * 0.15 * em * (1 - pulled) : 0;
+    if (waving.current && !winked.current && !pulled && front > waves.card + CREST / 2) {
+      winked.current = true;
+      wink();
+    }
     /** How far something has fallen into the card. The nearest go first, in and out. */
     const fallen = (near: number) => {
       const t = bursting.current ? 1 - pulled : pulled;
@@ -273,7 +300,7 @@ function Intro({ beat }: Scene) {
       const wobble = n ? 1 - ink : 0;
       // Letters hop as the ink reaches them, so it runs through the line as a small wave.
       const hop = n ? 0 : Math.sin(ink * Math.PI);
-      const y = Math.sin(n * 1.7) * 9 * wobble - hop * 0.13 * em;
+      const y = Math.sin(n * 1.7) * 9 * wobble - hop * 0.13 * em - lift(waves.pieces[i]);
       const { move, spin, size, seen } = fall(i);
       write(node, {
         opacity: String(seen),
@@ -283,9 +310,9 @@ function Intro({ beat }: Scene) {
     });
     extras.forEach(({ node }, i) => {
       const { move, spin, size, seen } = fall(letters.length + i);
-      write(node, { transform: `${move}rotate(${spin}deg) scale(${size})`, "--seen": String(seen) });
+      write(node, { transform: `${move}translateY(${-lift(waves.pieces[letters.length + i])}px) rotate(${spin}deg) scale(${size})`, "--seen": String(seen) });
     });
-    const toggled = String(b > cues.toggle);
+    const toggled = String(switchBeat.get() >= cues.toggle);
     if (el.dataset.on !== toggled) el.dataset.on = toggled;
 
     el.querySelectorAll<HTMLElement>("[data-tile]").forEach((node, i) => {
@@ -300,7 +327,7 @@ function Intro({ beat }: Scene) {
       // It bows out to one side on the way, so the four seem to swirl into the box.
       const bow = Math.sin(clamp(go) * Math.PI) * 0.16;
       const cx = mix(mix(fromX, toX, go) - (toY - fromY) * bow, card.x, g);
-      const cy = mix(mix(fromY, toY, go) + (toX - fromX) * bow, card.y, g);
+      const cy = mix(mix(fromY, toY, go) + (toX - fromX) * bow, card.y, g) - lift(waves.box);
       const scale = pop.get() * mix(1, (box.width * 0.38) / TILE, go) * (1 - 0.6 * g);
       const transform = `translate(${cx - TILE / 2}px, ${cy - TILE / 2}px) rotate(${tool.tilt * (1 - go) + g * 60 * (i % 2 ? 1 : -1)}deg) scale(${scale})`;
       const loose = clamp(1 - go);
@@ -311,7 +338,7 @@ function Intro({ beat }: Scene) {
         "--float": loose > 0.01 ? "running" : "paused",
       });
     });
-  }, [beat, pop, grow, tiles, pull]);
+  }, [beat, pop, grow, tiles, pull, wave, switchBeat]);
   useEffect(() => {
     // Several springs can move in the same frame; this paints once for all of them.
     const repaint = () => frame.render(paint);
@@ -324,13 +351,13 @@ function Intro({ beat }: Scene) {
     const watch = new ResizeObserver(reflow);
     root.current?.parentElement?.querySelectorAll("[data-slot=photo], [data-room]").forEach((el) => watch.observe(el));
     if (root.current) watch.observe(root.current);
-    const stops = [beat, pop, grow, pull, ...tiles].map((v) => v.on("change", repaint));
+    const stops = [beat, pop, grow, pull, wave, switchBeat, ...tiles].map((v) => v.on("change", repaint));
     return () => {
       stops.forEach((stop) => stop());
       cancelFrame(paint);
       watch.disconnect();
     };
-  }, [beat, pop, grow, pull, tiles, paint, words]);
+  }, [beat, pop, grow, pull, wave, switchBeat, tiles, paint, words]);
 
   const at = (w: number) => ({ "--i": w }) as React.CSSProperties;
   return (
@@ -379,6 +406,7 @@ function Intro({ beat }: Scene) {
             return (
               <span
                 key={w}
+                data-switch
                 data-pulled
                 style={at(w)}
                 className="mr-[.24em] inline-block h-[.96em] w-[1.6em] rounded-full bg-ink/15 relative -top-[.06em] p-[.07em] align-middle opacity-(--seen,0) transition-colors duration-300 group-data-[on=true]/intro:bg-[#30d158]"
