@@ -27,6 +27,14 @@ export function FlyingTile({ ref }: { ref: React.Ref<Tile> }) {
   const box = useBox();
   const opacity = useMotionValue(0);
   const edge = useMotionValue(0);
+  // 1 while it is a loose card, 0 lying flat in the window. It lands looking like the picture there,
+  // which has only a hairline around it, or its shadow would vanish at once as that takes over.
+  const lift = useMotionValue(0);
+  const boxShadow = useTransform(
+    lift,
+    (l) =>
+      `0 0 0 1px var(--line), 0 20px 25px -5px rgb(0 0 0 / ${0.1 * l}), 0 8px 10px -6px rgb(0 0 0 / ${0.1 * l})`,
+  );
   const top = useMotionValue(0);
   const cut = useMotionValue(0);
   const visibility = useSkipped(opacity);
@@ -43,12 +51,14 @@ export function FlyingTile({ ref }: { ref: React.Ref<Tile> }) {
         box.jump(to);
         opacity.jump(to.opacity);
         edge.jump(to.edge);
+        lift.jump(to.edge ? 1 : 0);
         top.jump(to.top);
         cut.jump(to.cut);
       },
       fly: (to, spring, fade = { duration: 0.12 }) => [
         ...box.fly(to, spring),
         animate(edge, to.edge, { duration: 0.25, delay: spring.delay }),
+        animate(lift, to.edge ? 1 : 0, { duration: 0.35, delay: (spring.delay ?? 0) + 0.1, ease: "easeOut" }),
         animate(top, to.top, spring),
         animate(cut, to.cut, spring),
         animate(opacity, to.opacity, fade),
@@ -61,12 +71,12 @@ export function FlyingTile({ ref }: { ref: React.Ref<Tile> }) {
         else opacity.jump(0);
       },
     }),
-    [box, opacity, edge, top, cut],
+    [box, opacity, edge, lift, top, cut],
   );
   return (
     <motion.span
-      style={{ ...box.style, opacity, visibility, clipPath, borderWidth: edge }}
-      className="absolute top-0 left-0 block overflow-hidden border-solid border-white bg-side shadow-xl"
+      style={{ ...box.style, opacity, visibility, clipPath, borderWidth: edge, boxShadow }}
+      className="absolute top-0 left-0 block overflow-hidden border-solid border-white bg-side"
     >
       {/* eslint-disable-next-line @next/next/no-img-element -- a copy of an image already on the page */}
       <img ref={img} alt="" decoding="sync" className="size-full object-cover" />
