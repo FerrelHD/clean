@@ -439,6 +439,35 @@
   transition: none;
 }
 
+/* The green button of an app's window. It grows over the widgets beside it, or over the dock on small
+   screens, and what is in it finds its new places on the way. */
+.app-frame {
+  transition:
+    left 0.5s cubic-bezier(0.25, 1.15, 0.4, 1),
+    right 0.5s cubic-bezier(0.25, 1.15, 0.4, 1),
+    top 0.5s cubic-bezier(0.25, 1.15, 0.4, 1),
+    bottom 0.5s cubic-bezier(0.25, 1.15, 0.4, 1);
+}
+.app-zoomed {
+  inset: 4.25rem 0.375rem 0.375rem;
+}
+@media (max-width: 1023.98px) {
+  .desk-window:has([data-zoomed]) {
+    z-index: 60;
+  }
+}
+@media (min-width: 1024px) {
+  .app-zoomed {
+    position: absolute;
+    inset: 0 calc(-1 * var(--side) - 1.5rem);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-frame {
+    transition: none;
+  }
+}
+
 /* A window on its way into the dock, cut into strips. See genie.ts. */
 .genie {
   position: absolute;

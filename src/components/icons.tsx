@@ -91,47 +91,48 @@ export function TrafficLights({
   label,
   onMinimize,
   minimizeLabel,
+  onZoom,
+  zoomLabel,
+  zoomed,
 }: {
   onClose?: () => void;
   label?: string;
   onMinimize?: () => void;
   minimizeLabel?: string;
+  onZoom?: () => void;
+  zoomLabel?: string;
+  zoomed?: boolean;
 }) {
-  const dot = "relative block size-3 rounded-full shadow-[inset_0_0_0_.5px_rgb(0_0_0/.2)]";
-  const interactive = Boolean(onClose || onMinimize);
-  // Drawn, not typed: a character sits wherever its font puts it.
-  const sign = (d: string, show = interactive) =>
-    show && (
-      <svg
-        viewBox="0 0 12 12"
-        aria-hidden
-        className="absolute inset-0 size-full stroke-black/60 stroke-[1.3] opacity-0 transition-opacity group-focus-within/lights:opacity-100 group-hover/lights:opacity-100"
-      >
-        <path d={d} strokeLinecap="round" />
-      </svg>
-    );
+  // Each can be pressed as far as halfway to the next one, and well above and below.
+  const dot = "relative block size-3 rounded-full shadow-[inset_0_0_0_.5px_rgb(0_0_0/.2)] after:absolute after:-inset-x-1 after:-inset-y-3.5";
+  const lights = [
+    { color: "bg-[#ff5f57] after:-left-3.5", act: onClose, label, sign: "M4 4l4 4M8 4l-4 4" },
+    { color: "bg-[#febc2e]", act: onMinimize, label: minimizeLabel, sign: "M3.5 6h5" },
+    {
+      color: "bg-[#28c840] after:-right-3.5",
+      act: onZoom,
+      label: zoomLabel,
+      sign: zoomed ? "M9 5.2H6.8V3M3 6.8h2.2V9" : "M6.2 3.3h2.5v2.5M5.8 8.7H3.3V6.2",
+    },
+  ];
   return (
     <div className="group/lights flex items-center gap-2">
-      {onClose ? (
-        <button type="button" onClick={onClose} aria-label={label} className={`${dot} bg-[#ff5f57] after:absolute after:-inset-3.5`}>
-          {sign("M4 4l4 4M8 4l-4 4", true)}
-        </button>
-      ) : (
-        <span className={`${dot} bg-[#ff5f57]`} />
+      {lights.map(({ color, act, label, sign }) =>
+        act ? (
+          <button key={color} type="button" onClick={act} aria-label={label} className={`${dot} ${color} active:brightness-85`}>
+            {/* Drawn, not typed: a character sits wherever its font puts it. */}
+            <svg
+              viewBox="0 0 12 12"
+              aria-hidden
+              className="absolute inset-0 size-full fill-none stroke-black/60 stroke-[1.3] opacity-0 transition-opacity group-focus-within/lights:opacity-100 group-hover/lights:opacity-100"
+            >
+              <path d={sign} strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+        ) : (
+          <span key={color} className={`${dot} ${color}`} />
+        ),
       )}
-      {onMinimize ? (
-        <button
-          type="button"
-          onClick={onMinimize}
-          aria-label={minimizeLabel}
-          className={`${dot} bg-[#febc2e] after:absolute after:-inset-3.5`}
-        >
-          {sign("M3.5 6h5", true)}
-        </button>
-      ) : (
-        <span className={`${dot} bg-[#febc2e]`}>{sign("M3.5 6h5", Boolean(onClose))}</span>
-      )}
-      <span className={`${dot} bg-[#28c840]`}>{sign("M6 3.5v5M3.5 6h5", Boolean(onClose))}</span>
     </div>
   );
 }

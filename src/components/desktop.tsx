@@ -12,7 +12,7 @@ import {
   type MotionValue,
 } from "motion/react";
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { logos } from "@/data/logos";
 import { journey, stack } from "@/data/site";
 import { useGenie } from "@/lib/genie";
@@ -27,6 +27,7 @@ import { Music } from "./apps/music";
 import { Notes } from "./apps/notes";
 import { Photos } from "./apps/photos";
 import { Terminal } from "./apps/terminal";
+import { Zoom } from "./apps/window";
 import { Work } from "./apps/work";
 import { MapCanvas } from "./depok-map";
 import { AppIcon, LogoTile, type AppIconId } from "./icons";
@@ -52,24 +53,29 @@ function AppFrame({ id, instant }: { id: keyof typeof apps; instant: boolean }) 
     morph: map,
   });
   const gone = { opacity: 0, scale: 0.94, y: 14 };
+  const [zoomed, setZoomed] = useState(false);
+  const zoom = useMemo(() => ({ zoomed, toggle: () => setZoomed((z) => !z) }), [zoomed]);
   return (
     <motion.div
       initial={map ? false : { opacity: 0, scale: 0.92, y: 28 }}
       animate={{ opacity: 1, scale: 1, y: 0 }}
       exit={{ ...gone, transition: { duration: 0.18, ease: [0.4, 0, 1, 1] } }}
       transition={{ type: "spring", bounce: 0.18, duration: 0.4 }}
+      data-zoomed={(zoomed && app === id) || undefined}
       style={{ zIndex: (map ? 60 : 40) + open.indexOf(id) }}
       inert={app !== id}
-      className={`fixed inset-x-3 top-18 ${
+      className={`app-frame fixed top-18 ${
         // On small screens Work scrolls with the page, and what is behind it would stick out.
         isMinimized ? "pointer-events-none" : app === id ? "" : "max-lg:invisible"
       } ${
-        map ? "bottom-3 lg:absolute" : "bottom-26 lg:absolute lg:inset-0"
+        map ? "inset-x-3 bottom-3 lg:absolute" : zoomed ? "app-zoomed" : "inset-x-3 bottom-26 lg:absolute lg:inset-0"
       }`}
     >
       {/* Only the window in front casts a shadow, or they would add up. */}
       <div ref={ref} className={`size-full ${app === id || isMinimized ? "" : "*:shadow-none!"}`}>
-        <App />
+        <Zoom value={zoom}>
+          <App />
+        </Zoom>
       </div>
     </motion.div>
   );

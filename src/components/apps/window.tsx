@@ -1,7 +1,11 @@
 "use client";
 
+import { createContext, useContext } from "react";
 import { TrafficLights } from "../icons";
 import { useOS } from "../os-provider";
+
+/** Whether the window around an app is zoomed, and the switch for it. Set by AppFrame in desktop.tsx. */
+export const Zoom = createContext({ zoomed: false, toggle: () => {} });
 
 /** The frame shared by the small apps. Its red button goes back to the Work folder. */
 export function AppWindow({
@@ -19,6 +23,7 @@ export function AppWindow({
   children: React.ReactNode;
 }) {
   const { t, app, closeApp, minimizeApp } = useOS();
+  const { zoomed, toggle } = useContext(Zoom);
   return (
     <section
       aria-label={title}
@@ -30,6 +35,9 @@ export function AppWindow({
           label={`${t.close} ${title}`}
           onMinimize={() => app && minimizeApp(app)}
           minimizeLabel={`${t.minimize} ${title}`}
+          onZoom={toggle}
+          zoomLabel={`${zoomed ? t.unzoom : t.zoom} ${title}`}
+          zoomed={zoomed}
         />
         {toolbar ?? (
           <>
