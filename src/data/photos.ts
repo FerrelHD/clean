@@ -18,6 +18,7 @@ const covers: Record<string, [number, number]> = {
   "persona-3": [1024, 482],
   "nusantara-observatory": [1600, 848],
   vhs: [1600, 844],
+  chemicvll: [1600, 800],
   tactiq: [1600, 778],
   "fersya-bakery": [1600, 800],
   "student-life": [1600, 851],
@@ -51,6 +52,12 @@ const more: Record<string, Omit<Photo, "src" | "slug">[]> = {
   "charles-leclerc": [
     { ...wide, caption: { en: "The car and the numbers", id: "Mobil dan angka-angkanya" } },
     { ...wide, caption: { en: "The signature draws itself", id: "Tanda tangan yang tergambar sendiri" } },
+  ],
+  chemicvll: [
+    { ...wide, caption: { en: "The quest board, where every task is a note", id: "Papan quest, tiap tugas jadi selembar catatan" } },
+    { ...wide, caption: { en: "Job applications climb from wishlist to offer", id: "Lamaran kerja mendaki dari wishlist sampai offer" } },
+    { ...wide, caption: { en: "Walking through the village", id: "Jalan-jalan di desanya" } },
+    { ...tall, caption: { en: "The dashboard on a phone", id: "Dashboard-nya di HP" } },
   ],
   "fersya-bakery": [
     { ...wide, caption: { en: "A box picked by mood", id: "Kotak pilihan sesuai mood" } },

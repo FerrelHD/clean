@@ -85,6 +85,23 @@
     "github": "https://github.com/FerrelHD/VHS"
   },
   {
+    "slug": "chemicvll",
+    "title": "chemicvll",
+    "year": "2026",
+    "kind": "web",
+    "description": "Pixel-art personal OS that puts tasks, habits, job applications, notes, savings, and local dev servers in one app.",
+    "tech": [
+      "Next.js 14",
+      "React 18",
+      "TypeScript",
+      "Supabase",
+      "Zustand",
+      "Framer Motion",
+      "Tailwind CSS",
+      "Progressive Web App"
+    ]
+  },
+  {
     "slug": "tactiq",
     "title": "TactIQ",
     "year": "2026",

@@ -696,6 +696,162 @@
       }
     ]
   },
+  "chemicvll": {
+    "tagline": "Pixel-art personal OS that puts tasks, habits, job applications, notes, savings, and local dev servers in one app.",
+    "role": "Designer & Full-stack Developer",
+    "context": "Personal Web App",
+    "metrics": [
+      {
+        "label": "Framework",
+        "value": "Next.js 14"
+      },
+      {
+        "label": "Storage",
+        "value": "Offline-first"
+      },
+      {
+        "label": "Sync",
+        "value": "Supabase Realtime"
+      },
+      {
+        "label": "Modules",
+        "value": "7 + Explore"
+      }
+    ],
+    "problem": {
+      "headline": "One day of work was spread over too many apps.",
+      "description": "Tasks, job applications, notes and the terminals of each project usually live in an app of their own. chemicvll brings them into one place that is quick to open and pleasant to come back to."
+    },
+    "architecture": {
+      "headline": "Everything is saved on the device first and synced afterwards.",
+      "description": "Each module keeps its state in a Zustand store that is saved in the browser, so the app opens and works without a connection. Supabase syncs it between devices, with every table locked to the owner's account.",
+      "highlights": [
+        {
+          "title": "One Shared World",
+          "detail": "A pixel scene runs behind every page, follows the time of day, and has a crew that reacts to what happens in the app."
+        },
+        {
+          "title": "Machine Room",
+          "detail": "Starts and stops local project servers, streams their logs, and checks their ports."
+        },
+        {
+          "title": "Encrypted Vault",
+          "detail": "Environment files are encrypted in the browser with AES-GCM before they are stored."
+        }
+      ]
+    },
+    "features": [
+      {
+        "title": "Career Climb",
+        "description": "Applications move up a mountain from wishlist to offer, with reminders for the ones that went quiet.",
+        "tag": "Career"
+      },
+      {
+        "title": "Savings Shelf",
+        "description": "Each goal is a pixel item that lights up as the money comes in. Amounts can be hidden.",
+        "tag": "Finance"
+      },
+      {
+        "title": "Telegram Capture",
+        "description": "Text and voice notes sent to a bot end up in the right module.",
+        "tag": "Automation"
+      },
+      {
+        "title": "Explore Mode",
+        "description": "A village, a forest and a beach to walk through, with things to find on the way.",
+        "tag": "World"
+      }
+    ],
+    "takeaways": [
+      "I only kept using a tool like this once it was nice to look at. The pixel world is not decoration, it's why I open it.",
+      "Saving on the device first makes an app feel instant, but deleting is the hard part: other devices have to hear about it too."
+    ],
+    "chat": [
+      {
+        "ask": {
+          "en": "what is it?",
+          "id": "ini apa?"
+        },
+        "replies": [
+          {
+            "en": "my own command center. tasks, habits, job applications, notes and savings, in one app that looks like a game",
+            "id": "pusat kendaliku sendiri. tugas, kebiasaan, lamaran kerja, catatan, dan tabungan, dalam satu aplikasi yang kelihatan kayak game"
+          },
+          {
+            "pictures": [
+              {
+                "src": "/projects/chemicvll-2.webp",
+                "w": 1600,
+                "h": 1000,
+                "caption": {
+                  "en": "The quest board, where every task is a note",
+                  "id": "Papan quest, tiap tugas jadi selembar catatan"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "ask": {
+          "en": "why like a game?",
+          "id": "kenapa kayak game?"
+        },
+        "replies": [
+          {
+            "en": "because I stop opening boring tools. here a job application climbs a mountain, and there's a village to walk around in",
+            "id": "soalnya aplikasi yang ngebosenin nggak bakal aku buka lagi. di sini lamaran kerja itu mendaki gunung, dan ada desa buat jalan-jalan"
+          },
+          {
+            "pictures": [
+              {
+                "src": "/projects/chemicvll-3.webp",
+                "w": 1600,
+                "h": 1000,
+                "caption": {
+                  "en": "Job applications climb from wishlist to offer",
+                  "id": "Lamaran kerja mendaki dari wishlist sampai offer"
+                }
+              },
+              {
+                "src": "/projects/chemicvll-4.webp",
+                "w": 1600,
+                "h": 1000,
+                "caption": {
+                  "en": "Walking through the village",
+                  "id": "Jalan-jalan di desanya"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "ask": {
+          "en": "does it need internet?",
+          "id": "harus online?"
+        },
+        "replies": [
+          {
+            "en": "no. it saves on the device first, and catches up with my other devices once it's back online",
+            "id": "nggak. semuanya disimpan di perangkat dulu, terus menyusul ke perangkat lain waktu online lagi"
+          }
+        ]
+      },
+      {
+        "ask": {
+          "en": "can I try it?",
+          "id": "boleh aku coba?"
+        },
+        "replies": [
+          {
+            "en": "not this one, sorry. it's behind a PIN, because my real life is in there. the pictures here use made-up data",
+            "id": "yang ini nggak bisa, maaf. dikunci PIN, soalnya isinya hidupku beneran. gambar di sini pakai data contoh"
+          }
+        ]
+      }
+    ]
+  },
   "tactiq": {
     "tagline": "Real-time football telemetry, tactical tracking overlays, and multivariate player intelligence.",
     "role": "Front-End Lead & UI Engineer",

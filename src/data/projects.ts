@@ -44,6 +44,10 @@ const lines: Record<string, Record<Lang, string>> = {
     en: "A wall of 3D tapes behind a curved CRT screen",
     id: "Deretan kaset 3D di balik layar CRT yang melengkung",
   },
+  chemicvll: {
+    en: "My days in one app: tasks, habits, job applications and savings, in pixel art",
+    id: "Hari-hariku dalam satu aplikasi pixel art: tugas, kebiasaan, lamaran, dan tabungan",
+  },
   tactiq: {
     en: "Live pitch tracking and player scouting for football analysts",
     id: "Pelacakan lapangan dan pencarian pemain untuk analis sepak bola",
