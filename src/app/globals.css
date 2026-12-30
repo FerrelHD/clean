@@ -211,15 +211,9 @@
   transform: scaleX(-1);
 }
 
-/* The Messages app. Its own bubbles are green, like the ones on a phone. */
-.messages {
-  --mine: #1fae4b;
-}
+/* The Messages app. */
 .messages .bubble {
   max-width: min(100%, 27rem);
-}
-.messages .bubble[data-me="true"] {
-  background: var(--mine);
 }
 /* What scrolls below the bar at the top gets blurred, and more so towards the edge. */
 .messages-haze {

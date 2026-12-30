@@ -462,7 +462,7 @@ export function Messages() {
                   animate={{ opacity: 1, scale: 1 }}
                   exit={{ opacity: 0, scale: 0.3, transition: { duration: calm ? 0 : 0.12 } }}
                   transition={pop}
-                  className="grid size-8 shrink-0 place-items-center rounded-full bg-(--mine) text-white lg:size-7"
+                  className="grid size-8 shrink-0 place-items-center rounded-full bg-accent text-white lg:size-7"
                 >
                   <ArrowUp className="size-4 stroke-[2.6]" />
                 </motion.button>
