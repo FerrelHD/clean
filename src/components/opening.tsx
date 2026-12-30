@@ -42,11 +42,34 @@ type FolderScene = Scene & { folderBeat: MotionValue<number> };
 /**
  * The desktop's wallpaper, which fades in as the folder opens. It is gone once the closing chat
  * covers it, or phones would show it below the chat when the page bounces at its end.
+ *
+ * On small screens it is also gone while the window covers the screen, as a fast swipe would show it
+ * past the end of the list. It is back well before the window's top edge is. Coming back from the
+ * chat, it waits until the last bubble has grown into the window.
  */
 export function DeskWallpaper({ beat, folderBeat }: FolderScene) {
   const opacity = useCue(folderBeat, cues.open, { bounce: 0 });
-  const covered = useCue(beat, cues.chat, { delay: 0.8, duration: 0.01, back: 0.01, even: true });
-  const visibility = useTransform([opacity, covered], ([o, c]: number[]) => (o > 0.01 && c < 1 ? "visible" : "hidden"));
+  const wide = useWide();
+  const covered = useCue(beat, cues.chat, {
+    delay: wide ? 0.8 : 0.4,
+    linger: wide ? 0 : 0.5,
+    duration: 0.01,
+    back: 0.01,
+    even: true,
+  });
+  const { scrollY } = useScroll();
+  const buried = useMotionValue(0);
+  useEffect(() => {
+    const check = () => {
+      const top = wide ? 0 : (document.querySelector("[data-slot=window]")?.getBoundingClientRect().top ?? 0);
+      buried.set(top < -window.innerHeight / 4 ? 1 : 0);
+    };
+    check();
+    return scrollY.on("change", check);
+  }, [wide, scrollY, buried]);
+  const visibility = useTransform([opacity, covered, buried], ([o, c, b]: number[]) =>
+    o > 0.01 && c < 1 && !b ? "visible" : "hidden",
+  );
   return (
     <motion.div data-scene className="fixed inset-0 -z-10" style={{ opacity, visibility }}>
       <Wallpaper />
