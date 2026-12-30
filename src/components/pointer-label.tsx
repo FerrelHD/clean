@@ -56,7 +56,7 @@ export function PointerLabel() {
             exit={{ opacity: 0, scale: 0.5 }}
             transition={{ type: "spring", bounce: 0.3, duration: 0.3 }}
             style={{ originX: 0, originY: 0 }}
-            className="block rounded-full bg-[#5a2458] px-3 py-1 text-xs font-semibold text-white shadow-md ring-1 ring-white/25"
+            className="block rounded-full bg-[#d7262b] px-3 py-1 text-xs font-semibold text-white shadow-md ring-1 ring-white/25"
           >
             {label}
           </motion.span>
