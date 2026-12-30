@@ -21,7 +21,6 @@ import { tracks } from "@/lib/music";
 import { cues, fitDesk } from "@/lib/timeline";
 import { slotRect } from "@/lib/use-box";
 import { useCue } from "@/lib/use-cue";
-import { useWide } from "@/lib/use-wide";
 import { Maps } from "./apps/maps";
 import { Messages } from "./apps/messages";
 import { Music } from "./apps/music";
@@ -183,18 +182,15 @@ export function Desktop({ beat }: { beat: MotionValue<number> }) {
 
 /** The window is there about 0.5s after the cue and full by 1s, see window-morph.tsx. The rest follows it. */
 const AFTER_WINDOW = 0.78;
-/** On small screens the cards drop into the window first, and would cross the widgets. */
-const AFTER_CARDS = 1.1;
 
 /**
  * Brings one piece of the desktop in: the widgets, then the dock, then its
  * icons. `order` is its turn. The movement itself is in globals.css, driven by `--arrive`.
  */
 function useArrival(beat: MotionValue<number>, order: number) {
-  const wide = useWide();
   const p = useCue(beat, cues.desk, {
     to: cues.chat,
-    delay: (wide ? AFTER_WINDOW : AFTER_CARDS) + order * 0.08,
+    delay: AFTER_WINDOW + order * 0.08,
     bounce: 0.28,
   });
   return { "--arrive": p } as React.CSSProperties;

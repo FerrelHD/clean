@@ -23,6 +23,8 @@ export const folderAt = motionValue<"" | "coming" | "here" | "back">("");
 
 /** Milliseconds the cards get to come out before the folder may turn into the window. */
 const BURST = 460;
+/** The same on small screens, where the page is held meanwhile. They fly on from wherever they are. */
+const PHONE_BURST = 280;
 /** How far down again, in beats, reopens a folder the window went back into. */
 const AGAIN = 0.04;
 
@@ -41,6 +43,7 @@ export function usePacedBeats(beat: MotionValue<number>, wide: boolean) {
   const paced = useMotionValue(0);
   const folder = useMotionValue(0);
   useEffect(() => {
+    const burst = wide ? BURST : PHONE_BURST;
     let last = beat.get();
     let shut = false;
     let lowest = 0; // since it shut
@@ -52,7 +55,7 @@ export function usePacedBeats(beat: MotionValue<number>, wide: boolean) {
       const b = beat.get();
       const now = performance.now();
       const passing = b >= cues.desk && b < cues.chat && last >= cues.folder && last < cues.desk;
-      const wait = !calm && passing && folderAt.get() !== "back" && !(opened && now - opened >= BURST);
+      const wait = !calm && passing && folderAt.get() !== "back" && !(opened && now - opened >= burst);
       const at = wait ? cues.desk - 0.001 : b;
       if (wait && !wide) letGo ??= holdPage(scrollAt(cues.desk) + 1);
       else if (!wait) letGo = letGo?.() as undefined;
@@ -66,7 +69,7 @@ export function usePacedBeats(beat: MotionValue<number>, wide: boolean) {
       last = at;
       const open = !shut && at >= cues.open && at < cues.desk && folderAt.get() === "here";
       opened = open ? opened || now : 0;
-      if (wait && opened) timer = setTimeout(check, BURST - (now - opened) + 1);
+      if (wait && opened) timer = setTimeout(check, burst - (now - opened) + 1);
       // Still on its way, it would open with nothing in it: the cards wait until it stands.
       const early = at < cues.desk && folderAt.get() !== "here" && folderAt.get() !== "back";
       folder.set(shut || early ? Math.min(at, cues.folder) : at);

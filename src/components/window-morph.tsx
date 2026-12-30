@@ -113,13 +113,13 @@ const lean = [-16, 11, -7, 14, -12, 9];
 
 /** Seconds between one project picture setting off and the next. */
 const STEP = 0.025;
-/** On small screens the cards stay up until the window stands below them, and then drop in one by one. */
-const HANG = 0.3;
-const DROP = 0.07;
+/** On small screens they land on time, just past their place and back. A spring goes on for a second
+    after it looks still, and the list may scroll by then. */
+const FLIGHT = { duration: 0.46, ease: [0.25, 1.12, 0.4, 1] } as const;
 /** As many pictures as there are cards on a phone. */
 const PHONE_TILES = 4;
 /** Seconds until the last card lies in the window. */
-const DROPPED = 0.07 + HANG + (PHONE_TILES - 1) * DROP + 0.55;
+const DROPPED = 0.07 + (PHONE_TILES - 1) * STEP + FLIGHT.duration + 0.03;
 /**
  * On small screens the window fills the screen, and has no edges to follow into the last bubble. So
  * it first draws back into a card with the wallpaper around it, while its pictures gather, and
@@ -237,9 +237,8 @@ export function WindowMorph({ beat, folderBeat }: { beat: MotionValue<number>; f
     });
     // One that is in the air already goes on at once. Waiting its turn, it would hang there.
     const turn = (i: number, moving: boolean, step = STEP) => (moving ? i * 0.02 : delay + i * step);
-    // A spring goes on for a second after it looks still. On small screens the list may scroll by then.
     const spring = (wait: number) =>
-      wide ? ({ ...springs.move, bounce: 0.18, delay: wait } as const) : ({ duration: 0.5, ease: [0.3, 0.9, 0.3, 1], delay: wait } as const);
+      wide ? ({ ...springs.move, bounce: 0.18, delay: wait } as const) : ({ ...FLIGHT, delay: wait } as const);
 
     if (to === "window") {
       showCards(false);
@@ -252,8 +251,8 @@ export function WindowMorph({ beat, folderBeat }: { beat: MotionValue<number>; f
         if (!tile.busy() && card && !card.now.opacity) return [];
         const slot = tile.busy() ? slotOf(carried.current[i]) : card ? slotOf(card.slug) : own[i];
         const moving =
-          tile.busy() || (wide && !!card && card.now.opacity > 0 && Math.hypot(card.now.x - card.rest.x, card.now.y - card.rest.y) > 8);
-        const wait = wide || moving || from === "bubble" ? turn(i, moving) : delay + HANG + i * DROP;
+          tile.busy() || (!!card && card.now.opacity > 0 && Math.hypot(card.now.x - card.rest.x, card.now.y - card.rest.y) > 8);
+        const wait = turn(i, moving);
         if (!tile.busy()) {
           carried.current[i] = slot?.slug ?? card!.slug;
           tile.show(slot?.src || card!.src);
