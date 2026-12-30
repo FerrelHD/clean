@@ -47,8 +47,13 @@ export function Work() {
   return (
     <section
       aria-label={t.folder}
-      className="overflow-hidden rounded-3xl bg-panel shadow-window lg:flex lg:h-full"
+      className="relative overflow-clip rounded-t-3xl bg-panel shadow-window lg:flex lg:h-full lg:rounded-3xl"
     >
+      {/* On small screens the list scrolls by under the menu, and fades out there. Until the window
+          is up at the menu this waits above it, cut off. */}
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 -top-22 bottom-0 z-2 lg:hidden">
+        <div className="sticky top-0 h-22 bg-linear-to-b from-panel from-60% to-transparent" />
+      </div>
       <aside className="lg:m-2 lg:w-52 lg:shrink-0 lg:rounded-2xl lg:bg-side lg:p-3 lg:shadow-[inset_0_0_0_1px_var(--line)]">
         <div className="hidden px-2 pt-2 pb-5 lg:block">
           <TrafficLights
@@ -87,7 +92,8 @@ export function Work() {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <div className="flex items-center justify-between gap-3 px-4 lg:h-16 lg:shrink-0">
+        {/* On small screens it sits beside the title. */}
+        <div className="flex items-center justify-between gap-3 px-4 max-lg:absolute max-lg:top-2.5 max-lg:right-0 max-lg:w-56 lg:h-16 lg:shrink-0">
           <h2 className="hidden min-w-0 items-center gap-1.5 text-base font-semibold lg:flex">
             <span>{t.folder}</span>
             <span aria-hidden className="font-normal text-soft">
@@ -126,7 +132,7 @@ export function Work() {
               animate={{ opacity: 1, y: 0 }}
               exit={calm ? undefined : { opacity: 0, y: -6 }}
               transition={{ duration: 0.18, ease: easeOut }}
-              className="grid grid-cols-2 items-stretch gap-x-3.5 gap-y-6 p-4 pb-6 lg:grid-cols-3 lg:content-start lg:gap-x-5 lg:gap-y-6 lg:pt-1 lg:pb-6"
+              className="grid grid-cols-2 items-stretch gap-x-3.5 gap-y-6 p-4 pt-1 pb-28 lg:grid-cols-3 lg:content-start lg:gap-x-5 lg:gap-y-6 lg:pb-6"
             >
               {shown.map((p, i) => (
                 <li key={p.slug} data-project={p.slug} className="project-item flex">

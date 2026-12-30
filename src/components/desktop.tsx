@@ -118,7 +118,7 @@ export function Desktop({ beat }: { beat: MotionValue<number> }) {
         id="desk"
         data-scene
         data-on={on}
-        className="desk relative z-20 px-3 pt-20 pb-4 lg:flex lg:flex-col lg:px-4 lg:pt-22 lg:pb-5"
+        className="desk relative z-20 px-3 pt-20 pb-3 lg:flex lg:flex-col lg:px-4 lg:pt-22 lg:pb-5"
       >
         {/* The widgets grow with the screen, up to a point. Laptops keep them narrow, for the window's sake. */}
         <div className="mx-auto grid w-full max-w-[1760px] grid-cols-1 gap-3 [--side:clamp(13rem,14.6vw,17.5rem)] lg:min-h-0 lg:flex-1 lg:grid-rows-[minmax(0,1fr)] lg:grid-cols-[var(--side)_minmax(0,1fr)_var(--side)] lg:gap-6">
@@ -132,7 +132,7 @@ export function Desktop({ beat }: { beat: MotionValue<number> }) {
           </div>
           <div
             data-slot="window"
-            className="desk-window relative z-1 max-lg:order-last lg:min-h-0">
+            className="desk-window relative z-1 max-lg:order-last max-lg:-mx-3 lg:min-h-0">
             <div
               ref={workWrap}
               inert={app !== "work" || workMinimized}
@@ -250,7 +250,7 @@ function Arrive({
   );
 }
 
-const card = "relative h-60 overflow-hidden rounded-3xl bg-panel shadow-window lg:h-auto";
+const card = "relative h-48 overflow-hidden rounded-3xl bg-panel shadow-window lg:h-auto";
 
 function Journey() {
   const { t, lang } = useOS();
@@ -378,7 +378,7 @@ function Dock({ beat }: { beat: MotionValue<number> }) {
   return (
     <motion.div
       style={useArrival(beat, 4.5)}
-      className="dock-in sticky bottom-3 z-50 mx-auto mt-4 w-fit lg:static lg:mt-5"
+      className="dock-in sticky bottom-3 z-50 mx-auto -mt-19 w-fit sm:-mt-21 lg:static lg:mt-5"
     >
       <nav
         ref={lens}
