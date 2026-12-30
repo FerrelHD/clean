@@ -76,7 +76,7 @@ function AppFrame({ id, instant }: { id: keyof typeof apps; instant: boolean }) 
 }
 
 export function Desktop({ beat }: { beat: MotionValue<number> }) {
-  const { app, open, minimized, openApp, closeApp, minimizeApp, resetWindows } = useOS();
+  const { app, open, minimized, openApp, closeApp, minimizeApp, resetWindows, atHome } = useOS();
   const [on, setOn] = useState(false);
   useMotionValueEvent(beat, "change", (b) => {
     const active = b >= cues.desk && b < cues.chat;
@@ -100,7 +100,8 @@ export function Desktop({ beat }: { beat: MotionValue<number> }) {
   }, []);
 
   useEffect(() => {
-    if (!overlayApp) return;
+    // A project on top closes on the same key, and what it was opened from should still be there then.
+    if (!overlayApp || !atHome) return;
     const close = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
       if (overlayApp === "maps") minimizeApp("maps");
@@ -108,7 +109,7 @@ export function Desktop({ beat }: { beat: MotionValue<number> }) {
     };
     window.addEventListener("keydown", close);
     return () => window.removeEventListener("keydown", close);
-  }, [overlayApp, closeApp, minimizeApp]);
+  }, [overlayApp, atHome, closeApp, minimizeApp]);
 
   return (
     <div className="desk-way">
