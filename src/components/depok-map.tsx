@@ -130,12 +130,14 @@ function createBluePin() {
   return wrap;
 }
 
+const fullStill = (theme: string) => `/map-full-${theme}.webp`;
+
 /**
- * The widget on small screens: a picture of the same map. Starting the real one holds up the page
- * just as the first scenes play, so there it only comes with the window. The pictures are the
- * widget itself, taken without its pin, in both themes.
+ * A picture of the same map, taken without its pin, in both themes. The widget on small screens is
+ * only this: starting the real map holds up the page just as the first scenes play. In the window
+ * it fills the time until the real one has loaded, or that would open empty and get its map later.
  */
-function MapStill() {
+function MapStill({ mode }: { mode: "widget" | "full" }) {
   const pin = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const dot = createBluePin();
@@ -144,16 +146,23 @@ function MapStill() {
   }, []);
   return (
     <>
-      {["light", "dark"].map((theme) => (
-        <Image
-          key={theme}
-          src={`/map-${theme}.webp`}
-          alt=""
-          fill
-          sizes="100vw"
-          className={`object-cover ${theme === "dark" ? "hidden dark:block" : "dark:hidden"}`}
-        />
-      ))}
+      {["light", "dark"].map((theme) => {
+        const shown = theme === "dark" ? "hidden dark:block" : "dark:hidden";
+        return mode === "widget" ? (
+          <Image key={theme} src={`/map-${theme}.webp`} alt="" fill sizes="100vw" className={`object-cover ${shown}`} />
+        ) : (
+          // Not fitted to the window: a larger one shows more of the map, not the same part larger.
+          <Image
+            key={theme}
+            src={fullStill(theme)}
+            alt=""
+            width={1896}
+            height={1000}
+            unoptimized
+            className={`absolute top-1/2 left-1/2 h-auto w-[max(100%,1896px)] max-w-none -translate-1/2 ${shown}`}
+          />
+        );
+      })}
       <div ref={pin} className="absolute inset-0 grid place-items-center" />
     </>
   );
@@ -174,6 +183,7 @@ export function MapCanvas({
   const mapRef = useRef<MapLibreMap | null>(null);
   const darkRef = useRef(dark);
   const [failed, setFailed] = useState(false);
+  const [ready, setReady] = useState(false);
   const still = !useWide() && mode === "widget";
 
   useEffect(() => {
@@ -186,8 +196,9 @@ export function MapCanvas({
     let alive = true;
     let observer: ResizeObserver | null = null;
 
-    // Starting a map holds the page up for a moment, so that waits until the lock screen is there.
-    const cancel = afterBoot(2.4, () =>
+    // Starting a map holds the page up for a moment, so that waits until the lock screen is there,
+    // and in the window until that has opened over its picture.
+    const load = () =>
       import("maplibre-gl")
         .then((maplibregl) => {
           if (!alive || !container.current) return;
@@ -216,6 +227,7 @@ export function MapCanvas({
 
           if (mode === "full") {
             map.on("rotate", syncNeedle);
+            map.once("idle", () => alive && setReady(true));
           }
 
           new maplibregl.Marker({ element: createBluePin() }).setLngLat(PERMATA_DEPOK.coords).addTo(map);
@@ -225,8 +237,9 @@ export function MapCanvas({
         })
         .catch(() => {
           if (alive) setFailed(true);
-        }),
-    );
+        });
+    const opening = mode === "full" ? setTimeout(load, 700) : undefined;
+    const cancel = opening ? () => clearTimeout(opening) : afterBoot(2.4, load);
 
     return () => {
       alive = false;
@@ -285,10 +298,10 @@ export function MapCanvas({
         mode === "full" ? "cursor-grab active:cursor-grabbing" : ""
       }`}
     >
-      {still && <MapStill />}
+      {(still || mode === "full") && <MapStill mode={mode} />}
       <div
         ref={container}
-        className="size-full [&_.maplibregl-ctrl-attrib]:text-[9px] [&_.maplibregl-ctrl-attrib]:opacity-65"
+        className={`size-full transition-opacity duration-300 ${mode === "full" && !ready ? "opacity-0" : ""} [&_.maplibregl-ctrl-attrib]:text-[9px] [&_.maplibregl-ctrl-attrib]:opacity-65`}
       />
 
       {/* Top-left floating glass location pill */}
@@ -305,6 +318,10 @@ export function MapCanvas({
         <button
           type="button"
           onClick={onExpand}
+          // Has the picture here by the time of the click.
+          onPointerEnter={() => {
+            new window.Image().src = fullStill(dark ? "dark" : "light");
+          }}
           aria-label={`${t.expandMap}: ${PERMATA_DEPOK.name}`}
           data-cursor={t.cursor.open}
           className="absolute inset-0 z-10 rounded-[inherit] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"

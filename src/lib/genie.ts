@@ -131,14 +131,16 @@ export function useGenie(
       const cutY = (win.h - end.h / scale) / 2;
       el.style.transformOrigin = "50% 50%";
       el.style.visibility = "";
+      // What it came from is still there below. Fading for longer would show the pin on the map twice.
+      const fade = morph ? 0.08 : 0.2;
       draw = (p) => {
-        const t = smooth(p);
+        const t = morph ? p : smooth(p);
         const s = mix(1, scale, t);
         const x = (end.x + end.w / 2 - win.x - win.w / 2) * t;
         const y = (end.y + end.h / 2 - win.y - win.h / 2) * t;
         el.style.transform = `translate(${x}px, ${y}px) scale(${s})`;
         el.style.clipPath = `inset(${cutY * t}px ${cutX * t}px round ${24 / s}px)`;
-        el.style.opacity = String(1 - clamp((p - 0.8) / 0.2));
+        el.style.opacity = String(1 - clamp((p - 1 + fade) / fade));
       };
     } else {
       const { layer, strips, h, dx, dy } = cutStrips(el, win);
@@ -159,7 +161,9 @@ export function useGenie(
       let current = true;
       const run = animate(from, to, {
         duration: SECONDS * Math.max(0.35, Math.abs(to - from)),
-        ease: "linear", // the easing is in how each row moves
+        // One movement that is off at once: a slow start looked like a second map waiting on the widget.
+        // For the others the easing is in how each row moves.
+        ease: morph ? [0.22, 1, 0.36, 1] : "linear",
         onUpdate: (p) => {
           progress.current = p;
           draw(p);
