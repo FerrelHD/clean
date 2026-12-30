@@ -14,7 +14,7 @@ import { slotRect, useBox, useSkipped, type Box } from "@/lib/use-box";
 import { springs, useCue } from "@/lib/use-cue";
 import { useWide } from "@/lib/use-wide";
 import { Spidey, useOpenCard } from "./spidey";
-import { FlyingTile, readCards, readWindow, TILES, waitFor, type Tile } from "./flying-tiles";
+import { FlyingTile, readCards, readWindow, TILES, waitFor, type Slot, type Tile } from "./flying-tiles";
 import { cardsFree, folderAt, FolderArt, FolderFront, FRONT, packed } from "./folder";
 import { TrafficLights } from "./icons";
 import { useOS } from "./os-provider";
@@ -36,19 +36,19 @@ const placeAt = (b: number): Place => {
 };
 
 /** Seconds before it sets off, so what surrounds it can clear out of the way first. */
-const delayTo = (to: Spot, from: Spot, wide: boolean) => {
+const delayTo = (to: Spot, from: Spot) => {
   if (to === "folder") return from === "window" ? 0.16 : 0.04;
   if (to === "window") return from === "bubble" ? 0.12 : 0.04;
-  if (to === "bubble") return wide ? 0.46 : 0.14; // on large screens the project images gather first
+  if (to === "bubble") return 0.46; // the project images gather first
   if (from === "card") return PULL + 0.04; // the paragraph falls in first
   return from === "folder" ? 0.14 : 0;
 };
 
 /** Seconds before its look changes. */
-const fadeTo = (to: Spot, from: Spot, wide: boolean) => {
+const fadeTo = (to: Spot, from: Spot) => {
   if (to === "folder") return from === "window" ? 0.16 : 0.08;
   if (to === "window") return 0.12;
-  if (to === "bubble") return wide ? 0.5 : 0.18;
+  if (to === "bubble") return 0.5;
   if (from === "card") return PULL + 0.1;
   return from === "folder" ? 0.2 : 0;
 };
@@ -92,8 +92,8 @@ const STEP = 0.025;
 /** On small screens the cards stay up until the window stands below them, and then drop in one by one. */
 const HANG = 0.42;
 const DROP = 0.1;
-/** As many as come out of the folder. */
-const PHONE_TILES = 4;
+/** As many pictures as a phone shows at once. */
+const PHONE_TILES = 8;
 
 /** Into the folder it slows down to a stop. A spring would still be past its place when the real one
     takes over, which then looks like it slips sideways. */
@@ -175,16 +175,21 @@ export function WindowMorph({ beat, folderBeat }: { beat: MotionValue<number>; f
    */
   const moveTiles = useCallback((root: HTMLElement, to: Spot, from: Spot, goal: Box, delay: number, landed: boolean): { stop: () => void }[] => {
     const all = tiles.current.filter((tile) => tile !== null);
-    // On small screens they only go from the folder into the window. Its list scrolls with the page.
-    if (!wide && (to !== "window" || from === "bubble")) {
+    // On small screens the cards come out of the folder anew, so nothing goes back into it.
+    if (!wide && to !== "window" && to !== "bubble") {
       all.forEach((tile) => tile.busy() && tile.hide(0.12));
       return [];
     }
     const { slots, middle } = readWindow(root);
+    // On small screens the whole list is there, however far down. Only what is in view comes along.
+    const screen = root.offsetHeight;
+    const gather = !wide && (to === "bubble" || from === "bubble");
+    if (gather) middle.y = (screen - middle.h) / 2;
+    const inView = ({ pose }: Slot) => !gather || (pose.y + pose.h > 0 && pose.y < screen);
     const cards = readCards(root, wide);
     // One that is still in the air keeps its project. The others take what is left, in order.
     const taken = all.map((tile, i) => (tile.busy() ? carried.current[i] : null));
-    const left = slots.filter((s) => !taken.includes(s.slug));
+    const left = slots.filter((s) => !taken.includes(s.slug) && inView(s));
     const own = all.map((tile) => (tile.busy() ? undefined : left.shift()));
     const slotOf = (slug: string) => slots.find((s) => s.slug === slug);
     // Anywhere but the last bubble, they end where the window itself is going.
@@ -341,7 +346,7 @@ export function WindowMorph({ beat, folderBeat }: { beat: MotionValue<number>; f
       show(null);
       if (spot !== "window") waitForNone();
     }, cover * 1000);
-    const delay = fold ? FOLD.cover : delayTo(spot, start, wide);
+    const delay = fold ? FOLD.cover : delayTo(spot, start);
     const spring = { ...(spot === "folder" && (fold || start !== "window") ? LANDING : springs.morph), delay } as const;
     const runs: { stop: () => void }[] = [
       ...box.fly(to, spring),
@@ -388,7 +393,7 @@ export function WindowMorph({ beat, folderBeat }: { beat: MotionValue<number>; f
   // The words leave before the shape changes much, and the new ones wait until it has.
   const words = (name: Spot) => ({
     opacity: face.spot === name ? 1 : 0,
-    transition: `opacity .14s ${fadeTo(face.spot, face.from, wide) + (face.spot === name ? 0.16 : -0.06)}s`,
+    transition: `opacity .14s ${fadeTo(face.spot, face.from) + (face.spot === name ? 0.16 : -0.06)}s`,
   });
   const tail = { "--tail": face.spot === "typing" || face.spot === "reply" ? 1 : 0 } as React.CSSProperties;
 
@@ -396,7 +401,7 @@ export function WindowMorph({ beat, folderBeat }: { beat: MotionValue<number>; f
   const sudden = wide && face.spot === "folder" && face.from === "window";
   const look = (name: Spot) => {
     const on = face.spot === name;
-    const wait = fadeTo(face.spot, face.from, wide);
+    const wait = fadeTo(face.spot, face.from);
     const fades = on ? !face.back : face.back;
     return {
       "data-face": name,

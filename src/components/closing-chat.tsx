@@ -17,6 +17,7 @@ import { loadActivity } from "@/lib/activity";
 import type { Dict } from "@/lib/i18n";
 import { cues } from "@/lib/timeline";
 import { useCue } from "@/lib/use-cue";
+import { useWide } from "@/lib/use-wide";
 import { ReplyBubble, type Reply } from "./chat-replies";
 import { Contact } from "./contact";
 import { useOS } from "./os-provider";
@@ -93,7 +94,10 @@ export function ClosingChat({ beat }: { beat: MotionValue<number> }) {
   const list = useRef<HTMLDivElement>(null);
   const [on, setOn] = useState(false);
   useMotionValueEvent(beat, "change", (b) => setOn(b >= cues.chat));
-  const paper = useCue(beat, cues.chat, { delay: 0.26, duration: 0.45, bounce: 0 });
+  // On small screens the window is as wide as the screen. The paper is there before that sets off, and
+  // stays until it is back, or the wallpaper would flash up in between.
+  const wide = useWide();
+  const paper = useCue(beat, cues.chat, { delay: wide ? 0.26 : 0.08, duration: wide ? 0.45 : 0.3, bounce: 0, linger: wide ? 0 : 0.55 });
   const head = useCue(beat, cues.chat, { delay: 0.7 });
   const first = useCue(beat, cues.chat, { delay: 0.86, bounce: 0.3 });
   const rest = useCue(beat, cues.chat, { delay: 1.12 });
