@@ -59,7 +59,7 @@ const measureDesk = (free: number) => {
 };
 // Screens of the desktop that need no pause: the one in view, and the last part of the list. That
 // already counts towards the chat, or the end of it would drag on.
-const FREE = 1 + 0.55 * PACE;
+const FREE = 1 + 0.69 * PACE;
 export const fitDesk = () => {
   pause = measureDesk(FREE);
 };
