@@ -1,6 +1,7 @@
 import { motion, motionValue, useMotionValue, useReducedMotion, type MotionValue } from "motion/react";
 import { useEffect, type ReactNode } from "react";
-import { cues } from "@/lib/timeline";
+import { holdPage } from "@/lib/smooth-scroll";
+import { cues, scrollAt } from "@/lib/timeline";
 
 /** Where the front starts, as a share of the folder's height. */
 export const FRONT = 0.164;
@@ -30,7 +31,8 @@ const AGAIN = 0.04;
  * its front, the cards, the wallpaper.
  *
  * One swipe can pass both the folder opening and the window. The scenes then wait at the folder
- * until its cards are out, or there would be nothing to fly into the window.
+ * until its cards are out, or there would be nothing to fly into the window. On small screens the
+ * page waits too, or the window would open with its list half gone by.
  * The other way, on large screens, the window goes back into a closed folder in one go, so from
  * there up the folder stays closed, until you scroll down again.
  */
@@ -44,6 +46,7 @@ export function usePacedBeats(beat: MotionValue<number>, wide: boolean) {
     let lowest = 0; // since it shut
     let opened = 0; // when the cards were let out
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let letGo: (() => void) | undefined;
     const check = () => {
       clearTimeout(timer);
       const b = beat.get();
@@ -51,6 +54,8 @@ export function usePacedBeats(beat: MotionValue<number>, wide: boolean) {
       const passing = b >= cues.desk && b < cues.chat && last >= cues.folder && last < cues.desk;
       const wait = !calm && passing && folderAt.get() !== "back" && !(opened && now - opened >= BURST);
       const at = wait ? cues.desk - 0.001 : b;
+      if (wait && !wide) letGo ??= holdPage(scrollAt(cues.desk) + 1);
+      else if (!wait) letGo = letGo?.() as undefined;
 
       if (at >= cues.desk || at < cues.open) shut = false;
       else if (wide && !calm && last >= cues.desk) [shut, lowest] = [true, at];
@@ -71,6 +76,7 @@ export function usePacedBeats(beat: MotionValue<number>, wide: boolean) {
     const stops = [beat.on("change", check), folderAt.on("change", check)];
     return () => {
       clearTimeout(timer);
+      letGo?.();
       stops.forEach((stop) => stop());
     };
   }, [beat, wide, calm, paced, folder]);

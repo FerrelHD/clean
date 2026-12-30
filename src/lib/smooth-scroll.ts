@@ -51,6 +51,23 @@ export function startSmoothScroll() {
   };
 }
 
+/**
+ * Holds the page still, going back to `top` if a swipe went past it, until the returned function
+ * is called, or for 2 seconds at most. Our own scrolling, to a place from the menu, goes on.
+ */
+export function holdPage(top: number) {
+  if (lenis?.isScrolling === "smooth") return () => {};
+  const { style } = document.documentElement;
+  style.overflow = "hidden"; // ends the momentum of the swipe
+  if (scrollY > top) window.scrollTo({ top, behavior: "instant" });
+  const letGo = () => {
+    clearTimeout(timer);
+    style.overflow = "";
+  };
+  const timer = setTimeout(letGo, 2000);
+  return letGo;
+}
+
 const ease = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2);
 
 export function scrollPage(top: number, smooth: boolean) {

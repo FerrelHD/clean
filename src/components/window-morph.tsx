@@ -9,7 +9,8 @@ import {
   type MotionValue,
 } from "motion/react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { cues, PULL } from "@/lib/timeline";
+import { holdPage } from "@/lib/smooth-scroll";
+import { cues, PULL, scenes, scrollAt } from "@/lib/timeline";
 import { slotRect, useBox, useSkipped, type Box } from "@/lib/use-box";
 import { springs, useCue } from "@/lib/use-cue";
 import { useWide } from "@/lib/use-wide";
@@ -107,6 +108,8 @@ const HANG = 0.3;
 const DROP = 0.07;
 /** As many pictures as there are cards on a phone. */
 const PHONE_TILES = 4;
+/** Seconds until the last card lies in the window. */
+const DROPPED = 0.07 + HANG + (PHONE_TILES - 1) * DROP + 0.55;
 /**
  * On small screens the window fills the screen, so it doesn't shrink into the last bubble: the paper
  * covers it, and the bubble comes out of the pile of pictures. This is when, in seconds.
@@ -332,6 +335,8 @@ export function WindowMorph({ beat, folderBeat }: { beat: MotionValue<number>; f
       if (spot === "window" && !calm) animate(opacity, 0, { duration: 0.25 });
       else opacity.jump(0);
     };
+    // Before anything is measured. The cards would be dragged along with the list, up behind the menu.
+    const letGo = !wide && !calm && from === "folder" && spot === "window" ? holdPage(scrollAt(scenes.work)) : undefined;
     box.style.y.jump(y.get());
     tiles.current.forEach((tile) => tile?.settle());
     drift.jump(0);
@@ -402,6 +407,7 @@ export function WindowMorph({ beat, folderBeat }: { beat: MotionValue<number>; f
       over.jump(0);
       if (letIn.get()) animate(letIn, 0, { duration: 0.2 });
     }
+    const held = letGo && setTimeout(letGo, DROPPED * 1000);
     let current = true;
     // The window hands over just before it settles, so it isn't seen empty for long.
     const sooner = spot === "window" || fold ? setTimeout(land, (fold ? FOLD.end : delay + 0.42) * 1000) : undefined;
@@ -416,6 +422,8 @@ export function WindowMorph({ beat, folderBeat }: { beat: MotionValue<number>; f
       clearTimeout(hide);
       clearTimeout(sooner);
       clearTimeout(shutting);
+      clearTimeout(held);
+      letGo?.();
       runs.forEach((run) => run.stop());
     };
   }, [place, spot, calm, box, shut, stand, letIn, over, opacity, show, moveTiles, drift, y, wide]);
