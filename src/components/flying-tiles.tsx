@@ -1,7 +1,7 @@
-import { animate, motion, useMotionValue, useTransform, type ValueAnimationTransition } from "motion/react";
+import { animate, motion, useMotionValue, useTransform, type MotionValue, type ValueAnimationTransition } from "motion/react";
 import { useImperativeHandle, useRef } from "react";
 import { projects } from "@/data/projects";
-import { CARD_RISE, cardFlights } from "./folder";
+import { flightsOf } from "./folder";
 import { useBox, useSkipped, type Box } from "@/lib/use-box";
 
 /** A picture's place and look. `edge` is its white border, `top` and `cut` what the window hides above and below. */
@@ -12,6 +12,8 @@ export type Tile = {
   /** Whether it is the one showing the picture right now. */
   busy: () => boolean;
   jump: (to: Pose) => void;
+  /** Makes what `drift` has added part of its own place, before that starts over. */
+  settle: () => void;
   fly: (to: Pose, spring: ValueAnimationTransition<number>, fade?: ValueAnimationTransition<number>) => Run[];
   show: (src: string) => void;
   /** Lets go at once, or dissolves into what is underneath over `seconds`. */
@@ -22,9 +24,13 @@ export type Tile = {
 export const TILES = projects.length;
 const RADIUS = { card: 12, slot: 16 };
 
-/** One project picture on its way between the folder, the window and the closing chat. */
-export function FlyingTile({ ref }: { ref: React.Ref<Tile> }) {
+/**
+ * One project picture on its way between the folder, the window and the closing chat. `drift` is how
+ * far the page has scrolled under it since it set off.
+ */
+export function FlyingTile({ ref, drift }: { ref: React.Ref<Tile>; drift?: MotionValue<number> }) {
   const box = useBox();
+  const y = useTransform(() => box.style.y.get() + (drift?.get() ?? 0));
   const opacity = useMotionValue(0);
   const edge = useMotionValue(0);
   // 1 while it is a loose card, 0 lying flat in the window. It lands looking like the picture there,
@@ -55,6 +61,7 @@ export function FlyingTile({ ref }: { ref: React.Ref<Tile> }) {
         top.jump(to.top);
         cut.jump(to.cut);
       },
+      settle: () => box.style.y.jump(y.get()),
       fly: (to, spring, fade = { duration: 0.12 }) => [
         ...box.fly(to, spring),
         animate(edge, to.edge, { duration: 0.25, delay: spring.delay }),
@@ -71,11 +78,11 @@ export function FlyingTile({ ref }: { ref: React.Ref<Tile> }) {
         else opacity.jump(0);
       },
     }),
-    [box, opacity, edge, lift, top, cut],
+    [box, y, opacity, edge, lift, top, cut],
   );
   return (
     <motion.span
-      style={{ ...box.style, opacity, visibility, clipPath, borderWidth: edge, boxShadow }}
+      style={{ ...box.style, y, opacity, visibility, clipPath, borderWidth: edge, boxShadow }}
       className="absolute top-0 left-0 block overflow-hidden border-solid border-white bg-side"
     >
       {/* eslint-disable-next-line @next/next/no-img-element -- a copy of an image already on the page */}
@@ -140,7 +147,8 @@ export function readWindow(layer: HTMLElement) {
 }
 
 /** The cards around the open folder: which project, where each is now, where it rests, and where it comes from. */
-export function readCards(layer: HTMLElement) {
+export function readCards(layer: HTMLElement, wide: boolean) {
+  const { flights, rise } = flightsOf(wide);
   const o = layer.getBoundingClientRect();
   return [...document.querySelectorAll<HTMLElement>("[data-card]")].map((card, i) => {
     const style = getComputedStyle(card);
@@ -152,7 +160,7 @@ export function readCards(layer: HTMLElement) {
       const h = card.offsetHeight * scale;
       return { x: cx - o.x - w / 2, y: cy - o.y - h / 2, w, h, r: RADIUS.card, turn, opacity, edge: 4, top: 0, cut: 0 };
     };
-    const { x, y, r, s } = cardFlights[i];
+    const { x, y, r, s } = flights[i];
     const folder = card.parentElement!.getBoundingClientRect();
     return {
       slug: card.dataset.card!,
@@ -166,7 +174,7 @@ export function readCards(layer: HTMLElement) {
       ),
       rest: pose(
         folder.x + folder.width / 2 + x * card.offsetWidth,
-        folder.y + folder.height * 0.58 + Math.max(y * card.offsetHeight, -CARD_RISE * scene.height),
+        folder.y + folder.height * 0.58 + Math.max(y * card.offsetHeight, -rise * scene.height),
         s,
         r,
         1,

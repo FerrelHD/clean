@@ -22,7 +22,7 @@ import { useNudge } from "@/lib/use-nudge";
 import { useWide } from "@/lib/use-wide";
 import { Spidey, wink, useOpenCard } from "./spidey";
 import { DeviceStage, Shelf, useDevice } from "./devices";
-import { CARD_RISE, cardFlights, cardPeeks, cardsFree, FolderArt, PHONE_SPREAD } from "./folder";
+import { cardPeeks, cardsFree, flightsOf, FolderArt } from "./folder";
 import { FlyingFace } from "./flying-face";
 import { Hero } from "./hero";
 import { LogoTile } from "./icons";
@@ -591,7 +591,7 @@ function OpenFolder({ beat, folderBeat }: FolderScene) {
               {cardPeeks.map((peek, i) => (
                 <PeekCard key={projects[i].slug} index={i} peeking={peeking} isOpen={scene.isOpen} {...peek} />
               ))}
-              {cardFlights.map((f, i) => (
+              {flightsOf(wide).flights.map((f, i) => (
                 <FlyingCard key={projects[i].slug} beat={cardBeat} index={i} wide={wide} {...f} />
               ))}
             </span>
@@ -672,8 +672,8 @@ function FlyingCard({
   r,
   s,
 }: Scene & { index: number; wide: boolean; x: number; y: number; r: number; s: number }) {
-  // On large screens flying-tiles.tsx takes over from here and carries them into the window.
-  // On small ones they slip back into the folder as it grows.
+  // From here flying-tiles.tsx takes over and carries them into the window. On small screens they
+  // come out anew on the way back, as the window doesn't bring them along.
   const go = useCue(beat, cues.open, {
     to: wide ? undefined : cues.desk,
     delay: 0.05 + index * 0.025,
@@ -684,12 +684,12 @@ function FlyingCard({
   // Small, it lies wholly behind the folder's front, so it can be there at once and slide out solid.
   const out = useTransform(go, (g): number => (g > 0.01 ? 1 : 0));
   const opacity = useMotionTemplate`calc(${out} * var(--show-cards, 1))`;
-  const reach = wide ? x : x * PHONE_SPREAD;
-  const tx = useTransform(go, (g) => `${(-50 + reach * 100 * g).toFixed(2)}%`);
+  const { rise } = flightsOf(wide);
+  const tx = useTransform(go, (g) => `${(-50 + x * 100 * g).toFixed(2)}%`);
   // Lift out of the folder's top opening first, especially for cards landing lower on the sides.
   const ty = useTransform(go, (g) => {
     const arc = Math.sin(clamp(g) * Math.PI) * (y > -1 ? -14 : -4);
-    return `calc(-50% + ${g.toFixed(4)} * max(${y * 100}%, ${-CARD_RISE * 100}cqh) + ${arc.toFixed(3)}cqh)`;
+    return `calc(-50% + ${g.toFixed(4)} * max(${y * 100}%, ${-rise * 100}cqh) + ${arc.toFixed(3)}cqh)`;
   });
   const rotate = useTransform(go, (g) => r * g);
   const scale = useTransform(go, (g) => 0.35 + g * (s - 0.35));

@@ -29,10 +29,10 @@ const AGAIN = 0.04;
  * The scroll as the scenes see it, and the beat for everything that opens along with the folder:
  * its front, the cards, the wallpaper.
  *
- * On large screens one swipe can pass both the folder opening and the window. The scenes then
- * wait at the folder until its cards are out, or there would be nothing to fly into the window.
- * The other way the window goes back into a closed folder in one go, so from there up the folder
- * stays closed, until you scroll down again.
+ * One swipe can pass both the folder opening and the window. The scenes then wait at the folder
+ * until its cards are out, or there would be nothing to fly into the window.
+ * The other way, on large screens, the window goes back into a closed folder in one go, so from
+ * there up the folder stays closed, until you scroll down again.
  */
 export function usePacedBeats(beat: MotionValue<number>, wide: boolean) {
   const calm = useReducedMotion(); // it runs outside the page's MotionConfig
@@ -49,7 +49,7 @@ export function usePacedBeats(beat: MotionValue<number>, wide: boolean) {
       const b = beat.get();
       const now = performance.now();
       const passing = b >= cues.desk && b < cues.chat && last >= cues.folder && last < cues.desk;
-      const wait = wide && !calm && passing && folderAt.get() !== "back" && !(opened && now - opened >= BURST);
+      const wait = !calm && passing && folderAt.get() !== "back" && !(opened && now - opened >= BURST);
       const at = wait ? cues.desk - 0.001 : b;
 
       if (at >= cues.desk || at < cues.open) shut = false;
@@ -88,7 +88,7 @@ export const cardPeeks = [
  * How the project cards burst out of the open folder: a loose pile over its mouth. Offsets from
  * where they come out, in card widths and heights, then their tilt and size.
  */
-export const cardFlights = [
+const cardFlights = [
   { x: -1.15, y: -0.61, r: -17, s: 1 },
   { x: -0.84, y: -1.38, r: 15, s: 0.92 },
   { x: -0.39, y: -1.78, r: -19, s: 1.04 },
@@ -96,10 +96,16 @@ export const cardFlights = [
   { x: 0.74, y: -1.35, r: 2, s: 0.95 },
   { x: 1.09, y: -0.58, r: 13, s: 1.02 },
 ];
-/** Phones are narrow, so there the pile is too. */
-export const PHONE_SPREAD = 0.7;
-/** The highest a card may go, as a share of the stage, to stay clear of the menu on low screens. */
-export const CARD_RISE = 0.31;
+/** On small screens there are fewer, loose from each other in the space above the folder. */
+const phoneFlights = [
+  { x: -0.58, y: -3.55, r: -8, s: 1 },
+  { x: 0.6, y: -3, r: 7, s: 1 },
+  { x: -0.66, y: -2.15, r: 6, s: 0.95 },
+  { x: 0.56, y: -1.65, r: -9, s: 1 },
+];
+/** `rise` is the highest a card may go, as a share of the stage, to stay clear of the menu on low screens. */
+export const flightsOf = (wide: boolean) =>
+  wide ? { flights: cardFlights, rise: 0.31 } : { flights: phoneFlights, rise: 0.42 };
 
 /** Fills its parent, in percentages, so it can be stretched while it turns into a window. */
 export function FolderArt({

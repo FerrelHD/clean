@@ -89,6 +89,11 @@ const lean = [-16, 11, -7, 14, -12, 9];
 
 /** Seconds between one project picture setting off and the next. */
 const STEP = 0.025;
+/** On small screens the cards stay up until the window stands below them, and then drop in one by one. */
+const HANG = 0.42;
+const DROP = 0.1;
+/** As many as come out of the folder. */
+const PHONE_TILES = 4;
 
 /** Into the folder it slows down to a stop. A spring would still be past its place when the real one
     takes over, which then looks like it slips sideways. */
@@ -147,7 +152,7 @@ export function WindowMorph({ beat, folderBeat }: { beat: MotionValue<number>; f
   const origin = useRef<number | null>(null);
   useEffect(() => {
     const follow = () => {
-      if (origin.current === null || !opacity.get()) return;
+      if (origin.current === null || !(opacity.get() || tiles.current.some((tile) => tile?.busy()))) return;
       drift.set(real("window")!.getBoundingClientRect().top - origin.current);
     };
     window.addEventListener("scroll", follow, { passive: true });
@@ -170,9 +175,13 @@ export function WindowMorph({ beat, folderBeat }: { beat: MotionValue<number>; f
    */
   const moveTiles = useCallback((root: HTMLElement, to: Spot, from: Spot, goal: Box, delay: number, landed: boolean): { stop: () => void }[] => {
     const all = tiles.current.filter((tile) => tile !== null);
-    if (!all.length) return []; // small screens do without
+    // On small screens they only go from the folder into the window. Its list scrolls with the page.
+    if (!wide && (to !== "window" || from === "bubble")) {
+      all.forEach((tile) => tile.busy() && tile.hide(0.12));
+      return [];
+    }
     const { slots, middle } = readWindow(root);
-    const cards = readCards(root);
+    const cards = readCards(root, wide);
     // One that is still in the air keeps its project. The others take what is left, in order.
     const taken = all.map((tile, i) => (tile.busy() ? carried.current[i] : null));
     const left = slots.filter((s) => !taken.includes(s.slug));
@@ -202,8 +211,8 @@ export function WindowMorph({ beat, folderBeat }: { beat: MotionValue<number>; f
         if (!tile.busy() && card && !card.now.opacity) return [];
         const slot = tile.busy() ? slotOf(carried.current[i]) : card ? slotOf(card.slug) : own[i];
         const moving =
-          tile.busy() || (!!card && card.now.opacity > 0 && Math.hypot(card.now.x - card.rest.x, card.now.y - card.rest.y) > 8);
-        const wait = turn(i, moving);
+          tile.busy() || (wide && !!card && card.now.opacity > 0 && Math.hypot(card.now.x - card.rest.x, card.now.y - card.rest.y) > 8);
+        const wait = wide || moving ? turn(i, moving) : delay + HANG + i * DROP;
         if (!tile.busy()) {
           carried.current[i] = slot?.slug ?? card!.slug;
           tile.show(slot?.src || card!.src);
@@ -269,7 +278,7 @@ export function WindowMorph({ beat, folderBeat }: { beat: MotionValue<number>; f
       );
       return [{ stop: () => (clearTimeout(drop), runs.forEach((run) => run.stop())) }];
     });
-  }, []);
+  }, [wide]);
 
   useLayoutEffect(() => {
     const root = layer.current;
@@ -279,7 +288,7 @@ export function WindowMorph({ beat, folderBeat }: { beat: MotionValue<number>; f
     const land = () => {
       flying.current = false;
       show(spot);
-      packed.set(wide && spot !== "window" && spot !== "bubble" ? 1 : 0);
+      packed.set(spot !== "window" && spot !== "bubble" ? 1 : 0);
       if (spot === "folder") cardsFree.set(1);
       folderAt.set(spot === "folder" ? "here" : "");
       // Those behind the front go at once, or they would show through it as they dissolve.
@@ -296,6 +305,7 @@ export function WindowMorph({ beat, folderBeat }: { beat: MotionValue<number>; f
       else opacity.jump(0);
     };
     box.style.y.jump(y.get());
+    tiles.current.forEach((tile) => tile?.settle());
     drift.jump(0);
     origin.current = spot === "window" ? real("window")!.getBoundingClientRect().top : null;
     const to = measure(root, spot);
@@ -314,7 +324,7 @@ export function WindowMorph({ beat, folderBeat }: { beat: MotionValue<number>; f
     const start = from === "away" ? "folder" : from;
     folderAt.set(spot !== "folder" ? "" : start === "window" ? "back" : "coming");
     // Behind the window they take their places unseen, for the pictures to come back to.
-    cardsFree.set(spot === "window" || spot === "bubble" || (spot === "folder" && start === "window") ? 1 : 0);
+    cardsFree.set(spot === "window" || spot === "bubble" || (wide && spot === "folder" && start === "window") ? 1 : 0);
     const landed = !flying.current;
     if (landed) {
       const at = measure(root, start);
@@ -335,14 +345,15 @@ export function WindowMorph({ beat, folderBeat }: { beat: MotionValue<number>; f
     const spring = { ...(spot === "folder" && (fold || start !== "window") ? LANDING : springs.morph), delay } as const;
     const runs: { stop: () => void }[] = [
       ...box.fly(to, spring),
-      animate(stand, spot === "window" || spot === "bubble" ? 0 : 1, spring),
+      // On small screens the folder stands in the open, where its back would stick out of the window.
+      animate(stand, spot === "window" || spot === "bubble" ? 0 : 1, wide || spot !== "window" ? spring : { duration: 0.18, delay }),
     ];
     // The pictures set off together with the window. From the last bubble, it has to be there first.
     if (spot === "window") runs.push(...moveTiles(root, spot, start, to, delay + (start === "bubble" ? 0.2 : 0.03), landed));
     // Scrolled on up while they were still going in, they follow to wherever it is going now.
     else if (start === "window" || tiles.current.some((tile) => tile?.busy()))
       runs.push(...moveTiles(root, spot, start, to, fold ? 0.04 : cover, landed));
-    if (spot === "window") animate(shut, 1, { duration: 0.3, delay: 0.06 });
+    if (spot === "window") animate(shut, 1, { duration: wide ? 0.3 : 0.16, delay: 0.06 });
     if (spot === "folder") animate(shut, 0, { duration: 0.3, delay: 0.4 });
     let shutting: ReturnType<typeof setTimeout> | undefined;
     if (fold) {
@@ -454,15 +465,15 @@ export function WindowMorph({ beat, folderBeat }: { beat: MotionValue<number>; f
           </span>
         </span>
       </motion.div>
-      {wide &&
-        Array.from({ length: TILES }, (_, i) => (
-          <FlyingTile
-            key={i}
-            ref={(tile) => {
-              tiles.current[i] = tile;
-            }}
-          />
-        ))}
+      {Array.from({ length: wide ? TILES : PHONE_TILES }, (_, i) => (
+        <FlyingTile
+          key={i}
+          drift={drift}
+          ref={(tile) => {
+            tiles.current[i] = tile;
+          }}
+        />
+      ))}
       {/* The folder's front once more, for the pictures to disappear behind. */}
       <motion.div style={{ ...box.style, y, opacity: over, visibility: overVisibility }} className="absolute top-0 left-0">
         <FolderFront lid={lid} />
