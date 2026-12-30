@@ -88,6 +88,60 @@
       "Native platform APIs (AppKit, SwiftUI, Darwin) provide astronomical performance, battery efficiency, and responsiveness advantages over hybrid cross-platform wrappers.",
       "Designing software that embraces physical hardware characteristics—such as the MacBook notch—creates a uniquely satisfying and tactile computing experience.",
       "Direct C-level Mach kernel integration proves that comprehensive hardware telemetry does not require background bloat or periodic process spawning."
+    ],
+    "chat": [
+      {
+        "ask": {
+          "en": "what's the idea?",
+          "id": "idenya apa?"
+        },
+        "replies": [
+          {
+            "en": "the notch on a MacBook just sits there. I wanted it to do something",
+            "id": "notch di MacBook cuma diam di situ. aku pengin dia ada gunanya"
+          }
+        ]
+      },
+      {
+        "ask": {
+          "en": "like what?",
+          "id": "contohnya?"
+        },
+        "replies": [
+          {
+            "en": "music with synced lyrics, a calendar, a clipboard history, and how busy your Mac is",
+            "id": "musik plus lirik yang ikut jalan, kalender, riwayat clipboard, dan info seberapa sibuk Mac-mu"
+          },
+          {
+            "en": "there's also Notchy, a little guy who lives in there and follows your cursor with his eyes",
+            "id": "ada juga Notchy, makhluk kecil yang tinggal di situ dan matanya ngikutin kursormu"
+          }
+        ]
+      },
+      {
+        "ask": {
+          "en": "isn't that heavy for a menu bar app?",
+          "id": "nggak berat buat aplikasi sekecil itu?"
+        },
+        "replies": [
+          {
+            "en": "that was the point. a lot of these apps ship a whole browser. this one is plain Swift with no dependencies, and stays under 30 MB of memory",
+            "id": "justru itu intinya. banyak aplikasi begini bawa satu browser utuh. yang ini Swift murni tanpa dependensi, dan memorinya di bawah 30 MB"
+          }
+        ]
+      },
+      {
+        "ask": {
+          "en": "what was tricky?",
+          "id": "yang tricky apa?"
+        },
+        "replies": [
+          {
+            "en": "letting you click things in it without losing your place in the app you're working in. it took a special kind of window that never takes the focus",
+            "id": "bikin kamu bisa klik isinya tanpa kehilangan fokus di aplikasi yang lagi dipakai. perlu jenis jendela khusus yang nggak pernah ngambil fokus"
+          }
+        ]
+      }
     ]
   },
   "araki-art": {
@@ -154,6 +208,78 @@
     "takeaways": [
       "Strict architectural grid systems provide a timeless foundation that allows aggressive, avant-garde typography and motion to coexist harmoniously.",
       "Decoupling layout transformations from native scroll events using Lenis and requestAnimationFrame is crucial for zero-jank editorial micro-interactions."
+    ],
+    "chat": [
+      {
+        "ask": {
+          "en": "who's Araki?",
+          "id": "Araki itu siapa?"
+        },
+        "replies": [
+          {
+            "en": "Hirohiko Araki, who draws JoJo's Bizarre Adventure. he has also worked with Gucci and Bulgari, and shown at the Louvre",
+            "id": "Hirohiko Araki, yang menggambar JoJo's Bizarre Adventure. dia juga pernah kerja bareng Gucci dan Bulgari, dan pameran di Louvre"
+          }
+        ]
+      },
+      {
+        "ask": {
+          "en": "so it's a fan site?",
+          "id": "jadi ini fansite?"
+        },
+        "replies": [
+          {
+            "en": "it could have been. I wanted it to feel like a fashion magazine instead",
+            "id": "bisa aja begitu. tapi aku pengin rasanya kayak majalah fashion"
+          },
+          {
+            "pictures": [
+              {
+                "src": "/projects/araki-art-2.webp",
+                "w": 1600,
+                "h": 1000,
+                "caption": {
+                  "en": "The capsules, one for each part",
+                  "id": "Kapsulnya, satu untuk tiap part"
+                }
+              },
+              {
+                "src": "/projects/araki-art-3.webp",
+                "w": 1600,
+                "h": 1000,
+                "caption": {
+                  "en": "Plates that pass by sideways as you scroll",
+                  "id": "Pelat yang lewat ke samping saat di-scroll"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "ask": {
+          "en": "how do you keep that much movement tidy?",
+          "id": "gerakannya banyak, kok tetap rapi?"
+        },
+        "replies": [
+          {
+            "en": "everything sits on a 12-column grid, and you can even see its lines. the type and the animations can go wild because the grid doesn't",
+            "id": "semuanya duduk di grid 12 kolom, garisnya bahkan kelihatan. huruf dan animasinya boleh liar karena grid-nya nggak"
+          }
+        ]
+      },
+      {
+        "ask": {
+          "en": "anything I should try?",
+          "id": "ada yang harus aku coba?"
+        },
+        "replies": [
+          {
+            "en": "switch the colours. it goes from paper to violet and acid green, because Araki never sticks to one palette either",
+            "id": "ganti warnanya. dari warna kertas jadi ungu dan hijau asam, soalnya Araki juga nggak pernah setia sama satu palet"
+          }
+        ]
+      }
     ]
   },
   "persona-3": {
@@ -220,6 +346,56 @@
     "takeaways": [
       "The Web Audio API is immensely powerful for UI feedback: synthesizing micro-sounds on the fly delivers zero network lag and a tiny bundle footprint.",
       "Crafting bold, rule-breaking aesthetics requires disciplined performance profiling to ensure heavy visual styling doesn't compromise smoothness."
+    ],
+    "chat": [
+      {
+        "ask": {
+          "en": "is this a game?",
+          "id": "ini game?"
+        },
+        "replies": [
+          {
+            "en": "a portfolio that acts like one. most developer portfolios look the same, so I built mine as a Persona 3 Reload menu",
+            "id": "portfolio yang gayanya kayak game. portfolio developer kebanyakan mirip, jadi yang ini aku bikin kayak menu Persona 3 Reload"
+          }
+        ]
+      },
+      {
+        "ask": {
+          "en": "how do I get around?",
+          "id": "cara pakainya gimana?"
+        },
+        "replies": [
+          {
+            "en": "like on a console. arrow keys or the mouse, no scrolling, and every move makes a sound",
+            "id": "kayak di konsol. pakai tombol panah atau mouse, tanpa scroll, dan tiap gerakan ada suaranya"
+          }
+        ]
+      },
+      {
+        "ask": {
+          "en": "where do the sounds come from?",
+          "id": "suaranya dari mana?"
+        },
+        "replies": [
+          {
+            "en": "your browser makes them on the spot. there isn't a single sound file for the menu, so they never have to load",
+            "id": "dibuat langsung sama browsermu. nggak ada satu pun file suara buat menunya, jadi nggak perlu nunggu dimuat"
+          }
+        ]
+      },
+      {
+        "ask": {
+          "en": "what did you learn?",
+          "id": "kamu belajar apa?"
+        },
+        "replies": [
+          {
+            "en": "the louder the style, the more you have to watch the performance. big slanted type over a video gets slow quickly",
+            "id": "makin rame gayanya, makin harus jaga performanya. huruf besar miring di atas video itu cepat bikin berat"
+          }
+        ]
+      }
     ]
   },
   "nusantara-observatory": {
@@ -442,6 +618,82 @@
     "takeaways": [
       "Simulating analog hardware requires coupling visual curvature with tactile acoustic feedback — audio synthesis makes flat polygons feel physical.",
       "WebGL2 fragment shaders running on offscreen FBOs allow complex optical lens distortion with negligible CPU overhead."
+    ],
+    "chat": [
+      {
+        "ask": {
+          "en": "what am I looking at?",
+          "id": "ini apa ya?"
+        },
+        "replies": [
+          {
+            "en": "all ten episodes of Cyberpunk: Edgerunners as VHS tapes, on an old studio monitor",
+            "id": "sepuluh episode Cyberpunk: Edgerunners jadi kaset VHS, di layar monitor studio jadul"
+          },
+          {
+            "pictures": [
+              {
+                "src": "/projects/vhs-2.webp",
+                "w": 1600,
+                "h": 1000,
+                "caption": {
+                  "en": "Going through the tapes",
+                  "id": "Melihat-lihat kasetnya"
+                }
+              },
+              {
+                "src": "/projects/vhs-3.webp",
+                "w": 1600,
+                "h": 1000,
+                "caption": {
+                  "en": "Each tape has its own colour",
+                  "id": "Tiap kaset punya warnanya sendiri"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "ask": {
+          "en": "why tapes?",
+          "id": "kenapa kaset?"
+        },
+        "replies": [
+          {
+            "en": "online archives feel flat. I wanted something you'd like to pick up, with worn sleeves and a click when you press things",
+            "id": "arsip online rasanya datar. aku pengin yang bikin pengin dipegang, sampulnya lecek dan ada bunyi klik waktu ditekan"
+          },
+          {
+            "en": "the design idea comes from arcmarumo",
+            "id": "ide desainnya dari arcmarumo"
+          }
+        ]
+      },
+      {
+        "ask": {
+          "en": "how did you bend the screen?",
+          "id": "layarnya kok bisa melengkung?"
+        },
+        "replies": [
+          {
+            "en": "the tapes are real 3D. they get drawn off screen first, and then a shader curves the picture and adds the scanlines",
+            "id": "kasetnya 3D beneran. digambar dulu di luar layar, terus shader yang melengkungkan gambarnya dan nambahin garis-garisnya"
+          }
+        ]
+      },
+      {
+        "ask": {
+          "en": "any tips?",
+          "id": "ada tips?"
+        },
+        "replies": [
+          {
+            "en": "turn your sound on. the clicks are half of it",
+            "id": "nyalain suaranya. bunyi kliknya itu setengah dari rasanya"
+          }
+        ]
+      }
     ]
   },
   "tactiq": {
@@ -509,6 +761,56 @@
       "Decoupling high-frequency data ingestion from the DOM render loop is essential for maintaining a silky 60 FPS on data-heavy dashboards.",
       "Data visualization is only as good as its cognitive legibility: complex multidimensional matrices require clear hierarchical design and intuitive color semantics.",
       "Building for tactical analysts requires responsive controls that remain comfortable during high-pressure live match analysis."
+    ],
+    "chat": [
+      {
+        "ask": {
+          "en": "who is it for?",
+          "id": "ini buat siapa?"
+        },
+        "replies": [
+          {
+            "en": "football analysts. their tracking data, numbers and video live in different places, and matching them up by hand takes hours",
+            "id": "analis sepak bola. data pelacakan, angka, dan videonya kepisah-pisah, dan nyocokinnya manual bisa berjam-jam"
+          }
+        ]
+      },
+      {
+        "ask": {
+          "en": "and TactIQ puts it together?",
+          "id": "terus TactIQ nyatuin semuanya?"
+        },
+        "replies": [
+          {
+            "en": "yes. you see the players move on a 2D pitch, with passing lanes and heatmaps on top. you can also compare players and find similar ones",
+            "id": "iya. pemainnya kelihatan bergerak di lapangan 2D, lengkap dengan jalur umpan dan heatmap. bisa juga bandingin pemain dan cari yang mirip"
+          }
+        ]
+      },
+      {
+        "ask": {
+          "en": "what was your part?",
+          "id": "bagianmu yang mana?"
+        },
+        "replies": [
+          {
+            "en": "I led the front end, mostly the live pitch and the charts",
+            "id": "aku pegang front-end-nya, terutama lapangan langsung dan grafiknya"
+          }
+        ]
+      },
+      {
+        "ask": {
+          "en": "what was the hard part?",
+          "id": "bagian susahnya apa?"
+        },
+        "replies": [
+          {
+            "en": "positions come in all the time, and React would choke on redrawing for each one. so the pitch is a canvas on its own, and it fills in the steps between so nobody jumps around",
+            "id": "data posisi masuk terus, dan React bakal keteteran kalau harus gambar ulang tiap kali. jadi lapangannya canvas sendiri, dan gerakan di antaranya diisi supaya pemainnya nggak loncat-loncat"
+          }
+        ]
+      }
     ]
   },
   "fersya-shop": {
@@ -565,6 +867,56 @@
     ],
     "takeaways": [
       "Using mature ecosystem tools like Filament drastically accelerates back-office delivery while preserving enterprise security."
+    ],
+    "chat": [
+      {
+        "ask": {
+          "en": "just an online shop?",
+          "id": "toko online biasa?"
+        },
+        "replies": [
+          {
+            "en": "the shop is the easy half. small businesses mostly struggle with keeping stock right, online and offline",
+            "id": "tokonya itu bagian gampangnya. usaha kecil biasanya pusing jaga stok tetap cocok, online dan offline"
+          }
+        ]
+      },
+      {
+        "ask": {
+          "en": "so what's behind it?",
+          "id": "terus di belakangnya ada apa?"
+        },
+        "replies": [
+          {
+            "en": "an admin panel for products, orders and stock. managers, warehouse staff and customers each see only their own part",
+            "id": "panel admin buat produk, pesanan, dan stok. manajer, staf gudang, dan pelanggan cuma lihat bagiannya masing-masing"
+          }
+        ]
+      },
+      {
+        "ask": {
+          "en": "how does the stock stay right?",
+          "id": "stoknya kok bisa tetap cocok?"
+        },
+        "replies": [
+          {
+            "en": "an order goes through completely or not at all. and every change to the stock is written down and can't be edited later",
+            "id": "pesanan itu masuk semua atau batal semua. dan tiap perubahan stok dicatat, nggak bisa diedit belakangan"
+          }
+        ]
+      },
+      {
+        "ask": {
+          "en": "what did you learn?",
+          "id": "kamu belajar apa?"
+        },
+        "replies": [
+          {
+            "en": "not to build an admin panel from zero. Filament gave me most of it, so I could spend the time on the rules",
+            "id": "nggak perlu bikin panel admin dari nol. Filament sudah ngasih sebagian besarnya, jadi waktuku bisa dipakai buat aturannya"
+          }
+        ]
+      }
     ]
   },
   "student-life": {
@@ -631,6 +983,69 @@
     "takeaways": [
       "Building for students means designing for imperfect network conditions: optimistic local-first storage transforms the UX from fragile to dependable.",
       "Web Workers are critical for web timers to avoid browser background tab sleep throttling."
+    ],
+    "chat": [
+      {
+        "ask": {
+          "en": "what does it fix?",
+          "id": "ini nyelesaiin apa?"
+        },
+        "replies": [
+          {
+            "en": "students keep their tasks, schedule and timer in three or four apps. and then the campus wifi drops",
+            "id": "mahasiswa nyimpen tugas, jadwal, dan timer di tiga atau empat aplikasi. terus wifi kampusnya putus"
+          }
+        ]
+      },
+      {
+        "ask": {
+          "en": "so it works offline?",
+          "id": "jadi bisa offline?"
+        },
+        "replies": [
+          {
+            "en": "all of it. your changes are saved on the device first, and go to the cloud when you're back online",
+            "id": "semuanya bisa. perubahanmu disimpan di perangkat dulu, terus naik ke cloud waktu online lagi"
+          },
+          {
+            "pictures": [
+              {
+                "src": "/projects/student-life-2.webp",
+                "w": 780,
+                "h": 1688,
+                "caption": {
+                  "en": "Signing in on a phone",
+                  "id": "Halaman masuk di HP"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "ask": {
+          "en": "what surprised you?",
+          "id": "yang bikin kaget apa?"
+        },
+        "replies": [
+          {
+            "en": "the focus timer. browsers slow down tabs you're not looking at, so it ran late. now it runs in a worker of its own and stays on time",
+            "id": "timer fokusnya. browser melambatkan tab yang lagi nggak dilihat, jadi timernya telat. sekarang dia jalan di worker sendiri dan tetap tepat waktu"
+          }
+        ]
+      },
+      {
+        "ask": {
+          "en": "can I install it?",
+          "id": "bisa di-install?"
+        },
+        "replies": [
+          {
+            "en": "yes, on your phone or your laptop, straight from the browser",
+            "id": "bisa, di HP atau laptop, langsung dari browser"
+          }
+        ]
+      }
     ]
   },
   "charles-leclerc": {
@@ -687,6 +1102,78 @@
     ],
     "takeaways": [
       "Tying scroll velocity to mechanical feedback creates an immediate physical connection between user input and visual response."
+    ],
+    "chat": [
+      {
+        "ask": {
+          "en": "why Leclerc?",
+          "id": "kenapa Leclerc?"
+        },
+        "replies": [
+          {
+            "en": "Formula 1 fans love the numbers: throttle, braking, sector times. I wanted to tell a driver's story with those",
+            "id": "penggemar Formula 1 suka angkanya: gas, rem, waktu sektor. aku pengin nyeritain pembalap lewat itu"
+          },
+          {
+            "pictures": [
+              {
+                "src": "/projects/charles-leclerc-2.webp",
+                "w": 1600,
+                "h": 1000,
+                "caption": {
+                  "en": "The car and the numbers",
+                  "id": "Mobil dan angka-angkanya"
+                }
+              },
+              {
+                "src": "/projects/charles-leclerc-3.webp",
+                "w": 1600,
+                "h": 1000,
+                "caption": {
+                  "en": "The signature draws itself",
+                  "id": "Tanda tangan yang tergambar sendiri"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "ask": {
+          "en": "what's the fun part?",
+          "id": "bagian serunya apa?"
+        },
+        "replies": [
+          {
+            "en": "the rev counter. it follows how fast you scroll, so you can push it into the red",
+            "id": "takometernya. dia ngikutin secepat apa kamu scroll, jadi bisa kamu geber sampai merah"
+          }
+        ]
+      },
+      {
+        "ask": {
+          "en": "how does that work?",
+          "id": "itu cara kerjanya gimana?"
+        },
+        "replies": [
+          {
+            "en": "your scroll speed moves the needle through a spring, so it swings and settles like a real one. the glow copies the shift lights on a steering wheel",
+            "id": "kecepatan scroll-mu nggerakin jarumnya lewat pegas, jadi dia mengayun terus tenang kayak aslinya. cahayanya niru lampu di setir mobil F1"
+          }
+        ]
+      },
+      {
+        "ask": {
+          "en": "what did you take from it?",
+          "id": "apa yang kamu dapat dari sini?"
+        },
+        "replies": [
+          {
+            "en": "when the page answers to how you move, and not only where you are, it feels like a machine",
+            "id": "kalau halaman bereaksi ke cara kamu bergerak, bukan cuma posisimu, rasanya kayak mesin beneran"
+          }
+        ]
+      }
     ]
   },
   "stock-prediction": {
@@ -743,6 +1230,56 @@
     ],
     "takeaways": [
       "In financial machine learning, leak-free validation architecture is vastly more important than tuning complex model hyperparameters."
+    ],
+    "chat": [
+      {
+        "ask": {
+          "en": "can it make me rich?",
+          "id": "bisa bikin aku kaya?"
+        },
+        "replies": [
+          {
+            "en": "no. prices are mostly noise, and a model that promises more has usually just memorised the past",
+            "id": "nggak. harga saham itu kebanyakan noise, dan model yang janji lebih biasanya cuma hafal masa lalu"
+          }
+        ]
+      },
+      {
+        "ask": {
+          "en": "so what does it do?",
+          "id": "terus gunanya apa?"
+        },
+        "replies": [
+          {
+            "en": "it draws a likely path with a band around it, so you also see how unsure it is. you can choose how far ahead it looks",
+            "id": "dia gambar perkiraan jalurnya plus rentang di sekitarnya, jadi kelihatan juga seberapa nggak yakin dia. kamu bisa pilih mau lihat sejauh apa"
+          }
+        ]
+      },
+      {
+        "ask": {
+          "en": "what's underneath?",
+          "id": "di dalamnya pakai apa?"
+        },
+        "replies": [
+          {
+            "en": "XGBoost and LightGBM, fed with indicators like RSI and MACD. the dashboard is Streamlit",
+            "id": "XGBoost dan LightGBM, dikasih indikator kayak RSI dan MACD. dashboard-nya pakai Streamlit"
+          }
+        ]
+      },
+      {
+        "ask": {
+          "en": "what was the hard part?",
+          "id": "bagian susahnya apa?"
+        },
+        "replies": [
+          {
+            "en": "not cheating by accident. if one number from the future slips into the training, the results look great and mean nothing. so it only ever tests on days it hasn't seen",
+            "id": "supaya nggak curang tanpa sengaja. kalau satu angka dari masa depan nyelip ke data latihan, hasilnya bagus tapi nggak ada artinya. jadi dia selalu diuji di hari yang belum pernah dilihat"
+          }
+        ]
+      }
     ]
   },
   "street-rush": {
@@ -799,6 +1336,78 @@
     ],
     "takeaways": [
       "Object pooling is non-negotiable for mobile 3D games: garbage collection spikes ruin player immersion faster than anything else."
+    ],
+    "chat": [
+      {
+        "ask": {
+          "en": "what kind of game is it?",
+          "id": "ini game apa?"
+        },
+        "replies": [
+          {
+            "en": "an endless runner for your phone. swipe to change lanes, jump and slide, and it gets harder as you speed up",
+            "id": "endless runner buat HP. swipe buat pindah jalur, lompat, dan meluncur. makin cepat, makin susah"
+          }
+        ]
+      },
+      {
+        "ask": {
+          "en": "how did you make it?",
+          "id": "bikinnya gimana?"
+        },
+        "replies": [
+          {
+            "en": "I drew the menus in Figma and built the game in Unity",
+            "id": "menunya aku gambar di Figma, game-nya aku bangun di Unity"
+          },
+          {
+            "pictures": [
+              {
+                "src": "/projects/street-rush-3.webp",
+                "w": 720,
+                "h": 1280,
+                "caption": {
+                  "en": "Drawing the menus in Figma first",
+                  "id": "Menggambar menunya dulu di Figma"
+                }
+              },
+              {
+                "src": "/projects/street-rush-2.webp",
+                "w": 720,
+                "h": 1280,
+                "caption": {
+                  "en": "Putting the settings menu together in Unity",
+                  "id": "Menyusun menu pengaturan di Unity"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "ask": {
+          "en": "does the road really never end?",
+          "id": "jalannya beneran nggak habis?"
+        },
+        "replies": [
+          {
+            "en": "it's the same few pieces. once you've passed one, it goes back to the front of the line",
+            "id": "sebenarnya potongannya itu-itu aja. begitu kamu lewati, dia pindah lagi ke depan"
+          }
+        ]
+      },
+      {
+        "ask": {
+          "en": "why do it that way?",
+          "id": "kenapa dibikin begitu?"
+        },
+        "replies": [
+          {
+            "en": "making new pieces while you run causes little stutters on a phone, and in a runner you feel every one. reusing them keeps it at 60 FPS",
+            "id": "bikin potongan baru sambil lari itu bikin HP tersendat sedikit-sedikit, dan di game lari semuanya kerasa. dengan dipakai ulang, tetap 60 FPS"
+          }
+        ]
+      }
     ]
   },
   "gunung-gede": {
@@ -855,6 +1464,91 @@
     ],
     "takeaways": [
       "Atmospheric cues (ambient soundscapes, subtle fog depth, and directional lighting) do the heaviest lifting in creating environmental immersion."
+    ],
+    "chat": [
+      {
+        "ask": {
+          "en": "a hike, in Roblox?",
+          "id": "naik gunung, di Roblox?"
+        },
+        "replies": [
+          {
+            "en": "Mount Gede by the Gunung Putri trail, from the forest at the bottom to the rocks at the top",
+            "id": "Gunung Gede lewat jalur Gunung Putri, dari hutan di bawah sampai bebatuan di puncak"
+          },
+          {
+            "pictures": [
+              {
+                "src": "/projects/gunung-gede-2.webp",
+                "w": 1600,
+                "h": 900,
+                "caption": {
+                  "en": "On the way through the tall grass",
+                  "id": "Di jalan, lewat rumput tinggi"
+                }
+              },
+              {
+                "src": "/projects/gunung-gede-3.webp",
+                "w": 1600,
+                "h": 900,
+                "caption": {
+                  "en": "A group picture at the waterfall",
+                  "id": "Foto bareng di air terjun"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "ask": {
+          "en": "how close is it to the real one?",
+          "id": "seberapa mirip aslinya?"
+        },
+        "replies": [
+          {
+            "en": "I laid the trail out from real GPS points, from Pos 1 to the Surya Kencana meadow. the edelweiss is there too",
+            "id": "jalurnya aku susun dari titik GPS asli, dari Pos 1 sampai alun-alun Surya Kencana. edelweisnya juga ada"
+          }
+        ]
+      },
+      {
+        "ask": {
+          "en": "what makes it feel high up?",
+          "id": "apa yang bikin kerasa tinggi?"
+        },
+        "replies": [
+          {
+            "en": "the weather. the higher you get, the more the fog, the light and the wind change",
+            "id": "cuacanya. makin tinggi, kabut, cahaya, dan anginnya makin berubah"
+          }
+        ]
+      },
+      {
+        "ask": {
+          "en": "and at the top?",
+          "id": "terus di puncaknya?"
+        },
+        "replies": [
+          {
+            "en": "you take the picture everyone takes",
+            "id": "foto yang semua orang ambil"
+          },
+          {
+            "pictures": [
+              {
+                "src": "/projects/gunung-gede-5.webp",
+                "w": 1600,
+                "h": 1000,
+                "caption": {
+                  "en": "At the top, 2,962 metres up",
+                  "id": "Di puncak, 2.962 mdpl"
+                }
+              }
+            ]
+          }
+        ]
+      }
     ]
   }
 }

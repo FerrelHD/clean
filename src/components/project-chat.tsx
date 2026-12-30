@@ -23,6 +23,13 @@ export function ProjectChat({ turns, lang }: { turns: Turn[]; lang: Lang }) {
   );
 }
 
+/** Pictures of a phone, or taken with one, would fill the screen at the size of the others. */
+function layout(pictures: { w: number; h: number }[]) {
+  const tall = pictures.every((p) => p.h > p.w);
+  if (pictures.length > 1) return tall ? "grid-cols-2 sm:max-w-[72%]" : "sm:grid-cols-2";
+  return tall ? "max-w-60" : "sm:max-w-[80%]";
+}
+
 /** All of it has its place from the start, so nothing moves down as the answer comes in. */
 function Exchange({
   turn,
@@ -72,7 +79,7 @@ function Exchange({
             <motion.div
               key={i}
               {...come(answered, i)}
-              className={`grid origin-bottom-left gap-3 py-1 ${reply.pictures.length > 1 ? "sm:grid-cols-2" : "sm:max-w-[80%]"}`}
+              className={`grid origin-bottom-left gap-3 py-1 ${layout(reply.pictures)}`}
             >
               {reply.pictures.map((p) => (
                 <figure key={p.src}>

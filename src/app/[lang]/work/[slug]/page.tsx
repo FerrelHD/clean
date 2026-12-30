@@ -116,7 +116,7 @@ export default async function Page({ params }: Props) {
   return (
     <ProjectWindow slug={p.slug} title={p.title}>
       <div className="mx-auto max-w-5xl px-4 py-4 sm:px-8 sm:py-8">
-        <div data-picture className={`relative aspect-[16/9] overflow-hidden rounded-2xl bg-side shadow-[0_0_0_1px_var(--line)] sm:rounded-3xl ${p.chat ? "sm:aspect-[5/2]" : ""}`}>
+        <div data-picture className="relative aspect-[16/9] overflow-hidden rounded-2xl bg-side shadow-[0_0_0_1px_var(--line)] sm:aspect-[2/1] sm:rounded-3xl">
           <Image
             src={`/projects/${p.slug}.webp`}
             alt={p.title}
@@ -151,20 +151,14 @@ export default async function Page({ params }: Props) {
             ))}
           </ul>
 
-          {p.chat ? (
-            <>
-              <ProjectChat turns={p.chat} lang={lang} />
-              <details className="group/details mt-16 rounded-3xl bg-side px-5 sm:px-7">
-                <summary className="flex h-15 cursor-pointer list-none items-center justify-between font-semibold [&::-webkit-details-marker]:hidden">
-                  {t.project.details}
-                  <ChevronDown aria-hidden className="size-5 text-soft transition-transform group-open/details:rotate-180" />
-                </summary>
-                <div className="pb-7">{study}</div>
-              </details>
-            </>
-          ) : (
-            study
-          )}
+          <ProjectChat turns={p.chat} lang={lang} />
+          <details className="group/details mt-16 rounded-3xl bg-side px-5 sm:px-7">
+            <summary className="flex h-15 cursor-pointer list-none items-center justify-between font-semibold [&::-webkit-details-marker]:hidden">
+              {t.project.details}
+              <ChevronDown aria-hidden className="size-5 text-soft transition-transform group-open/details:rotate-180" />
+            </summary>
+            <div className="pb-7">{study}</div>
+          </details>
 
           <Link
             href={`/${lang}/work/${next.slug}`}

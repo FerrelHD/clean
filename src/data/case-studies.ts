@@ -21,8 +21,8 @@ export type CaseStudy = {
   };
   features: { title: string; description: string; tag: string }[];
   takeaways: string[];
-  /** The short version, told as a chat. With it, the long text folds away below. */
-  chat?: Turn[];
+  /** The short version, told as a chat. The long text folds away below it. */
+  chat: Turn[];
 };
 
 /** By the project's slug. */
