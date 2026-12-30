@@ -111,11 +111,11 @@ function createBluePin() {
 
   const halo = document.createElement("span");
   halo.style.cssText =
-    "position:absolute;width:64px;height:64px;border-radius:9999px;background:rgba(10,132,255,0.2);transform:scaleY(0.66);";
+    "position:absolute;width:64px;height:64px;border-radius:9999px;background:rgba(10,132,255,0.2);transform:scaleY(0.66);scale:var(--unscale,1);";
 
   const pulse = document.createElement("span");
   pulse.style.cssText =
-    "position:absolute;width:44px;height:44px;border-radius:9999px;background:rgba(10,132,255,0.34);transform:scaleY(0.66);";
+    "position:absolute;width:44px;height:44px;border-radius:9999px;background:rgba(10,132,255,0.34);transform:scaleY(0.66);scale:var(--unscale,1);";
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
     pulse.animate(
       { transform: ["scale(0.6, 0.4)", "scale(1.7, 1.12)"], opacity: [1, 0] },
@@ -124,7 +124,7 @@ function createBluePin() {
 
   const dot = document.createElement("span");
   dot.style.cssText =
-    "position:relative;width:20px;height:20px;border-radius:9999px;background:#0a84ff;border:3px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,0.32);";
+    "position:relative;width:20px;height:20px;border-radius:9999px;background:#0a84ff;border:3px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,0.32);scale:var(--unscale,1);";
 
   wrap.append(halo, pulse, dot);
   return wrap;
@@ -319,7 +319,7 @@ export function MapCanvas({
       {/* Top-left floating glass location pill */}
       <h2
         className={`glass pointer-events-none absolute z-10 rounded-full font-semibold text-ink ${
-          mode === "widget" ? "top-3 left-3 px-3 py-1 text-xs" : "top-4 left-4 px-4 py-2 text-sm"
+          mode === "widget" ? "top-3 left-3 px-3 py-1 text-xs" : "top-4 left-4 origin-[-1rem_-1rem] translate-x-(--cut-x,0px) translate-y-(--cut-y,0px) scale-(--unscale,1) px-4 py-2 text-sm"
         }`}
       >
         {site.city}

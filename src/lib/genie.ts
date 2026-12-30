@@ -95,8 +95,10 @@ function cutStrips(el: HTMLElement, win: Rect) {
 
 /**
  * Minimizes a window into `target` and brings it back, whenever `minimized` changes. Turning around
- * halfway carries on from there. `morph` shrinks the window as one piece, for what can't be copied,
- * such as a WebGL canvas. That one also starts out from its target.
+ * halfway carries on from there. `morph` moves the window as one piece, for what can't be copied,
+ * such as a WebGL canvas. That one also starts out from its target and takes its place, so it looks
+ * as if the target itself grows. What should keep its size meanwhile can use `--unscale`, and what
+ * should stay in the corner `--cut-x` and `--cut-y`.
  */
 export function useGenie(
   ref: RefObject<HTMLElement | null>,
@@ -112,8 +114,10 @@ export function useGenie(
       progress.current = to;
       el.style.visibility = minimized ? "hidden" : "";
       el.style.transform = el.style.clipPath = el.style.opacity = "";
+      for (const name of ["--unscale", "--cut-x", "--cut-y"]) el.style.removeProperty(name);
+      if (morph && icon) icon.style.opacity = minimized ? "" : "0";
     };
-    const icon = document.querySelector(target);
+    const icon = document.querySelector<HTMLElement>(target);
     if (progress.current === to || calm || instant || !icon) return settle();
 
     el.style.transform = el.style.clipPath = "";
@@ -125,22 +129,29 @@ export function useGenie(
 
     // A window much taller than the screen, as Work is on phones, would only show a few huge strips.
     if (morph || win.h > innerHeight * 1.2) {
-      const scale = Math.max(end.w / win.w, end.h / win.h);
-      // Cut down to the shape of its target, around the middle, which is where the pin on the map is.
-      const cutX = (win.w - end.w / scale) / 2;
-      const cutY = (win.h - end.h / scale) / 2;
       el.style.transformOrigin = "50% 50%";
       el.style.visibility = "";
-      // What it came from is still there below. Fading for longer would show the pin on the map twice.
-      const fade = morph ? 0.08 : 0.2;
+      // Only on the way back: the map may have been moved, so it can't just turn into its target.
+      const fade = !morph ? 0.2 : minimized ? 0.08 : 0;
       draw = (p) => {
         const t = morph ? p : smooth(p);
-        const s = mix(1, scale, t);
+        const w = mix(win.w, end.w, t);
+        const h = mix(win.h, end.h, t);
+        const s = Math.max(w / win.w, h / win.h);
         const x = (end.x + end.w / 2 - win.x - win.w / 2) * t;
         const y = (end.y + end.h / 2 - win.y - win.h / 2) * t;
+        // Cut down to that shape around the middle, which is where the pin on the map is.
+        const cutX = (win.w - w / s) / 2;
+        const cutY = (win.h - h / s) / 2;
         el.style.transform = `translate(${x}px, ${y}px) scale(${s})`;
-        el.style.clipPath = `inset(${cutY * t}px ${cutX * t}px round ${24 / s}px)`;
-        el.style.opacity = String(1 - clamp((p - 1 + fade) / fade));
+        el.style.clipPath = `inset(${cutY}px ${cutX}px round ${24 / s}px)`;
+        const gone = fade ? clamp((p - 1 + fade) / fade) : 0;
+        el.style.opacity = String(1 - gone);
+        if (!morph) return;
+        icon.style.opacity = gone ? "" : "0";
+        el.style.setProperty("--unscale", String(1 / s));
+        el.style.setProperty("--cut-x", `${cutX}px`);
+        el.style.setProperty("--cut-y", `${cutY}px`);
       };
     } else {
       const { layer, strips, h, dx, dy } = cutStrips(el, win);
@@ -160,10 +171,10 @@ export function useGenie(
     const start = () => {
       let current = true;
       const run = animate(from, to, {
-        duration: SECONDS * Math.max(0.35, Math.abs(to - from)),
-        // One movement that is off at once: a slow start looked like a second map waiting on the widget.
-        // For the others the easing is in how each row moves.
-        ease: morph ? [0.22, 1, 0.36, 1] : "linear",
+        ...(morph
+          ? { type: "spring", visualDuration: SECONDS, bounce: 0.2 }
+          : // The easing is in how each row moves.
+            { duration: SECONDS * Math.max(0.35, Math.abs(to - from)), ease: "linear" }),
         onUpdate: (p) => {
           progress.current = p;
           draw(p);
@@ -187,4 +198,12 @@ export function useGenie(
       clear();
     };
   }, [ref, target, minimized, instant, morph, calm]);
+
+  // A window that closes without minimizing first has to give the place back.
+  useLayoutEffect(() => {
+    if (!morph) return;
+    return () => {
+      document.querySelector<HTMLElement>(target)?.style.removeProperty("opacity");
+    };
+  }, [morph, target]);
 }
