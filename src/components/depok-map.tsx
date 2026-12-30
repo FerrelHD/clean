@@ -3,9 +3,11 @@
 import { LocateFixed, X } from "lucide-react";
 import type { LayerSpecification, Map as MapLibreMap, StyleSpecification } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
+import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { site } from "@/data/site";
 import { afterBoot } from "@/lib/timeline";
+import { useWide } from "@/lib/use-wide";
 import { useOS } from "./os-provider";
 
 const PERMATA_DEPOK = {
@@ -128,6 +130,35 @@ function createBluePin() {
   return wrap;
 }
 
+/**
+ * The widget on small screens: a picture of the same map. Starting the real one holds up the page
+ * just as the first scenes play, so there it only comes with the window. The pictures are the
+ * widget itself, taken without its pin, in both themes.
+ */
+function MapStill() {
+  const pin = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const dot = createBluePin();
+    pin.current!.replaceChildren(dot);
+    return () => dot.remove();
+  }, []);
+  return (
+    <>
+      {["light", "dark"].map((theme) => (
+        <Image
+          key={theme}
+          src={`/map-${theme}.webp`}
+          alt=""
+          fill
+          sizes="100vw"
+          className={`object-cover ${theme === "dark" ? "hidden dark:block" : "dark:hidden"}`}
+        />
+      ))}
+      <div ref={pin} className="absolute inset-0 grid place-items-center" />
+    </>
+  );
+}
+
 export function MapCanvas({
   mode,
   onExpand,
@@ -143,6 +174,7 @@ export function MapCanvas({
   const mapRef = useRef<MapLibreMap | null>(null);
   const darkRef = useRef(dark);
   const [failed, setFailed] = useState(false);
+  const still = !useWide() && mode === "widget";
 
   useEffect(() => {
     darkRef.current = dark;
@@ -150,7 +182,7 @@ export function MapCanvas({
 
   useEffect(() => {
     const el = container.current;
-    if (!el) return;
+    if (!el || still) return;
     let alive = true;
     let observer: ResizeObserver | null = null;
 
@@ -203,7 +235,7 @@ export function MapCanvas({
       mapRef.current?.remove();
       mapRef.current = null;
     };
-  }, [mode]);
+  }, [mode, still]);
 
   const prevDark = useRef(dark);
   useEffect(() => {
@@ -253,6 +285,7 @@ export function MapCanvas({
         mode === "full" ? "cursor-grab active:cursor-grabbing" : ""
       }`}
     >
+      {still && <MapStill />}
       <div
         ref={container}
         className="size-full [&_.maplibregl-ctrl-attrib]:text-[9px] [&_.maplibregl-ctrl-attrib]:opacity-65"
