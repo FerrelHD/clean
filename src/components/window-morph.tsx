@@ -93,14 +93,19 @@ const lean = [-16, 11, -7, 14, -12, 9];
 
 /** Seconds between one project picture setting off and the next. */
 const STEP = 0.025;
-/** On small screens they land on time, right in their place. A spring goes on for a second after it
-    looks still, and the list may scroll by then. */
+/** On small screens they land on time. A spring goes on for a second after it looks still, and the
+    list may scroll by then. */
 const FLIGHT = { duration: 0.46, ease: [0.2, 0.8, 0.2, 1] } as const;
 /** As many pictures as a phone shows of the list. Around the folder there are fewer cards. */
 const PHONE_TILES = 8;
 const PHONE_CARDS = 4;
-/** Seconds until the last card lies in the window. */
-const DROPPED = FLIGHT.duration + 0.03;
+/** The cards of the folder drop into the window one by one, once it has opened a little. Each moves like
+    `springs.move`, but is done in time for the dock, which comes up right under the last ones. */
+const DEAL = { lead: 0.1, step: 0.08, duration: 0.8 };
+const spring = (t: number) => 1 - Math.exp(-8.38 * t) * (Math.cos(6.28 * t) + 1.333 * Math.sin(6.28 * t));
+const settle = (p: number) => spring(p * DEAL.duration) + (1 - spring(DEAL.duration)) * p;
+/** Seconds until the last card lies in the window. What is left then is a few pixels. */
+const DROPPED = DEAL.lead + (PHONE_CARDS - 1) * DEAL.step + 0.5;
 /** Between the window and the last bubble, in one short movement either way. */
 const CHAT = { type: "spring", visualDuration: 0.38, bounce: 0.12 } as const;
 /** Into the folder it slows down to a stop. A spring would still be past its place when the real one
@@ -212,7 +217,7 @@ export function WindowMorph({ beat, folderBeat }: { beat: MotionValue<number>; f
     });
     // One that is in the air already goes on at once. Waiting its turn, it would hang there.
     const turn = (i: number, moving: boolean, step = STEP) => (moving ? i * 0.02 : delay + i * step);
-    const spring = (wait: number) =>
+    const flight = (wait: number) =>
       wide ? ({ ...springs.move, bounce: 0.18, delay: wait } as const) : ({ ...FLIGHT, delay: wait } as const);
 
     if (to === "window") {
@@ -227,8 +232,8 @@ export function WindowMorph({ beat, folderBeat }: { beat: MotionValue<number>; f
         const slot = tile.busy() ? slotOf(carried.current[i]) : card ? slotOf(card.slug) : own[i];
         const moving =
           tile.busy() || (!!card && card.now.opacity > 0 && Math.hypot(card.now.x - card.rest.x, card.now.y - card.rest.y) > 8);
-        // On small screens the cards leave the folder together.
-        const wait = !wide && from !== "bubble" ? 0 : turn(i, moving);
+        const dealt = !wide && !!card && !tile.busy();
+        const wait = dealt ? DEAL.lead + i * DEAL.step : turn(i, moving);
         if (!tile.busy()) {
           carried.current[i] = slot?.slug ?? card!.slug;
           tile.show(slot?.src || card!.src);
@@ -237,7 +242,8 @@ export function WindowMorph({ beat, folderBeat }: { beat: MotionValue<number>; f
         if (slot) waitFor(slot, "all");
         // Its words come in as it is about to land.
         const words = setTimeout(() => slot && waitFor(slot, "picture"), (wait + 0.3) * 1000);
-        const runs = tile.fly(slot?.pose ?? middle, spring(wait), { duration: 0.14, delay: tile.busy() ? 0 : wait });
+        const target = slot?.pose ?? middle;
+        const runs: ReturnType<Tile["fly"]> = [];
         let current = true;
         let unwatch = () => {};
         const leave = () => {
@@ -247,17 +253,37 @@ export function WindowMorph({ beat, folderBeat }: { beat: MotionValue<number>; f
         // It stays until the empty window has dissolved. The real picture is still covered before that,
         // and would blink. It goes on listening until the next move: one that stops while they are all
         // being told makes the next one miss it, and that picture would stay for good.
-        Promise.all(runs).then(() => {
-          if (!current) return;
-          if (opacity.get()) unwatch = opacity.on("change", (o) => !o && leave());
-          else leave();
-        });
+        const go = (late: number) => {
+          runs.push(
+            ...tile.fly(
+              target,
+              dealt ? { duration: DEAL.duration, ease: settle, delay: late } : flight(late),
+              { duration: 0.14, delay: tile.busy() ? 0 : late },
+            ),
+          );
+          Promise.all(runs).then(() => {
+            if (!current) return;
+            if (opacity.get()) unwatch = opacity.on("change", (o) => !o && leave());
+            else leave();
+          });
+        };
+        let turnToGo: ReturnType<typeof setTimeout> | undefined;
+        if (dealt && moving) {
+          // Still on its way out of the folder, it goes on to its place there until it is its turn.
+          runs.push(...tile.fly(card.rest, springs.move));
+          turnToGo = setTimeout(() => {
+            runs.splice(0).forEach((run) => run.stop());
+            go(0);
+          }, wait * 1000);
+        } else go(wait);
         const forget = (): void => {
           current = false;
           unwatch();
           clearTimeout(words);
+          clearTimeout(turnToGo);
+          runs.forEach((run) => run.stop());
         };
-        return [...runs, { stop: forget }];
+        return [{ stop: forget }];
       });
     }
 
