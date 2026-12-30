@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { site } from "@/data/site";
 import type { Dict } from "@/lib/i18n";
 import { ReplyBubble, type Reply } from "../chat-replies";
-import { Avatar } from "../menu-bar";
+import { Avatar } from "../avatar";
 import { useOS } from "../os-provider";
 import { AppWindow } from "./window";
 

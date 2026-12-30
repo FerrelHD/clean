@@ -1362,10 +1362,12 @@
   animation-delay: -0.55s;
 }
 
-/* The music pill, which stretches into a small player. --p goes from 0 (pill) to 1 (card). */
+/* The pills in the menu that stretch into a card: the music into a small player, the portrait into a
+   contact card. --p goes from 0 (pill) to 1 (card), which is as high as --card. */
 .island {
   isolation: isolate;
   --p: 0;
+  --card: 186px;
   --pill: 102px;
   --isle: #fff;
   --shade: rgb(12 16 32 / 0.2);
@@ -1390,7 +1392,7 @@
   top: 0;
   left: calc(var(--x) * var(--p));
   width: calc(100% + (var(--w) - 100%) * var(--p));
-  height: calc(44px + 142px * var(--p));
+  height: calc(44px + (var(--card) - 44px) * var(--p));
   border-radius: calc(22px + 20px * var(--p));
   --solid: calc(0.6 + var(--p) * 0.4); /* the open card has text to read, so it isn't see-through */
 }
@@ -1399,6 +1401,26 @@
   inset: 24px;
   border-radius: 24px;
   box-shadow: 0 22px 60px 26px var(--shade);
+}
+.profile {
+  --card: 312px;
+}
+.profile-name {
+  opacity: calc(1 - var(--p) * 4);
+}
+.profile-face {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 88px;
+  height: 88px;
+  transform-origin: 0 0;
+  transform: translate(
+      calc(6px + (var(--x) + (var(--w) - 88px) / 2 - 6px) * var(--p)),
+      calc(6px + 16px * var(--p))
+    )
+    scale(calc(0.3637 + 0.6363 * var(--p)));
+  pointer-events: none;
 }
 .island-disc,
 .island-bars {
@@ -1476,10 +1498,10 @@
   top: 0;
   left: var(--x);
   width: var(--w);
-  height: 186px;
+  height: var(--card);
   /* Cut to the outline of the skin while it grows, so nothing shows outside it. */
   clip-path: inset(
-    0 calc((var(--x) + var(--w) - var(--pill)) * (1 - var(--p))) calc(142px * (1 - var(--p)))
+    0 calc((var(--x) + var(--w) - var(--pill)) * (1 - var(--p))) calc((var(--card) - 44px) * (1 - var(--p)))
       calc(var(--x) * (var(--p) - 1)) round calc(22px + 20px * var(--p))
   );
 }

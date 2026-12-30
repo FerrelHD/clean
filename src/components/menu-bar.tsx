@@ -10,11 +10,9 @@ import {
   useScroll,
   useTransform,
 } from "motion/react";
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { site } from "@/data/site";
 import { langs } from "@/lib/i18n";
 import { lens } from "@/lib/lens";
 import { tracks } from "@/lib/music";
@@ -22,6 +20,7 @@ import { pageFrame } from "@/lib/page-frame";
 import { beatAt, cues } from "@/lib/timeline";
 import { MusicIsland } from "./music-island";
 import { useNow, useOS } from "./os-provider";
+import { ProfileCard } from "./profile-card";
 
 const pill = "glass flex h-11 items-center rounded-full";
 
@@ -112,19 +111,7 @@ export function MenuBar() {
     >
       <motion.div className="absolute top-0 left-0 h-[3px] bg-accent" style={{ width }} />
 
-      <button
-        ref={lens}
-        type="button"
-        aria-label={t.home}
-        onClick={() => {
-          setAim(null);
-          goTo("top");
-        }}
-        className={`${pill} group gap-2 p-1.5 sm:pr-4`}
-      >
-        <Avatar className="size-8" />
-        <span className="hidden text-[15px] font-semibold sm:inline">{site.name}</span>
-      </button>
+      <ProfileCard visible={visible} />
 
       <div className="relative z-1 flex gap-2 lg:absolute lg:left-1/2 lg:-translate-x-1/2">
         <nav ref={lens} data-words={words} onPointerLeave={() => setOver(null)} className={`nav ${pill} relative isolate p-1`}>
@@ -216,22 +203,6 @@ export function MenuBar() {
       </div>
     </header>
     </motion.div>
-  );
-}
-
-/** The thinking face, which smiles when its `group` is hovered. */
-export function Avatar({ className = "", happy = false }: { className?: string; happy?: boolean }) {
-  return (
-    <span className={`relative block shrink-0 overflow-hidden rounded-full ${className}`}>
-      <Image src={site.photo} alt="" fill sizes="160px" loading="eager" />
-      <Image
-        src={site.smile}
-        alt=""
-        fill
-        sizes="160px"
-        className={`transition-opacity duration-300 group-hover:opacity-100 ${happy ? "" : "opacity-0"}`}
-      />
-    </span>
   );
 }
 

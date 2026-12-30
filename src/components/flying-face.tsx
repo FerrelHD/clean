@@ -5,7 +5,7 @@ import { useLayoutEffect, useRef } from "react";
 import { bootLeft } from "@/lib/timeline";
 import { bootBox, slotRect, useBox } from "@/lib/use-box";
 import { AppIcon } from "./icons";
-import { Avatar } from "./menu-bar";
+import { Avatar } from "./avatar";
 import { useOS } from "./os-provider";
 
 type Phase = ReturnType<typeof useOS>["phase"];

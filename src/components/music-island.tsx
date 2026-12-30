@@ -1,31 +1,16 @@
 "use client";
 
 import { FastForward, MoveDiagonal2, Pause, Play, Rewind } from "lucide-react";
-import { animate, motion, useMotionValue, useReducedMotion } from "motion/react";
+import { animate, motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { lens } from "@/lib/lens";
 import { tracks } from "@/lib/music";
+import { row, shade, useIsland } from "@/lib/use-island";
 import { useOS } from "./os-provider";
 import { Seek } from "./seek";
 
 const WIDTH = 372;
-const EDGE = 12;
 const TURN = 100; // degrees a second
-
-const grow = { type: "spring", visualDuration: 0.6, bounce: 0.2 } as const;
-
-/** One row of the card. Rows drop in one after another, and leave together at once. */
-const row = (order: number) => ({
-  shut: { opacity: 0, y: -10, transition: { opacity: { duration: 0.07 }, y: { duration: 0.16 } } },
-  open: {
-    opacity: 1,
-    y: 0,
-    transition: {
-      opacity: { duration: 0.18, delay: 0.11 + order * 0.04 },
-      y: { type: "spring", visualDuration: 0.45, bounce: 0.25, delay: 0.11 + order * 0.04 },
-    },
-  },
-}) as const;
 
 /**
  * The music pill in the menu bar. It is one shape: pressing it stretches the pill into a small
@@ -35,82 +20,22 @@ const row = (order: number) => ({
 export function MusicIsland({ visible }: { visible: boolean }) {
   const { t, music, atHome, goTo, openApp } = useOS();
   const calm = useReducedMotion();
-  const [open, setOpen] = useState(false);
+  const { open, tap, show, hide, box } = useIsland(visible, WIDTH);
   const [used, setUsed] = useState(false);
-  const [place, setPlace] = useState({ x: 0, w: WIDTH });
-  const root = useRef<HTMLDivElement>(null);
-  const tap = useRef<HTMLButtonElement>(null);
-  const toggle = useRef<HTMLButtonElement>(null);
-  const refocus = useRef(false);
-  const p = useMotionValue(0);
   const track = tracks[music.index];
-
-  if (open && !visible) setOpen(false);
-
-  useEffect(() => {
-    const run = animate(p, open ? 1 : 0, calm ? { duration: 0 } : grow);
-    return () => run.stop();
-  }, [open, calm, p]);
-
-  // The card opens around the pill's centre, but never past the edge of the screen.
-  const measure = () => {
-    const pill = root.current!.getBoundingClientRect();
-    const room = document.documentElement.clientWidth;
-    const w = Math.min(WIDTH, room - EDGE * 2);
-    const left = Math.min(room - EDGE - w, Math.max(EDGE, pill.x + pill.width / 2 - w / 2));
-    setPlace({ x: left - pill.x, w });
-  };
-
-  useEffect(() => {
-    if (!open) {
-      // Only after Escape, and only now: the pill can't take focus while the card is open.
-      if (refocus.current) tap.current?.focus({ preventScroll: true });
-      refocus.current = false;
-      return;
-    }
-    toggle.current?.focus({ preventScroll: true });
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      e.stopPropagation(); // it would also close the project underneath
-      refocus.current = true;
-      setOpen(false);
-    };
-    window.addEventListener("keydown", onKey, true);
-    window.addEventListener("resize", measure);
-    return () => {
-      window.removeEventListener("keydown", onKey, true);
-      window.removeEventListener("resize", measure);
-    };
-  }, [open]);
 
   const press = (act: () => void) => (e: React.MouseEvent<HTMLButtonElement>) => {
     act();
     if (!calm) animate(e.currentTarget, { scale: [1, 0.87, 1.02, 1] }, { duration: 0.45, times: [0, 0.3, 0.8, 1] });
   };
-  const state = open ? "open" : "shut";
   const Icon = music.playing ? Pause : Play;
   const key = "grid size-[50px] place-items-center rounded-full transition-colors hover:bg-ink/8";
 
   return (
-    <motion.div
-      ref={root}
-      className="island relative h-11 w-11 max-[359px]:hidden sm:w-[102px]"
-      style={{ "--p": p, "--x": `${place.x}px`, "--w": `${place.w}px` } as React.CSSProperties}
-      initial={false}
-      animate={state}
-      onBlur={(e) => {
-        if (open && e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setOpen(false);
-      }}
-    >
-      {open && <span className="island-away" onClick={() => setOpen(false)} />}
+    <motion.div {...box} className="island relative h-11 w-11 max-[359px]:hidden sm:w-[102px]">
+      {open && <span className="island-away" onClick={hide} />}
       <span className="island-skin">
-        <motion.span
-          className="island-shade"
-          variants={{
-            shut: { opacity: 0, transition: { duration: 0.16 } },
-            open: { opacity: 1, transition: { duration: 0.26 } },
-          }}
-        />
+        <motion.span className="island-shade" variants={shade} />
         <span ref={lens} className="glass absolute inset-0 rounded-[inherit]" />
       </span>
       <button
@@ -121,9 +46,8 @@ export function MusicIsland({ visible }: { visible: boolean }) {
         aria-label={`${t.music}: ${track.title}, ${track.artist}`}
         data-cursor={t.cursor.open}
         onClick={() => {
-          measure();
           setUsed(true);
-          setOpen(true);
+          show();
         }}
         className="absolute inset-0 rounded-full"
       />
@@ -144,7 +68,7 @@ export function MusicIsland({ visible }: { visible: boolean }) {
             <Rewind className="size-[25px] fill-current" />
           </button>
           <button
-            ref={toggle}
+            data-first
             type="button"
             aria-label={music.playing ? t.pause : t.play}
             data-cursor={music.playing ? t.cursor.pause : t.cursor.play}
@@ -161,7 +85,7 @@ export function MusicIsland({ visible }: { visible: boolean }) {
             aria-label={t.openPlayer}
             data-cursor={t.cursor.open}
             onClick={() => {
-              setOpen(false);
+              hide();
               if (atHome) goTo("work");
               openApp("music");
             }}

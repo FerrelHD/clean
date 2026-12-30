@@ -8,7 +8,7 @@ import { lens } from "@/lib/lens";
 import { bootBox, slotRect, useBox, useSkipped, type Box } from "@/lib/use-box";
 import { springs } from "@/lib/use-cue";
 import { Spidey, useOpenCard } from "./spidey";
-import { Avatar } from "./menu-bar";
+import { Avatar } from "./avatar";
 import { useOS } from "./os-provider";
 import { Words } from "./words";
 

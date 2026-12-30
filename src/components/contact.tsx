@@ -1,5 +1,5 @@
 import { site } from "@/data/site";
-import { Avatar } from "./menu-bar";
+import { Avatar } from "./avatar";
 
 /**
  * The avatar, name and status shown at the top of a conversation. With `borrowed`, the
