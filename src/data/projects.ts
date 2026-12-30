@@ -2,7 +2,7 @@ import type { Lang } from "@/lib/i18n";
 import { logos, type LogoId } from "./logos";
 import data from "./projects.json";
 
-export type Kind = "web" | "creative" | "ml" | "games";
+export type Kind = "web" | "creative" | "games";
 
 export type Project = {
   slug: string;
@@ -17,7 +17,7 @@ export type Project = {
 };
 
 export const projects = data as Project[];
-export const kinds: Kind[] = ["web", "creative", "ml", "games"];
+export const kinds: Kind[] = ["web", "creative", "games"];
 /** Whether a project lists this technology, in any version: "React 19" is React. */
 export const uses = (p: Project, id: LogoId) => p.tech.some((name) => name.startsWith(logos[id].name.split(" ")[0]));
 export const getProject = (slug: string) => projects.find((p) => p.slug === slug);
@@ -56,10 +56,6 @@ const lines: Record<string, Record<Lang, string>> = {
     en: "Pre-orders for a home bakery, from picking a box to tracking it",
     id: "Pre-order untuk toko roti rumahan, dari pilih isi kotak sampai lacak pesanan",
   },
-  "student-life": {
-    en: "Tasks, schedules and focus timers in one app that works offline",
-    id: "Tugas, jadwal, dan timer fokus dalam satu aplikasi yang jalan offline",
-  },
   "planet-delivery": {
     en: "A retro 3D game about a small courier on tiny round planets",
     id: "Game 3D retro tentang kurir kecil di planet-planet mungil",
@@ -67,10 +63,6 @@ const lines: Record<string, Record<Lang, string>> = {
   "charles-leclerc": {
     en: "A Formula 1 page with a tachometer that revs as you scroll",
     id: "Halaman Formula 1 dengan takometer yang ikut naik saat di-scroll",
-  },
-  "stock-prediction": {
-    en: "A dashboard that forecasts stock moves with machine learning",
-    id: "Dashboard yang memprediksi gerak saham dengan machine learning",
   },
   "street-rush": {
     en: "A fast 3D endless runner for your phone",

@@ -1,6 +1,6 @@
 "use client";
 
-import { AppWindow as WindowIcon, Boxes, BrainCircuit, LayoutGrid, Palette, Search, X } from "lucide-react";
+import { AppWindow as WindowIcon, Boxes, LayoutGrid, Palette, Search, X } from "lucide-react";
 import { AnimatePresence, motion, useMotionValueEvent, useReducedMotionConfig } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
@@ -17,7 +17,6 @@ const icons = {
   all: LayoutGrid,
   web: WindowIcon,
   creative: Palette,
-  ml: BrainCircuit,
   games: Boxes,
 };
 

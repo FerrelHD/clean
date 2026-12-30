@@ -21,10 +21,8 @@ const covers: Record<string, [number, number]> = {
   chemicvll: [1600, 800],
   tactiq: [1600, 778],
   "fersya-bakery": [1600, 800],
-  "student-life": [1600, 851],
   "planet-delivery": [1280, 720],
   "charles-leclerc": [1600, 850],
-  "stock-prediction": [1024, 542],
   "street-rush": [1380, 776],
   "gunung-gede": [1532, 842],
 };
@@ -70,7 +68,6 @@ const more: Record<string, Omit<Photo, "src" | "slug">[]> = {
     { ...wide, caption: { en: "A box picked by mood", id: "Kotak pilihan sesuai mood" } },
     { ...tall, caption: { en: "The shop on a phone", id: "Tokonya di HP" } },
   ],
-  "student-life": [{ ...tall, caption: { en: "Signing in on a phone", id: "Halaman masuk di HP" } }],
   "street-rush": [
     { w: 720, h: 1280, caption: { en: "Putting the settings menu together in Unity", id: "Menyusun menu pengaturan di Unity" } },
     { w: 720, h: 1280, caption: { en: "Drawing the menus in Figma first", id: "Menggambar menunya dulu di Figma" } },

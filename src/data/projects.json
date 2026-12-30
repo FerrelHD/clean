@@ -135,23 +135,6 @@
     "live": "https://fersya-bakery.vercel.app"
   },
   {
-    "slug": "student-life",
-    "title": "Student Life",
-    "year": "2025",
-    "kind": "web",
-    "description": "Progressive Web App organizing academic schedules, coursework tracking, and productivity tools.",
-    "tech": [
-      "React 19",
-      "TypeScript",
-      "Supabase",
-      "Progressive Web App",
-      "IndexedDB",
-      "Tailwind CSS"
-    ],
-    "live": "https://ferrelhd.github.io/Student-Life/",
-    "github": "https://github.com/FerrelHD/Student-Life"
-  },
-  {
     "slug": "planet-delivery",
     "title": "Tiny Planet Delivery",
     "year": "2026",
@@ -182,22 +165,6 @@
       "Tailwind CSS"
     ],
     "live": "https://leclerc-redline.vercel.app/"
-  },
-  {
-    "slug": "stock-prediction",
-    "title": "Stock Prediction ML",
-    "year": "2024",
-    "kind": "ml",
-    "description": "Time-series machine learning model analyzing equities with predictive volatility curves and Streamlit dashboard.",
-    "tech": [
-      "Python",
-      "Streamlit",
-      "XGBoost",
-      "LightGBM",
-      "Scikit-Learn",
-      "Pandas"
-    ],
-    "github": "https://github.com/FerrelHD/Stock-Prediction-System"
   },
   {
     "slug": "street-rush",
