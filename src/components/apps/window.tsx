@@ -7,11 +7,14 @@ import { useOS } from "../os-provider";
 export function AppWindow({
   title,
   action,
+  toolbar,
   className = "",
   children,
 }: {
   title: string;
   action?: React.ReactNode;
+  /** Takes the place of the title and has the rest of the bar to itself. */
+  toolbar?: React.ReactNode;
   className?: string;
   children: React.ReactNode;
 }) {
@@ -28,8 +31,12 @@ export function AppWindow({
           onMinimize={() => app && minimizeApp(app)}
           minimizeLabel={`${t.minimize} ${title}`}
         />
-        <h2 className="absolute inset-x-20 truncate text-center text-sm font-semibold">{title}</h2>
-        <div className="ml-auto">{action}</div>
+        {toolbar ?? (
+          <>
+            <h2 className="absolute inset-x-20 truncate text-center text-sm font-semibold">{title}</h2>
+            <div className="ml-auto">{action}</div>
+          </>
+        )}
       </header>
       {children}
     </section>

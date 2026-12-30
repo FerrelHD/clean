@@ -24,12 +24,13 @@ npm run dev
 | Projects | `src/data/projects.json` |
 | Case studies, by project slug | `src/data/case-studies.json` |
 | One-line project descriptions (EN/ID) | `src/data/projects.ts` |
+| Pictures in the Photos app, with captions (EN/ID) | `src/data/photos.ts` |
 | All interface text (EN/ID) | `src/lib/i18n.ts` |
 | Length and timing of the scroll opening | `src/lib/timeline.ts` |
 | Songs, streamed as Apple Music previews | `src/lib/music.ts` |
 
 To add a project, add an entry to `projects.json` and to `case-studies.json`, a line to
-`projects.ts`, and a screenshot at `public/projects/<slug>.webp`.
+`projects.ts`, a screenshot at `public/projects/<slug>.webp`, and its size to `photos.ts`.
 
 The motion is inspired by [farhanfym](https://farhanfym.my.id).
 
