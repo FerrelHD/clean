@@ -322,7 +322,7 @@ export function MapCanvas({
           mode === "widget" ? "top-3 left-3 px-3 py-1 text-xs" : "top-4 left-4 px-4 py-2 text-sm"
         }`}
       >
-        {mode === "widget" ? site.city : PERMATA_DEPOK.name}
+        {site.city}
       </h2>
 
       {/* Widget mode: full-card click target to expand cleanly like farhanfym.my.id */}
