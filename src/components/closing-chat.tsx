@@ -1,86 +1,23 @@
 "use client";
 
 import { ArrowUp } from "lucide-react";
-import {
-  animate,
-  AnimatePresence,
-  motion,
-  useMotionValue,
-  useMotionValueEvent,
-  useReducedMotionConfig,
-  useTransform,
-  type MotionValue,
-} from "motion/react";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { AnimatePresence, motion, useMotionValueEvent, type MotionValue } from "motion/react";
+import { useEffect, useRef, useState } from "react";
 import { site } from "@/data/site";
 import { loadActivity } from "@/lib/activity";
-import type { Dict } from "@/lib/i18n";
+import { about, answer, topicLabel, topics, type Topic } from "@/lib/replies";
 import { cues, returning } from "@/lib/timeline";
 import { useCue } from "@/lib/use-cue";
 import { ReplyBubble, type Reply } from "./chat-replies";
 import { Contact } from "./contact";
 import { useOS } from "./os-provider";
+import { Sent } from "./sent";
 
 type Message = { me: true; text: string; from: DOMRect } | { me: false; reply: Reply };
-
-/** What a visitor can say with one click. Each can be said once. */
-const topics = ["github", "linkedin", "email"] as const;
-type Topic = (typeof topics)[number];
-const about: Record<Topic, Reply> = {
-  github: { kind: "card", to: "github" },
-  linkedin: { kind: "card", to: "linkedin" },
-  email: { kind: "mail" },
-};
 
 // Seconds after a message is sent: when the dots show up, and when the reply takes their place.
 const DOTS = 0.75;
 const REPLY = 1.9;
-
-/** Simple keyword replies. Anything it doesn't know is offered as an email instead. */
-function answer(asked: string, r: Dict["replies"]): Reply {
-  const has = (...words: string[]) => new RegExp(`\\b(${words.join("|")})`, "i").test(asked);
-  if (has("github", "repo")) return about.github;
-  if (has("linkedin")) return about.linkedin;
-  if (has("hire", "job", "freelance", "intern", "kerja", "magang", "loker", "rekrut"))
-    return { kind: "text", text: r.hire, then: "mail", asked };
-  if (has("email", "e-mail", "contact", "kontak")) return about.email;
-  if (has("work", "project", "portfolio", "portofolio", "karya", "proyek"))
-    return { kind: "text", text: r.work, then: "work" };
-  if (has("stack", "tech", "tool", "react", "laravel", "teknologi", "bahasa")) return { kind: "text", text: r.stack };
-  if (has("hi\\b", "hey", "hello", "halo", "hai", "hei", "hola")) return { kind: "text", text: r.hello };
-  return { kind: "text", text: r.fallback, then: "mail", asked };
-}
-
-/** Flies from where it was said, a suggestion or the text field, to its place in the chat. */
-function Sent({ text, from }: { text: string; from: DOMRect }) {
-  const ref = useRef<HTMLParagraphElement>(null);
-  const calm = useReducedMotionConfig();
-  // How much of the way is left. The offset it starts with is measured once it has its place.
-  const way = useMotionValue(0);
-  const start = useRef({ x: 0, y: 0, scale: 1 });
-  const x = useTransform(way, (w) => start.current.x * w);
-  const y = useTransform(way, (w) => start.current.y * w);
-  const scale = useTransform(way, (w) => 1 - (1 - start.current.scale) * w);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el || calm) return;
-    const box = el.parentElement!.getBoundingClientRect();
-    const at = { x: box.x + el.offsetLeft, y: box.y + el.offsetTop };
-    start.current = {
-      x: from.x + from.width / 2 - at.x - el.offsetWidth / 2,
-      y: from.y + from.height / 2 - at.y - el.offsetHeight / 2,
-      scale: Math.min(1, from.height / el.offsetHeight),
-    };
-    way.jump(1);
-    const run = animate(way, 0, { type: "spring", duration: 0.6, bounce: 0.2 });
-    return () => run.stop();
-  }, [from, calm, way]);
-  return (
-    <motion.p ref={ref} style={{ x, y, scale }} className="bubble break-words" data-me data-tail>
-      {text}
-    </motion.p>
-  );
-}
 
 /**
  * It is pinned where the desktop was. The window becomes its last bubble,
@@ -142,7 +79,7 @@ export function ClosingChat({ beat }: { beat: MotionValue<number> }) {
 
   const pick = (topic: Topic, chip: HTMLElement) => {
     if (waiting) return;
-    say(label[topic], chip.getBoundingClientRect(), about[topic]);
+    say(topicLabel[topic], chip.getBoundingClientRect(), about[topic]);
     setLeft((l) => l.filter((x) => x !== topic));
     chip.style.visibility = "hidden"; // its message carries on from here
     list.current?.focus({ preventScroll: true }); // the button is about to go
@@ -157,8 +94,6 @@ export function ClosingChat({ beat }: { beat: MotionValue<number> }) {
     const y = list.current.getBoundingClientRect().bottom - height;
     say(text, new DOMRect(x, y, Math.min(320, text.length * 11 + 40), height), answer(text, t.replies));
   };
-
-  const label: Record<Topic, string> = { github: "GitHub", linkedin: "LinkedIn", email: "Email" };
 
   return (
     <section
@@ -245,7 +180,7 @@ export function ClosingChat({ beat }: { beat: MotionValue<number> }) {
                     onClick={(e) => pick(topic, e.currentTarget)}
                     className="inline-flex h-11 items-center rounded-full bg-panel px-5 text-base font-medium text-accent-ink shadow-[0_0_0_1px_var(--line),0_4px_14px_-6px_rgb(0_0_0/.2)] transition-colors hover:bg-accent hover:text-white"
                   >
-                    {label[topic]}
+                    {topicLabel[topic]}
                   </motion.button>
                 ))}
               </motion.div>
