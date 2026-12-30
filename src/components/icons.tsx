@@ -28,6 +28,10 @@ const appIconSrc: Record<Exclude<AppIconId, "leclerc">, string> = {
   notchflow: "/icons/notchflow.webp",
 };
 
+/** Drawn, not typed: every font puts the digits somewhere else. With the line below, they are centred on 32, 32. */
+const sixteen =
+  "M18.72 20.6L24.39 17.27H29.77L24.33 39.1H19.16L23.44 21.71L17.61 25.16ZM46.33 23.54H41.22C41.39 22.21 40.27 21.38 38.77 21.38C36.55 21.38 34.33 23.77 33.16 27.82C34.77 25.77 37.16 24.71 39.66 24.71C42.89 24.71 44.77 26.99 44.77 29.71C44.77 34.88 40.05 39.38 34.33 39.38C29.89 39.38 27.27 36.66 27.27 32.66C27.27 25.16 32.72 16.99 39.94 16.99C44.11 16.99 46.61 19.38 46.33 23.54ZM36.89 28.32C38.55 28.32 39.61 29.32 39.61 30.88C39.61 33.32 37.55 35.38 35.16 35.38C33.5 35.38 32.5 34.38 32.5 32.82C32.5 30.38 34.55 28.32 36.89 28.32Z";
+
 export function AppIcon({ id, className }: { id: AppIconId; className?: string }) {
   const uid = useId();
   if (id !== "leclerc") {
@@ -56,32 +60,9 @@ export function AppIcon({ id, className }: { id: AppIconId; className?: string }
         </linearGradient>
       </defs>
       <rect x="4" y="4" width="56" height="56" rx="13.5" fill={`url(#${bg})`} />
-      <text
-        x="31"
-        y="43.5"
-        textAnchor="middle"
-        fontSize="30"
-        fontWeight="800"
-        fontStyle="italic"
-        letterSpacing="-2"
-        fill="#6b0005"
-        opacity=".32"
-      >
-        16
-      </text>
-      <text
-        x="31"
-        y="42"
-        textAnchor="middle"
-        fontSize="30"
-        fontWeight="800"
-        fontStyle="italic"
-        letterSpacing="-2"
-        fill="#fff"
-      >
-        16
-      </text>
-      <rect x="20" y="47.5" width="24" height="2.4" rx="1.2" fill="#ffd60a" />
+      <path d={sixteen} transform="translate(0 1.5)" fillRule="evenodd" fill="#6b0005" opacity=".32" />
+      <path d={sixteen} fillRule="evenodd" fill="#fff" />
+      <rect x="20" y="44.6" width="24" height="2.4" rx="1.2" fill="#ffd60a" />
       <rect
         x="4.5"
         y="4.5"
