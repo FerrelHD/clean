@@ -18,7 +18,7 @@ import { journey, stack } from "@/data/site";
 import { useGenie } from "@/lib/genie";
 import { lens } from "@/lib/lens";
 import { tracks } from "@/lib/music";
-import { cues, fitDesk } from "@/lib/timeline";
+import { cues, fitDesk, returning } from "@/lib/timeline";
 import { slotRect } from "@/lib/use-box";
 import { useCue } from "@/lib/use-cue";
 import { Maps } from "./apps/maps";
@@ -77,11 +77,12 @@ function AppFrame({ id, instant }: { id: keyof typeof apps; instant: boolean }) 
 
 export function Desktop({ beat }: { beat: MotionValue<number> }) {
   const { app, open, minimized, openApp, closeApp, minimizeApp, resetWindows, atHome } = useOS();
-  const [on, setOn] = useState(false);
+  const [on, setOn] = useState<false | "played" | "at once">(false);
   useMotionValueEvent(beat, "change", (b) => {
     const active = b >= cues.desk && b < cues.chat;
-    if (active === on) return;
-    setOn(active);
+    if (active === Boolean(on)) return;
+    const back = returning();
+    setOn(active && (back ? "at once" : "played"));
     // Only on the way out: an app picked on the phone is already open on the way in.
     if (!active) resetWindows();
   });
@@ -117,7 +118,8 @@ export function Desktop({ beat }: { beat: MotionValue<number> }) {
         ref={root}
         id="desk"
         data-scene
-        data-on={on}
+        data-on={Boolean(on)}
+        data-at-once={on === "at once" || undefined}
         className="desk relative z-20 px-3 pt-20 lg:flex lg:flex-col lg:px-4 lg:pt-22 lg:pb-5"
       >
         {/* The widgets grow with the screen, up to a point. Laptops keep them narrow, for the window's sake. */}

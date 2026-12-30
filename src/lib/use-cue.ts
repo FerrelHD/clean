@@ -1,5 +1,6 @@
 import { animate, useMotionValue, useReducedMotionConfig, type MotionValue } from "motion/react";
 import { useEffect } from "react";
+import { returning } from "./timeline";
 
 /** Shared spring physics tuned by role: snappy press, bouncy reveal, controlled settle. */
 export const springs = {
@@ -44,7 +45,7 @@ export function useCue(
       const next = b >= from && b < to;
       if (next === on) return;
       on = next;
-      if (calm) value.jump(on ? 1 : 0);
+      if (calm || returning()) value.jump(on ? 1 : 0);
       else if (!on && b >= to && covered !== undefined) animate(value, 0, { duration: 0, delay: covered });
       else
         animate(

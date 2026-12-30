@@ -3,7 +3,7 @@
 import { animate, motion, useMotionValue, useReducedMotionConfig, useTransform, type MotionValue } from "motion/react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { site } from "@/data/site";
-import { bootLeft, cues } from "@/lib/timeline";
+import { bootLeft, cues, returning } from "@/lib/timeline";
 import { lens } from "@/lib/lens";
 import { bootBox, slotRect, useBox, useSkipped, type Box } from "@/lib/use-box";
 import { springs } from "@/lib/use-cue";
@@ -109,7 +109,8 @@ export function Morph({
       const start = measure(page, "hey");
       if (start) jump(start);
     }
-    const emerging = spot === "typing" && from === "hey" && !calm;
+    const still = calm || returning();
+    const emerging = spot === "typing" && from === "hey" && !still;
     const under = emerging && measure(page, "hey");
     if (under) {
       // On a phone the reply starts below the first message. Stay clear of it.
@@ -118,10 +119,10 @@ export function Morph({
     }
     line.jump(under ? under.y + under.h : -1);
     const popping = spot === "typing" && from !== "photo" && !emerging;
-    if (popping || !from || calm) jump(to);
+    if (popping || !from || still) jump(to);
     opacity.jump(1);
 
-    const wait = from || calm ? 0 : bootLeft();
+    const wait = from || still ? 0 : bootLeft();
     const at = spot === "note" && wait && slotRect("note-face", page.parentElement?.querySelector(".lock") || page);
     if (at) {
       // The portrait lands here first, see flying-face.tsx. Then the notification opens around it.
@@ -154,11 +155,11 @@ export function Morph({
     }
 
     let delay = 0;
-    if (!from && spot === "photo" && !calm) {
+    if (!from && spot === "photo" && !still) {
       // Take over from the loading picture, which sits in the middle of the screen.
       jump(bootBox(page));
       delay = wait;
-    } else if (!from || calm) return land(spot);
+    } else if (!from || still) return land(spot);
     if (popping) {
       const pop = animate(scale, [0.4, 1], springs.pop);
       return () => pop.complete();

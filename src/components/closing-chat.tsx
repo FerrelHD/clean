@@ -15,7 +15,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { site } from "@/data/site";
 import { loadActivity } from "@/lib/activity";
 import type { Dict } from "@/lib/i18n";
-import { cues } from "@/lib/timeline";
+import { cues, returning } from "@/lib/timeline";
 import { useCue } from "@/lib/use-cue";
 import { ReplyBubble, type Reply } from "./chat-replies";
 import { Contact } from "./contact";
@@ -91,8 +91,11 @@ export function ClosingChat({ beat }: { beat: MotionValue<number> }) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [draft, setDraft] = useState("");
   const list = useRef<HTMLDivElement>(null);
-  const [on, setOn] = useState(false);
-  useMotionValueEvent(beat, "change", (b) => setOn(b >= cues.chat));
+  const [on, setOn] = useState<false | "played" | "at once">(false);
+  useMotionValueEvent(beat, "change", (b) => {
+    const back = returning();
+    setOn((was) => b >= cues.chat && (was || (back ? "at once" : "played")));
+  });
   // The paper is there before the window shrinks, so the wallpaper never shows around it.
   const paper = useCue(beat, cues.chat, { delay: 0.08, duration: 0.28, bounce: 0, back: 0.3 });
   // The rest comes in as the last bubble lands, and is out of the way at once when that grows again.
@@ -161,7 +164,7 @@ export function ClosingChat({ beat }: { beat: MotionValue<number> }) {
     <section
       id="chat"
       data-scene
-      data-on={on}
+      data-on={Boolean(on)}
       className="closing relative z-10 flex h-svh min-h-136 flex-col pb-6"
     >
       <motion.div
@@ -237,7 +240,7 @@ export function ClosingChat({ beat }: { beat: MotionValue<number> }) {
                       bounce: 0.35,
                       duration: 0.5,
                       // The first time they wait for the rest of the chat to come in.
-                      delay: on ? (messages.length ? 0 : landed + 0.25) + i * 0.08 : 0,
+                      delay: on ? (messages.length || on === "at once" ? 0 : landed + 0.25) + i * 0.08 : 0,
                     }}
                     onClick={(e) => pick(topic, e.currentTarget)}
                     className="inline-flex h-11 items-center rounded-full bg-panel px-5 text-base font-medium text-accent-ink shadow-[0_0_0_1px_var(--line),0_4px_14px_-6px_rgb(0_0_0/.2)] transition-colors hover:bg-accent hover:text-white"

@@ -96,8 +96,14 @@ const QUICK = 0.12; // each mood that is still to come
 const SMILE = 0.2; // the happy one before the last
 const BOOT = 0.62; // from the last mood until the portrait takes off
 
+const BACK = 0.15; // for a reload further down, which only needs the page to be in place
+
+/** The layout's script marks a reload that goes back to a place further down. */
+const wentBack = () => document.documentElement.classList.contains("unlocked");
+
 /** The moods that are still to come when the page is ready, and when each one starts. */
 export const bootEnding = (boot: HTMLElement) => {
+  if (wentBack()) return [{ face: 5, from: BACK }]; // out of sight, see globals.css
   const at = Number(boot.querySelector(".boot-faces")?.getAnimations()[0]?.currentTime ?? 0) / 1000;
   const seen = Math.floor(at / MOOD);
   const moods = [seen % 4];
@@ -128,6 +134,15 @@ export const bootLeft = () => {
   // An animation only knows the time of the last frame, which is long ago while the page gets going.
   const late = performance.now() - Number(document.timeline.currentTime ?? performance.now());
   return Math.max(0, bootWait(boot) + BOOT - (at + late) / 1000);
+};
+
+let settled = false;
+/** Whether a reload is still going back to its place, behind the plain loading screen. Everything
+    is put where it belongs then, instead of playing how it got there. */
+export const returning = () => {
+  if (settled || !wentBack()) return false;
+  settled = !document.documentElement.classList.contains("hold") && !bootLeft();
+  return !settled;
 };
 
 /** Does heavy work `seconds` after the loading screen let go, or at once if that was long ago. */

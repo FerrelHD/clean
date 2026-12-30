@@ -434,6 +434,10 @@
     transition-delay: calc(1.34s + var(--i, 0) * 0.07s);
   }
 }
+/* After a reload the desktop is there at once, and so are they. */
+.desk[data-on="true"][data-at-once] :is(.row-in, .line-in) {
+  transition: none;
+}
 
 /* A window on its way into the dock, cut into strips. See genie.ts. */
 .genie {
@@ -1144,8 +1148,8 @@
 /*
  * The loading screen, see boot.tsx. The moods follow each other for as long as the page is on "hold"
  * (see layout.tsx). After the last one, which comes in `--wait`, the white clears. The portrait then
- * goes, and the same one below it takes off: into the notification, or into the headline when a
- * reload skips the lock screen. timeline.ts has the same times.
+ * goes, and the same one below it takes off into the notification. A reload that skips the
+ * lock screen goes without it. timeline.ts has the same times.
  */
 .boot {
   animation: boot-stay 0.9s var(--wait, 0s) steps(1, end) forwards;
@@ -1161,6 +1165,10 @@
 .unlocked .boot::before,
 .boot[data-plain="true"]::before {
   background: var(--bg);
+}
+/* Further down there is nothing for the portrait to land on, so the page just fades in. */
+.unlocked .boot-face {
+  visibility: hidden;
 }
 .boot-face {
   background: var(--red); /* until the picture is there */

@@ -10,7 +10,7 @@ import {
 } from "motion/react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { holdPage } from "@/lib/smooth-scroll";
-import { cues, PULL, scenes, scrollAt } from "@/lib/timeline";
+import { cues, PULL, returning, scenes, scrollAt } from "@/lib/timeline";
 import { slotRect, useBox, useSkipped, type Box } from "@/lib/use-box";
 import { springs, useCue } from "@/lib/use-cue";
 import { useWide } from "@/lib/use-wide";
@@ -365,7 +365,7 @@ export function WindowMorph({ beat, folderBeat }: { beat: MotionValue<number>; f
     const to = measure(root, spot, wide);
     const still = from === "away" && place !== "window" && place !== "bubble";
     // From the hero, the paragraph's own card is still on its way. See morph.tsx.
-    if (!to || !from || from === place || place === "away" || still || calm) {
+    if (!to || !from || from === place || place === "away" || still || calm || returning()) {
       if (to) box.jump(to);
       shut.jump(spot === "window" || spot === "bubble" ? 1 : 0);
       stand.jump(shut.get() ? 0 : 1);
