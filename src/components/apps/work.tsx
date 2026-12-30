@@ -4,10 +4,11 @@ import { AppWindow as WindowIcon, Boxes, BrainCircuit, LayoutGrid, Palette, Sear
 import { AnimatePresence, motion, useMotionValueEvent, useReducedMotionConfig } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { kinds, projectLine, projects, type Kind } from "@/data/projects";
 import { packed } from "../folder";
 import { TrafficLights } from "../icons";
+import { fitDesk } from "@/lib/timeline";
 import { useWide } from "@/lib/use-wide";
 import { useOS } from "../os-provider";
 
@@ -21,6 +22,11 @@ const icons = {
 
 const easeOut = [0.22, 1, 0.36, 1] as const;
 
+/** How the projects that stay glide to their new places. */
+const glide = { type: "spring", visualDuration: 0.42, bounce: 0.18 } as const;
+const away = { opacity: 0, scale: 0.8 };
+const none = { duration: 0 };
+
 export function Work() {
   const { t, lang, minimizeApp } = useOS();
   const wide = useWide();
@@ -28,16 +34,27 @@ export function Work() {
   const [kind, setKind] = useState<Kind | "all">("all");
   const [query, setQuery] = useState("");
   const scroller = useRef<HTMLDivElement>(null);
+  const row = useRef<HTMLDivElement>(null);
   const q = query.trim().toLowerCase();
   const shown = projects.filter(
     (p) =>
       (kind === "all" || p.kind === kind) &&
       `${p.title} ${projectLine(p, lang)} ${p.tech.join(" ")} ${p.year}`.toLowerCase().includes(q),
   );
+  // The desktop is as tall as the list on small screens, and would be out of place until its observer
+  // sees the change. The projects are measured before that, and would come flying from far away.
+  useLayoutEffect(fitDesk, [kind, q]);
   const label = (k: Kind | "all") => (k === "all" ? t.all : t.kinds[k]);
+  // Nobody sees it start afresh in the folder, and the cards need its places right after.
+  const still = calm || packed.get() === 1;
   const selectKind = (next: Kind | "all") => {
     setKind(next);
-    scroller.current?.scrollTo({ top: 0 });
+    scroller.current!.scrollTo({ top: 0 });
+    const tab = row.current!.querySelector<HTMLElement>(`[data-kind=${next}]`)!;
+    row.current!.scrollTo({
+      left: tab.offsetLeft - (row.current!.clientWidth - tab.offsetWidth) / 2,
+      behavior: still ? "instant" : "smooth",
+    });
   };
   // The cards that come out of the folder are the first projects, so those must be in view again.
   useMotionValueEvent(packed, "change", (away) => {
@@ -64,7 +81,7 @@ export function Work() {
           />
         </div>
         <h2 className="px-4 pt-4 text-2xl font-semibold lg:hidden">{t.folder}</h2>
-        <div className="flex gap-1 overflow-x-auto p-3 [scrollbar-width:none] lg:flex-col lg:p-0">
+        <motion.div ref={row} layoutScroll className="flex gap-1 overflow-x-auto p-3 [scrollbar-width:none] lg:flex-col lg:p-0">
           {(["all", ...kinds] as const).map((k) => {
             const Icon = icons[k];
             const count = k === "all" ? projects.length : projects.filter((p) => p.kind === k).length;
@@ -72,6 +89,7 @@ export function Work() {
             return (
               <button
                 key={k}
+                data-kind={k}
                 type="button"
                 aria-pressed={active}
                 onClick={() => selectKind(k)}
@@ -90,7 +108,7 @@ export function Work() {
               </button>
             );
           })}
-        </div>
+        </motion.div>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -126,18 +144,22 @@ export function Work() {
             />
           </label>
         </div>
-        <div ref={scroller} data-list className="lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.ul
-              key={kind}
-              initial={calm ? false : { opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={calm ? undefined : { opacity: 0, y: -6 }}
-              transition={{ duration: 0.18, ease: easeOut }}
-              className="grid grid-cols-2 items-stretch gap-x-3.5 gap-y-6 p-4 pt-1 pb-28 lg:grid-cols-3 lg:content-start lg:gap-x-5 lg:gap-y-6 lg:pb-6"
-            >
+        <motion.div ref={scroller} layoutScroll data-list className="lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
+          <ul className="relative grid grid-cols-2 items-stretch gap-x-3.5 gap-y-6 p-4 pt-1 pb-28 lg:grid-cols-3 lg:content-start lg:gap-x-5 lg:gap-y-6 lg:pb-6">
+            {/* What fits glides to its new place, what doesn't shrinks away, and what is new grows in. */}
+            <AnimatePresence mode="popLayout" initial={false}>
               {shown.map((p, i) => (
-                <li key={p.slug} data-project={p.slug} className="project-item flex">
+                <motion.li
+                  key={p.slug}
+                  layout="position"
+                  layoutDependency={`${kind} ${q}`}
+                  initial={away}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ ...away, transition: still ? none : { duration: 0.2, ease: easeOut } }}
+                  transition={still ? none : { ...glide, opacity: { duration: 0.2, delay: 0.06 } }}
+                  data-project={p.slug}
+                  className="project-item flex"
+                >
                   <Link
                     href={`/${lang}/work/${p.slug}`}
                     scroll={false}
@@ -166,16 +188,23 @@ export function Work() {
                       <span className="rounded-full bg-chip px-2.5 py-1 tabular-nums max-sm:hidden">{p.year}</span>
                     </p>
                   </Link>
-                </li>
+                </motion.li>
               ))}
               {!shown.length && (
-                <li role="status" className="col-span-full py-16 text-center text-soft">
+                <motion.li
+                  key="none"
+                  role="status"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1, transition: still ? none : { duration: 0.2, delay: 0.12 } }}
+                  exit={{ opacity: 0, transition: still ? none : { duration: 0.1 } }}
+                  className="col-span-full py-16 text-center text-soft"
+                >
                   {t.noResults}
-                </li>
+                </motion.li>
               )}
-            </motion.ul>
-          </AnimatePresence>
-        </div>
+            </AnimatePresence>
+          </ul>
+        </motion.div>
       </div>
     </section>
   );
