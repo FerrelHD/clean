@@ -94,9 +94,9 @@ export function ClosingChat({ beat }: { beat: MotionValue<number> }) {
   const list = useRef<HTMLDivElement>(null);
   const [on, setOn] = useState(false);
   useMotionValueEvent(beat, "change", (b) => setOn(b >= cues.chat));
-  // On small screens the window is as wide as the screen, so the paper just comes in over it.
+  // On small screens the window is first a card on the wallpaper, and the paper comes in as that shrinks.
   const wide = useWide();
-  const paper = useCue(beat, cues.chat, { delay: wide ? 0.26 : 0.08, duration: wide ? 0.45 : 0.3, bounce: 0, linger: wide ? 0 : 0.1 });
+  const paper = useCue(beat, cues.chat, { delay: wide ? 0.26 : 0.46, duration: wide ? 0.45 : 0.4, bounce: 0, linger: wide ? 0 : 0.1 });
   const head = useCue(beat, cues.chat, { delay: 0.7 });
   const first = useCue(beat, cues.chat, { delay: 0.86, bounce: 0.3 });
   const rest = useCue(beat, cues.chat, { delay: 1.12 });
