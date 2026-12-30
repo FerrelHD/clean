@@ -131,10 +131,11 @@ export function useGenie(
     if (morph || win.h > innerHeight * 1.2) {
       el.style.transformOrigin = "50% 50%";
       el.style.visibility = "";
-      // Only on the way back: the map may have been moved, so it can't just turn into its target.
-      const fade = !morph ? 0.2 : minimized ? 0.08 : 0;
       draw = (p) => {
-        const t = morph ? p : smooth(p);
+        // Back in its place it doesn't go past it, but is squeezed a little and springs back. That
+        // way it bounces as much on every screen, however far it came.
+        const t = morph ? Math.min(p, 1) : smooth(p);
+        const squeeze = morph ? 1 - Math.max(p - 1, 0) * 1.2 : 1;
         const w = mix(win.w, end.w, t);
         const h = mix(win.h, end.h, t);
         const s = Math.max(w / win.w, h / win.h);
@@ -143,12 +144,11 @@ export function useGenie(
         // Cut down to that shape around the middle, which is where the pin on the map is.
         const cutX = (win.w - w / s) / 2;
         const cutY = (win.h - h / s) / 2;
-        el.style.transform = `translate(${x}px, ${y}px) scale(${s})`;
+        el.style.transform = `translate(${x}px, ${y}px) scale(${s * squeeze})`;
         el.style.clipPath = `inset(${cutY}px ${cutX}px round ${24 / s}px)`;
-        const gone = fade ? clamp((p - 1 + fade) / fade) : 0;
-        el.style.opacity = String(1 - gone);
+        el.style.opacity = morph ? "1" : String(1 - clamp((p - 0.8) / 0.2));
         if (!morph) return;
-        icon.style.opacity = gone ? "" : "0";
+        icon.style.opacity = "0";
         el.style.setProperty("--unscale", String(1 / s));
         el.style.setProperty("--cut-x", `${cutX}px`);
         el.style.setProperty("--cut-y", `${cutY}px`);
@@ -172,7 +172,7 @@ export function useGenie(
       let current = true;
       const run = animate(from, to, {
         ...(morph
-          ? { type: "spring", visualDuration: SECONDS, bounce: 0.2 }
+          ? { type: "spring", ...(minimized ? { visualDuration: 0.45, bounce: 0.4 } : { visualDuration: SECONDS, bounce: 0.2 }) }
           : // The easing is in how each row moves.
             { duration: SECONDS * Math.max(0.35, Math.abs(to - from)), ease: "linear" }),
         onUpdate: (p) => {
@@ -180,15 +180,26 @@ export function useGenie(
           draw(p);
         },
       });
-      run.then(() => {
+      const finish = () => {
         if (!current) return;
         settle();
         clear();
-      });
+      };
       stop = () => {
         current = false;
         run.stop();
       };
+      run.then(() => {
+        if (!current || !morph || !minimized) return finish();
+        // The map may have been moved, so it dissolves into its target instead of just turning into it.
+        icon.style.opacity = "";
+        const fade = animate(1, 0, { duration: 0.15, onUpdate: (o) => (el.style.opacity = String(o)) });
+        stop = () => {
+          current = false;
+          fade.stop();
+        };
+        fade.then(finish);
+      });
     };
     // The first picture of the strips is the slow one. The clock only starts once it is up.
     let frame = requestAnimationFrame(() => (frame = requestAnimationFrame(start)));
