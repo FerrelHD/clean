@@ -17,7 +17,6 @@ import { loadActivity } from "@/lib/activity";
 import type { Dict } from "@/lib/i18n";
 import { cues } from "@/lib/timeline";
 import { useCue } from "@/lib/use-cue";
-import { useWide } from "@/lib/use-wide";
 import { ReplyBubble, type Reply } from "./chat-replies";
 import { Contact } from "./contact";
 import { useOS } from "./os-provider";
@@ -94,12 +93,13 @@ export function ClosingChat({ beat }: { beat: MotionValue<number> }) {
   const list = useRef<HTMLDivElement>(null);
   const [on, setOn] = useState(false);
   useMotionValueEvent(beat, "change", (b) => setOn(b >= cues.chat));
-  // On small screens the window shrinks over the wallpaper first, and the paper comes in towards the end.
-  const wide = useWide();
-  const paper = useCue(beat, cues.chat, { delay: wide ? 0.26 : 0.4, duration: wide ? 0.45 : 0.4, bounce: 0, linger: wide ? 0 : 0.1 });
-  const head = useCue(beat, cues.chat, { delay: 0.7 });
-  const first = useCue(beat, cues.chat, { delay: 0.86, bounce: 0.3 });
-  const rest = useCue(beat, cues.chat, { delay: 1.12 });
+  // The paper is there before the window shrinks, so the wallpaper never shows around it.
+  const paper = useCue(beat, cues.chat, { delay: 0.08, duration: 0.28, bounce: 0, back: 0.3 });
+  // The rest comes in as the last bubble lands, and is out of the way at once when that grows again.
+  const landed = 0.72;
+  const head = useCue(beat, cues.chat, { delay: landed + 0.06, back: 0.2 });
+  const first = useCue(beat, cues.chat, { delay: landed, bounce: 0.3, back: 0.2 });
+  const rest = useCue(beat, cues.chat, { delay: landed + 0.25, back: 0.2 });
   const v = (value: MotionValue<number>) => ({ "--v": value }) as React.CSSProperties;
 
   const [left, setLeft] = useState<Topic[]>([...topics]);
@@ -237,7 +237,7 @@ export function ClosingChat({ beat }: { beat: MotionValue<number> }) {
                       bounce: 0.35,
                       duration: 0.5,
                       // The first time they wait for the rest of the chat to come in.
-                      delay: on ? (messages.length ? 0 : 1.12) + i * 0.08 : 0,
+                      delay: on ? (messages.length ? 0 : landed + 0.25) + i * 0.08 : 0,
                     }}
                     onClick={(e) => pick(topic, e.currentTarget)}
                     className="inline-flex h-11 items-center rounded-full bg-panel px-5 text-base font-medium text-accent-ink shadow-[0_0_0_1px_var(--line),0_4px_14px_-6px_rgb(0_0_0/.2)] transition-colors hover:bg-accent hover:text-white"
