@@ -132,13 +132,21 @@ export function Morph({
       const delay = wait + 0.42;
       const text = root.current?.querySelector("[data-note-text]");
       const runs = fly(to, { ...springs.morph, delay });
-      runs.push(animate(opacity, 1, { duration: 0.16, delay }));
+      // The glass fades in by itself. Inside something see-through it has nothing behind it to blur,
+      // and would only frost over once that is solid.
+      const glass = root.current?.querySelector<HTMLElement>(".glass");
+      const frost = (seen: number) => {
+        if (seen > 0) opacity.jump(1);
+        glass?.style.setProperty("opacity", `${seen}`);
+      };
+      runs.push(animate(0, 1, { duration: 0.16, delay, onUpdate: frost }));
       const fade = text && animate(text, { opacity: [0, 1] }, { duration: 0.25, delay: delay + 0.22 });
       let current = true;
       Promise.all(runs).then(() => current && land(spot));
       return () => {
         current = false;
         runs.forEach((run) => run.stop());
+        glass?.style.removeProperty("opacity");
         fade?.complete();
         // React runs effects twice while developing. The second run has to start over.
         redo.current = flying.current;
