@@ -394,7 +394,8 @@
   .from-right {
     --far: 1;
     --lean: 7deg;
-    opacity: clamp(0, var(--arrive) * 5, 1);
+    /* Back to the folder nothing is left to hide behind, so they are gone before it has shrunk. */
+    opacity: clamp(0, min(var(--arrive) * 5, 1 - var(--tuck) * 2.5), 1);
     transform: translateY(calc((1 - var(--arrive)) * var(--far) * (100% + 0.75rem)))
       rotate(calc((1 - var(--arrive)) * var(--lean)));
   }
