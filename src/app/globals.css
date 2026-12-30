@@ -1076,6 +1076,58 @@
 .nav-word {
   display: none;
 }
+/* An icon gives way under the finger, and springs up filled once it is the current place. */
+.nav-icon {
+  fill: transparent;
+  transition:
+    fill 0.25s,
+    scale 0.4s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+.nav-tab:active .nav-icon {
+  scale: 0.8;
+  transition-duration: 0.1s;
+}
+.nav-tab[aria-current="true"] .nav-icon {
+  fill: color-mix(in srgb, currentcolor 24%, transparent);
+  animation: nav-pop 0.5s;
+}
+@keyframes nav-pop {
+  0% {
+    transform: none;
+  }
+  25% {
+    transform: scale(0.84);
+    animation-timing-function: ease-out;
+  }
+  60% {
+    transform: scale(1.12);
+    animation-timing-function: ease-in-out;
+  }
+}
+/* The sun sets as the moon comes up, and the other way around. */
+.theme > * {
+  transition:
+    opacity 0.2s,
+    rotate 0.5s cubic-bezier(0.3, 1.4, 0.5, 1),
+    scale 0.5s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.theme:active > * {
+  scale: 0.8;
+}
+.theme > :last-child,
+.dark .theme > :first-child {
+  opacity: 0;
+  rotate: -100deg;
+  scale: 0.3;
+}
+.dark .theme > :first-child {
+  rotate: 100deg;
+}
+.dark .theme > :last-child {
+  opacity: 1;
+  rotate: none;
+  scale: 1;
+}
 @media (min-width: 640px) {
   .nav-tab {
     min-width: 3rem;
@@ -1101,8 +1153,9 @@
   }
   .nav-icon {
     transition:
+      fill 0.25s,
       opacity 0.2s 0.1s,
-      scale 0.4s 0.08s cubic-bezier(0.3, 1.5, 0.5, 1);
+      scale 0.4s cubic-bezier(0.3, 1.5, 0.5, 1);
   }
   .nav[data-words="true"] .nav-word {
     grid-template-columns: 1fr;
@@ -1121,7 +1174,9 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .nav * {
+  .nav *,
+  .theme > * {
+    animation: none !important;
     transition: none !important;
   }
 }

@@ -1,11 +1,19 @@
 "use client";
 
 import { Folder, MessageCircle, Moon, Sun, UserRound } from "lucide-react";
-import { AnimatePresence, motion, useMotionValueEvent, useScroll, useTransform } from "motion/react";
+import {
+  animate,
+  AnimatePresence,
+  motion,
+  useMotionValueEvent,
+  useReducedMotion,
+  useScroll,
+  useTransform,
+} from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { site } from "@/data/site";
 import { langs } from "@/lib/i18n";
 import { lens } from "@/lib/lens";
@@ -19,13 +27,17 @@ const pill = "glass flex h-11 items-center rounded-full";
 
 const glide = { type: "spring", visualDuration: 0.34, bounce: 0.15 } as const;
 
+type Tab = "about" | "work" | "chat";
+
 export function MenuBar() {
   const { t, lang, dark, toggleDark, goTo, phase, device } = useOS();
   const path = usePathname();
   const now = useNow();
   const inProject = path !== `/${lang}`;
   const { scrollY, scrollYProgress } = useScroll();
-  const [place, setPlace] = useState<"about" | "work" | "chat" | null>(null);
+  const [place, setPlace] = useState<Tab | null>(null);
+  // The place that was pressed, until the page gets there. It passes others on the way.
+  const [aim, setAim] = useState<Tab | null>(null);
   const width = useTransform(scrollYProgress, (p) => `${p * 100}%`);
 
   // The first time, it waits until the headline has been told. Scrolling brings it in at once.
@@ -33,8 +45,23 @@ export function MenuBar() {
   useMotionValueEvent(scrollY, "change", (y) => {
     const beat = beatAt(y);
     if (y > 0) setIntroduced(true);
-    setPlace(beat >= cues.chat ? "chat" : beat >= cues.ask ? "work" : beat >= cues.intro ? "about" : null);
+    const at = beat >= cues.chat ? "chat" : beat >= cues.ask ? "work" : beat >= cues.intro ? "about" : null;
+    setPlace(at);
+    if (at === aim) setAim(null);
   });
+  useEffect(() => {
+    if (!aim) return;
+    // Whoever scrolls on their own goes somewhere else.
+    const drop = () => setAim(null);
+    const late = setTimeout(drop, 2500);
+    window.addEventListener("wheel", drop, { passive: true });
+    window.addEventListener("touchmove", drop, { passive: true });
+    return () => {
+      clearTimeout(late);
+      window.removeEventListener("wheel", drop);
+      window.removeEventListener("touchmove", drop);
+    };
+  }, [aim]);
 
   // It is part of the page, so it goes along into the browser. The other devices have no room for it.
   const visible = inProject || (phase === "hero" && (!device || device === "web"));
@@ -44,12 +71,30 @@ export function MenuBar() {
     return () => clearTimeout(id);
   }, [visible, introduced]);
   const shown = visible && introduced;
-  const active = inProject ? "work" : place;
+  const active = aim ?? (inProject ? "work" : place);
   const tabs = [
     { id: "about", label: t.nav.about, Icon: UserRound },
     { id: "work", label: t.nav.work, Icon: Folder },
     { id: "chat", label: t.nav.chat, Icon: MessageCircle },
   ] as const;
+
+  // The mark stretches on its way, more so the farther it goes.
+  const mark = useRef<HTMLSpanElement>(null);
+  const at = tabs.findIndex(({ id }) => id === active);
+  const was = useRef(at);
+  const calm = useReducedMotion();
+  useEffect(() => {
+    const far = Math.abs(at - was.current);
+    const jumped = at < 0 || was.current < 0;
+    was.current = at;
+    if (!far || jumped || calm || !mark.current) return;
+    const run = animate(
+      mark.current,
+      { scaleX: [1, 1.18 + far * 0.14, 1], scaleY: [1, 0.86, 1] },
+      { duration: 0.44, times: [0, 0.36, 1], ease: ["easeOut", [0.3, 1.4, 0.5, 1]] },
+    );
+    return () => run.complete();
+  }, [at, calm]);
 
   // The tint under the pointer. The tabs change width with the words, so it starts over then.
   const [over, setOver] = useState<{ x: number; width: number } | null>(null);
@@ -71,7 +116,10 @@ export function MenuBar() {
         ref={lens}
         type="button"
         aria-label={t.home}
-        onClick={() => goTo("top")}
+        onClick={() => {
+          setAim(null);
+          goTo("top");
+        }}
         className={`${pill} group gap-2 p-1.5 sm:pr-4`}
       >
         <Avatar className="size-8" />
@@ -84,10 +132,12 @@ export function MenuBar() {
           <motion.span
             aria-hidden
             initial={false}
-            animate={{ x: `${Math.max(0, tabs.findIndex(({ id }) => id === active)) * 100}%`, opacity: words ? 0 : 1 }}
+            animate={{ x: `${Math.max(0, at) * 100}%`, opacity: words ? 0 : 1 }}
             transition={{ ...glide, opacity: { duration: 0.2, delay: words ? 0 : 0.12 } }}
-            className="absolute left-1 -z-1 h-9 w-10 rounded-full bg-ink/10 sm:w-12"
-          />
+            className="absolute left-1 -z-1 h-9 w-10 sm:w-12"
+          >
+            <span ref={mark} className="block size-full rounded-full bg-ink/10" />
+          </motion.span>
           <AnimatePresence>
             {over && (
               <motion.span
@@ -107,7 +157,10 @@ export function MenuBar() {
               aria-current={active === id ? "true" : undefined}
               aria-label={label}
               title={label}
-              onClick={() => goTo(id)}
+              onClick={() => {
+                if (id !== place) setAim(id);
+                goTo(id);
+              }}
               onPointerEnter={({ pointerType, currentTarget: tab }) =>
                 pointerType === "mouse" && setOver({ x: tab.offsetLeft, width: tab.offsetWidth })
               }
@@ -141,10 +194,10 @@ export function MenuBar() {
           aria-checked={dark}
           aria-label={t.dark}
           onClick={toggleDark}
-          className="grid size-9 place-items-center rounded-full text-[#964c00] transition-colors hover:bg-ink/10 dark:text-[#ffd479]"
+          className="theme grid size-9 place-items-center rounded-full text-[#964c00] transition-colors *:col-start-1 *:row-start-1 hover:bg-ink/10 dark:text-[#ffd479]"
         >
-          <Sun className="size-[18px] fill-current dark:hidden" />
-          <Moon className="hidden size-[18px] fill-current dark:block" />
+          <Sun className="size-[18px] fill-current" />
+          <Moon className="size-[18px] fill-current" />
         </button>
         <div className="flex rounded-full bg-ink/8 p-0.5 text-xs font-semibold">
           {langs.map((l) => (
