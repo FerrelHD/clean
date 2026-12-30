@@ -448,12 +448,14 @@ export function WindowMorph({ beat, folderBeat }: { beat: MotionValue<number>; f
   }, [place, spot, calm, box, shut, stand, letIn, over, opacity, show, moveTiles, drift, pinned, y, wide]);
 
   // The words leave before the shape changes much, and the new ones wait until it has. The dots take
-  // longest to be wide enough for the answer, which would touch the edge before that.
-  const room = face.from === "typing" ? 0.3 : 0.16;
-  const words = (name: Spot) => ({
-    opacity: face.spot === name ? 1 : 0,
-    transition: `opacity .14s ${fadeTo(face.spot, face.from) + (face.spot === name ? room : -0.06)}s`,
-  });
+  // longest to be wide enough for the answer, which would touch the edge before that. It comes in
+  // slowly, so it is still too faint to see until then, and doesn't just pop up in an empty bubble.
+  const answers = face.from === "typing" && face.spot === "reply";
+  const words = (name: Spot) => {
+    const on = face.spot === name;
+    const wait = fadeTo(face.spot, face.from) + (!on ? -0.06 : answers ? 0.24 : 0.16);
+    return { opacity: on ? 1 : 0, transition: `opacity ${on && answers ? ".36s ease-in-out" : ".14s"} ${wait}s` };
+  };
   const tail = { "--tail": face.spot === "typing" || face.spot === "reply" ? 1 : 0 } as React.CSSProperties;
 
   // It covers the window as the folder already, not as an empty window that turns blue later.
