@@ -130,6 +130,8 @@ function createBluePin() {
   return wrap;
 }
 
+/** How tall the window was when its picture was taken. */
+const STILL_HEIGHT = 1000;
 const fullStill = (theme: string) => `/map-full-${theme}.webp`;
 
 /**
@@ -144,6 +146,15 @@ function MapStill({ mode }: { mode: "widget" | "full" }) {
     pin.current!.replaceChildren(dot);
     return () => dot.remove();
   }, []);
+  // The camera of the map stands 1.5 times the height of the window away. In a shorter window it is
+  // closer, and the ground runs away faster. This tilts the picture the same, so nothing shifts
+  // when the real map takes over.
+  const tilt = useCallback((img: HTMLImageElement | null) => {
+    const height = img?.parentElement?.offsetHeight;
+    if (!height) return;
+    const k = (Math.tan((PERMATA_DEPOK.pitch * Math.PI) / 180) / 1.5) * (1 / height - 1 / STILL_HEIGHT);
+    img.style.transform = `matrix3d(1,0,0,0, 0,1,0,${-k}, 0,0,1,0, 0,0,0,1)`;
+  }, []);
   return (
     <>
       {["light", "dark"].map((theme) => {
@@ -154,10 +165,11 @@ function MapStill({ mode }: { mode: "widget" | "full" }) {
           // Not fitted to the window: a larger one shows more of the map, not the same part larger.
           <Image
             key={theme}
+            ref={tilt}
             src={fullStill(theme)}
             alt=""
             width={1896}
-            height={1000}
+            height={STILL_HEIGHT}
             unoptimized
             className={`absolute top-1/2 left-1/2 h-auto w-[max(100%,1896px)] max-w-none -translate-1/2 ${shown}`}
           />
