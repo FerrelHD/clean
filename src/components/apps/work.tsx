@@ -1,13 +1,14 @@
 "use client";
 
-import { AppWindow as WindowIcon, Boxes, BrainCircuit, LayoutGrid, Palette, Search } from "lucide-react";
+import { AppWindow as WindowIcon, Boxes, BrainCircuit, LayoutGrid, Palette, Search, X } from "lucide-react";
 import { AnimatePresence, motion, useMotionValueEvent, useReducedMotionConfig } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
-import { useLayoutEffect, useRef, useState } from "react";
-import { kinds, projectLine, projects, type Kind } from "@/data/projects";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { logos } from "@/data/logos";
+import { kinds, projectLine, projects, uses, type Kind } from "@/data/projects";
 import { packed } from "../folder";
-import { TrafficLights } from "../icons";
+import { LogoTile, TrafficLights } from "../icons";
 import { fitDesk } from "@/lib/timeline";
 import { useWide } from "@/lib/use-wide";
 import { useOS } from "../os-provider";
@@ -28,34 +29,49 @@ const away = { opacity: 0, scale: 0.8 };
 const none = { duration: 0 };
 
 export function Work() {
-  const { t, lang, minimizeApp } = useOS();
+  const { t, lang, minimizeApp, tech, setTech } = useOS();
   const wide = useWide();
   const calm = useReducedMotionConfig();
   const [kind, setKind] = useState<Kind | "all">("all");
   const [query, setQuery] = useState("");
+  // A technology is looked for in all of them.
+  const [before, setBefore] = useState(tech);
+  if (before !== tech) {
+    setBefore(tech);
+    if (tech) {
+      setKind("all");
+      setQuery("");
+    }
+  }
   const scroller = useRef<HTMLDivElement>(null);
   const row = useRef<HTMLDivElement>(null);
   const q = query.trim().toLowerCase();
   const shown = projects.filter(
     (p) =>
       (kind === "all" || p.kind === kind) &&
+      (!tech || uses(p, tech)) &&
       `${p.title} ${projectLine(p, lang)} ${p.tech.join(" ")} ${p.year}`.toLowerCase().includes(q),
   );
   // The desktop is as tall as the list on small screens, and would be out of place until its observer
   // sees the change. The projects are measured before that, and would come flying from far away.
-  useLayoutEffect(fitDesk, [kind, q]);
+  useLayoutEffect(fitDesk, [kind, q, tech]);
   const label = (k: Kind | "all") => (k === "all" ? t.all : t.kinds[k]);
   // Nobody sees it start afresh in the folder, and the cards need its places right after.
   const still = calm || packed.get() === 1;
-  const selectKind = (next: Kind | "all") => {
-    setKind(next);
+  /** To the start of the list, with the tab of this kind in the middle of its row. */
+  const show = useCallback((next: Kind | "all", behavior: ScrollBehavior) => {
     scroller.current!.scrollTo({ top: 0 });
     const tab = row.current!.querySelector<HTMLElement>(`[data-kind=${next}]`)!;
-    row.current!.scrollTo({
-      left: tab.offsetLeft - (row.current!.clientWidth - tab.offsetWidth) / 2,
-      behavior: still ? "instant" : "smooth",
-    });
+    row.current!.scrollTo({ left: tab.offsetLeft - (row.current!.clientWidth - tab.offsetWidth) / 2, behavior });
+  }, []);
+  const selectKind = (next: Kind | "all") => {
+    setKind(next);
+    setTech(null);
+    show(next, still ? "instant" : "smooth");
   };
+  useEffect(() => {
+    if (tech) show("all", "instant");
+  }, [tech, show]);
   // The cards that come out of the folder are the first projects, so those must be in view again.
   useMotionValueEvent(packed, "change", (away) => {
     if (!away) return;
@@ -121,24 +137,45 @@ export function Work() {
             </span>
             <AnimatePresence mode="wait" initial={false}>
               <motion.span
-                key={kind}
+                key={tech ?? kind}
                 initial={calm ? false : { opacity: 0, y: 4 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={calm ? undefined : { opacity: 0, y: -4 }}
                 transition={{ duration: 0.16, ease: easeOut }}
                 className="truncate font-medium text-soft"
               >
-                {label(kind)}
+                {tech ? logos[tech].name : label(kind)}
               </motion.span>
             </AnimatePresence>
           </h2>
           <label className="flex h-11 w-full items-center gap-2 rounded-full bg-side px-4 shadow-[inset_0_0_0_1px_var(--line)] focus-within:outline-2 focus-within:outline-accent lg:h-9 lg:w-56">
             <Search className="size-4 shrink-0 text-soft" />
+            {/* A picked technology is part of the search, as a token in front of what is typed. */}
+            <AnimatePresence initial={false}>
+              {tech && (
+                <motion.button
+                  key={tech}
+                  type="button"
+                  aria-label={`${t.clear} ${logos[tech].name}`}
+                  onClick={() => setTech(null)}
+                  initial={{ opacity: 0, scale: 0.6 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.6, transition: still ? none : { duration: 0.12 } }}
+                  transition={still ? none : glide}
+                  className="-ml-1 flex h-7 shrink-0 items-center gap-1.5 rounded-full bg-accent/12 pr-1.5 pl-1 text-xs font-medium whitespace-nowrap text-accent-ink lg:h-6"
+                >
+                  <LogoTile id={tech} className="size-5 lg:size-4" />
+                  {logos[tech].name}
+                  <X className="size-3" />
+                </motion.button>
+              )}
+            </AnimatePresence>
             <input
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder={t.search}
+              onKeyDown={(e) => e.key === "Backspace" && !query && setTech(null)}
+              placeholder={tech ? "" : t.search}
               aria-label={t.search}
               className="w-full min-w-0 bg-transparent text-base outline-none placeholder:text-soft lg:text-sm"
             />
@@ -152,7 +189,7 @@ export function Work() {
                 <motion.li
                   key={p.slug}
                   layout="position"
-                  layoutDependency={`${kind} ${q}`}
+                  layoutDependency={`${kind} ${tech} ${q}`}
                   initial={away}
                   animate={{ opacity: 1, scale: 1 }}
                   exit={{ ...away, transition: still ? none : { duration: 0.2, ease: easeOut } }}

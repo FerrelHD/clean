@@ -1,4 +1,5 @@
 import type { Lang } from "@/lib/i18n";
+import { logos, type LogoId } from "./logos";
 import data from "./projects.json";
 
 export type Kind = "web" | "creative" | "ml" | "games";
@@ -17,6 +18,8 @@ export type Project = {
 
 export const projects = data as Project[];
 export const kinds: Kind[] = ["web", "creative", "ml", "games"];
+/** Whether a project lists this technology, in any version: "React 19" is React. */
+export const uses = (p: Project, id: LogoId) => p.tech.some((name) => name.startsWith(logos[id].name.split(" ")[0]));
 export const getProject = (slug: string) => projects.find((p) => p.slug === slug);
 
 // One plain line per project, shown on the cards and under the title.

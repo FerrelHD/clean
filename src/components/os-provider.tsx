@@ -11,6 +11,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import type { LogoId } from "@/data/logos";
 import { dict, type Dict, type Lang } from "@/lib/i18n";
 import * as player from "@/lib/music";
 import { keepPlace, scrollPage, startSmoothScroll } from "@/lib/smooth-scroll";
@@ -41,6 +42,9 @@ type OS = {
   closeApp: () => void;
   resetWindows: () => void;
   goTo: (place: Place, smooth?: boolean) => void;
+  /** The technology the Work folder is narrowed down to, picked in the Stack widget. */
+  tech: LogoId | null;
+  setTech: (tech: LogoId | null) => void;
   atHome: boolean;
   phase: Phase;
   setPhase: (phase: Phase) => void;
@@ -119,6 +123,7 @@ export function OSProvider({ lang, children }: { lang: Lang; children: React.Rea
   const dark = useSyncExternalStore(watchTheme, readDark, () => false);
   const [win, setWin] = useState(onlyWork);
   const app = frontOf(win);
+  const [tech, setTech] = useState<LogoId | null>(null);
 
   const [device, setDevice] = useState<Device | null>(null);
   const [chosen, choose] = useState<Phase | null>(() => (atHome ? null : "hero"));
@@ -245,6 +250,8 @@ export function OSProvider({ lang, children }: { lang: Lang; children: React.Rea
       closeApp,
       resetWindows,
       goTo,
+      tech,
+      setTech,
       atHome,
       phase,
       setPhase,
@@ -252,7 +259,7 @@ export function OSProvider({ lang, children }: { lang: Lang; children: React.Rea
       setDevice,
       music,
     }),
-    [lang, dark, toggleDark, app, win, openApp, minimizeApp, closeApp, resetWindows, goTo, atHome, phase, setPhase, device, music],
+    [lang, dark, toggleDark, app, win, openApp, minimizeApp, closeApp, resetWindows, goTo, tech, atHome, phase, setPhase, device, music],
   );
   return <Context value={value}>{children}</Context>;
 }
