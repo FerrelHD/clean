@@ -128,21 +128,34 @@ export function PhoneScreen({
       </motion.div>
       <Island on={on} />
 
-      <div aria-hidden style={{ insetInline: side }} className="absolute top-[69px] grid grid-cols-2 gap-3.5">
-        <motion.div {...pop(on, 0.36)} className="phone-widget">
-          <svg viewBox="0 0 100 100" className="size-full dark:brightness-75">
-            <rect width="100" height="100" fill="#f2ede2" />
-            <path d="M-5 72C24 52 42 95 105 62" stroke="#a5d0f3" strokeWidth="12" fill="none" />
-            <path d="M18-5l26 110M72-5l-9 110M-5 30l110-9" stroke="#fff" strokeWidth="5" />
-            <path d="M-5 52l45-6M56 50l49 4M44-5l4 50" stroke="#fff" strokeWidth="2.500" />
-            <circle cx="52" cy="46" r="13" fill="#0a7cff" opacity=".2" />
-            <circle cx="52" cy="46" r="5.500" fill="#0a7cff" stroke="#fff" strokeWidth="2.500" />
-          </svg>
-          <span className="absolute top-2.5 left-2.5 rounded-[9px] bg-panel/90 px-2 py-0.5 text-xs font-semibold text-ink">
-            Depok
-          </span>
+      <div style={{ insetInline: side }} className="absolute top-[69px] grid grid-cols-2 gap-3.5">
+        <motion.div {...pop(on, 0.36)}>
+          <button
+            type="button"
+            aria-label={`${t.maps}: Depok`}
+            data-cursor={t.cursor.open}
+            onClick={() => {
+              goTo("work");
+              openApp("maps");
+            }}
+            className="block w-full"
+          >
+            <span className="phone-widget phone-app block">
+              <svg viewBox="0 0 100 100" className="size-full dark:brightness-75">
+                <rect width="100" height="100" fill="#f2ede2" />
+                <path d="M-5 72C24 52 42 95 105 62" stroke="#a5d0f3" strokeWidth="12" fill="none" />
+                <path d="M18-5l26 110M72-5l-9 110M-5 30l110-9" stroke="#fff" strokeWidth="5" />
+                <path d="M-5 52l45-6M56 50l49 4M44-5l4 50" stroke="#fff" strokeWidth="2.500" />
+                <circle cx="52" cy="46" r="13" fill="#0a7cff" opacity=".2" />
+                <circle cx="52" cy="46" r="5.500" fill="#0a7cff" stroke="#fff" strokeWidth="2.500" />
+              </svg>
+              <span className="absolute top-2.5 left-2.5 rounded-[9px] bg-panel/90 px-2 py-0.5 text-xs font-semibold text-ink">
+                Depok
+              </span>
+            </span>
+          </button>
         </motion.div>
-        <motion.div {...pop(on, 0.43)} className="phone-widget bg-panel p-3.5 text-ink">
+        <motion.div aria-hidden {...pop(on, 0.43)} className="phone-widget bg-panel p-3.5 text-ink">
           {now && <Calendar now={new Date(now)} day={time({ weekday: "long" })} />}
         </motion.div>
       </div>
