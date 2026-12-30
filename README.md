@@ -3,6 +3,14 @@
 A portfolio that behaves like a small desktop: a lock screen, a chat, then a folder full of work.
 Built with Next.js, Tailwind CSS and Motion.
 
+**Live: [clean-finesser.vercel.app](https://clean-finesser.vercel.app)**
+
+[![The lock screen, with a message waiting](docs/lock.webp)](https://clean-finesser.vercel.app)
+
+| Hero | Folder | Desktop |
+| --- | --- | --- |
+| ![The headline between stickers](docs/hero.webp) | ![Project cards coming out of a folder](docs/folder.webp) | ![The projects in a window, with widgets and a dock](docs/desktop.webp) |
+
 ```bash
 npm install
 npm run dev
