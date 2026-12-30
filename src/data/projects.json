@@ -152,6 +152,24 @@
     "github": "https://github.com/FerrelHD/Student-Life"
   },
   {
+    "slug": "planet-delivery",
+    "title": "Tiny Planet Delivery",
+    "year": "2026",
+    "kind": "games",
+    "description": "PS1-style 3D browser game about a small courier delivering strange parcels on tiny round planets.",
+    "tech": [
+      "Three.js",
+      "React Three Fiber",
+      "React 19",
+      "TypeScript",
+      "Rapier",
+      "Zustand",
+      "Vite"
+    ],
+    "live": "https://ferrelhd.github.io/planet-delivery/",
+    "github": "https://github.com/FerrelHD/planet-delivery"
+  },
+  {
     "slug": "charles-leclerc",
     "title": "Charles Leclerc #16",
     "year": "2025",

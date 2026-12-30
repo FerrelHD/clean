@@ -60,6 +60,10 @@ const lines: Record<string, Record<Lang, string>> = {
     en: "Tasks, schedules and focus timers in one app that works offline",
     id: "Tugas, jadwal, dan timer fokus dalam satu aplikasi yang jalan offline",
   },
+  "planet-delivery": {
+    en: "A retro 3D game about a small courier on tiny round planets",
+    id: "Game 3D retro tentang kurir kecil di planet-planet mungil",
+  },
   "charles-leclerc": {
     en: "A Formula 1 page with a tachometer that revs as you scroll",
     id: "Halaman Formula 1 dengan takometer yang ikut naik saat di-scroll",

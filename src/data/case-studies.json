@@ -1227,6 +1227,157 @@
       }
     ]
   },
+  "planet-delivery": {
+    "tagline": "PS1-style 3D browser game about a small courier delivering strange parcels on tiny round planets.",
+    "role": "Game Developer & 3D Designer",
+    "context": "Browser Game",
+    "metrics": [
+      {
+        "label": "Planets",
+        "value": "5"
+      },
+      {
+        "label": "Deliveries",
+        "value": "15"
+      },
+      {
+        "label": "Rendering",
+        "value": "Three.js"
+      },
+      {
+        "label": "Download",
+        "value": "2.9 MB"
+      }
+    ],
+    "problem": {
+      "headline": "On a planet this small, down is a different direction with every step.",
+      "description": "Most games assume a flat floor. Here Pip can run all the way round a planet, so movement, the camera and gravity have to follow the ground, on a keyboard as well as on a phone."
+    },
+    "architecture": {
+      "headline": "A React game with real physics and nothing to install.",
+      "description": "Built with React Three Fiber on Three.js, with Rapier for the physics and Zustand for the state of the game. It is a static site, so it runs on GitHub Pages and saves its progress in the browser.",
+      "highlights": [
+        {
+          "title": "Simulated Play",
+          "detail": "The tests play the game: every planet, all 15 deliveries without upgrades, and every collectible. If one fails, the live version stays as it was."
+        },
+        {
+          "title": "Music from Code",
+          "detail": "All music and sounds are rendered by a script in the project, in about ten seconds."
+        },
+        {
+          "title": "Two Sets of Controls",
+          "detail": "Mouse and keyboard on a computer, and on touch screens a thumb stick with its own buttons, upright or sideways."
+        }
+      ]
+    },
+    "features": [
+      {
+        "title": "Five Different Planets",
+        "description": "Loose sand, a frozen lake, bubbles of weak gravity, and one in the dark.",
+        "tag": "World"
+      },
+      {
+        "title": "Upgrades",
+        "description": "Coins buy four upgrades with three levels each, from rocket boots to a magnet backpack.",
+        "tag": "Progress"
+      },
+      {
+        "title": "Lost Mail",
+        "description": "Letters and stamps hidden on every planet, kept in a journal, with a mystery behind them.",
+        "tag": "Story"
+      }
+    ],
+    "takeaways": [
+      "A game can be tested like any other software, as long as something is able to play it.",
+      "Limits help the look: few polygons and small textures load quickly and give the game its style."
+    ],
+    "chat": [
+      {
+        "ask": {
+          "en": "what do you do in it?",
+          "id": "mainnya ngapain?"
+        },
+        "replies": [
+          {
+            "en": "you're Pip, a small courier in space. you run around tiny planets and deliver very strange parcels",
+            "id": "kamu jadi Pip, kurir kecil di luar angkasa. lari keliling planet mungil sambil mengantar paket yang aneh-aneh"
+          },
+          {
+            "pictures": [
+              {
+                "src": "/projects/planet-delivery-2.webp",
+                "w": 1280,
+                "h": 720,
+                "caption": {
+                  "en": "Bram, who runs the station on Verdant",
+                  "id": "Bram, penjaga stasiun di Verdant"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "ask": {
+          "en": "are the planets different?",
+          "id": "planetnya beda-beda?"
+        },
+        "replies": [
+          {
+            "en": "all five. one is ice, one is dark, and on one you can stand on the rocks upside down",
+            "id": "kelimanya beda. ada yang es, ada yang gelap, dan ada yang batunya bisa kamu injak terbalik"
+          },
+          {
+            "pictures": [
+              {
+                "src": "/projects/planet-delivery-3.webp",
+                "w": 1280,
+                "h": 720,
+                "caption": {
+                  "en": "Glacia, where everything is slippery",
+                  "id": "Glacia, semuanya licin"
+                }
+              },
+              {
+                "src": "/projects/planet-delivery-4.webp",
+                "w": 1280,
+                "h": 720,
+                "caption": {
+                  "en": "Vortex, where the neighbours live upside down",
+                  "id": "Vortex, tetangganya tinggal terbalik"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "ask": {
+          "en": "what was the hard part?",
+          "id": "susahnya di mana?"
+        },
+        "replies": [
+          {
+            "en": "there's no floor. on a round planet \"down\" keeps changing, so walking, jumping and the camera all have to follow the ground",
+            "id": "nggak ada lantainya. di planet bulat, arah \"bawah\" berubah terus, jadi jalan, lompat, dan kameranya harus ikut permukaan"
+          }
+        ]
+      },
+      {
+        "ask": {
+          "en": "can I play it on my phone?",
+          "id": "bisa main di HP?"
+        },
+        "replies": [
+          {
+            "en": "yes, right in the browser, nothing to install. it saves by itself too",
+            "id": "bisa, langsung di browser, nggak usah install. progresnya juga tersimpan sendiri"
+          }
+        ]
+      }
+    ]
+  },
   "charles-leclerc": {
     "tagline": "High-octane Formula 1 showcase with canvas telemetry visualizers and fluid kinetic transitions.",
     "role": "Creative Frontend Developer",

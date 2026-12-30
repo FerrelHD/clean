@@ -266,13 +266,14 @@ function ConsoleFrame({ screen: s }: { screen: Screen }) {
   );
 }
 
-const games = ["street-rush", "gunung-gede"];
+const games = ["planet-delivery", "street-rush", "gunung-gede"];
 
 /** The console's menu. Arrow keys, its own pad and the pointer all work. */
 function Games({ q, screen: s, close }: Extras) {
   const { t, lang } = useOS();
   const router = useRouter();
   const [at, setAt] = useState(0);
+  const step = (by: number) => setAt((i) => Math.min(games.length - 1, Math.max(0, i + by)));
   const side = grip(s);
   const enter = useCallback(
     () => router.push(`/${lang}/work/${games[at]}`, { scroll: false }),
@@ -281,7 +282,7 @@ function Games({ q, screen: s, close }: Extras) {
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
-      setAt(e.key === "ArrowRight" ? 1 : 0);
+      step(e.key === "ArrowRight" ? 1 : -1);
     };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
@@ -305,7 +306,8 @@ function Games({ q, screen: s, close }: Extras) {
               data-cursor={t.cursor.play}
               onPointerEnter={() => setAt(i)}
               onFocus={() => setAt(i)}
-              className={`block flex-1 transition duration-300 ${at === i ? "scale-106" : "scale-92 opacity-55"}`}
+              aria-label={getProject(slug)?.title}
+              className={`block min-w-0 flex-1 transition duration-300 ${at === i ? "scale-106" : "scale-92 opacity-55"}`}
             >
               <Image
                 src={`/projects/${slug}.webp`}
@@ -315,12 +317,14 @@ function Games({ q, screen: s, close }: Extras) {
                 sizes="(min-width: 768px) 24vw, 32vw"
                 className={`aspect-[16/11] rounded-lg object-cover sm:rounded-xl ${at === i ? "ring-3 ring-[#ffc42e]" : ""}`}
               />
-              <span className="mt-2 block truncate text-center text-[clamp(.6rem,1.2vw,1rem)] font-semibold">
+              <span className="mt-2 block truncate text-center text-[clamp(.6rem,1.2vw,1rem)] font-semibold max-sm:hidden">
                 {getProject(slug)?.title}
               </span>
             </Link>
           ))}
         </motion.div>
+        {/* Three names don't fit beside each other on a phone. */}
+        <p className="mt-3 truncate px-2 text-center text-xs font-semibold sm:hidden">{getProject(games[at])?.title}</p>
       </motion.div>
       <motion.div style={{ opacity: q }}>
         <span
@@ -329,10 +333,10 @@ function Games({ q, screen: s, close }: Extras) {
         >
           <span className="absolute inset-x-0 top-1/3 h-1/3 rounded-md bg-[#0f0e18]" />
           <span className="absolute inset-y-0 left-1/3 w-1/3 rounded-md bg-[#0f0e18]" />
-          <button type="button" aria-label={t.prev} onClick={() => setAt(0)} className={`${pad} inset-y-0 left-0 w-1/2`}>
+          <button type="button" aria-label={t.prev} onClick={() => step(-1)} className={`${pad} inset-y-0 left-0 w-1/2`}>
             <ChevronLeft className="mr-auto size-4 opacity-70" />
           </button>
-          <button type="button" aria-label={t.next} onClick={() => setAt(1)} className={`${pad} inset-y-0 right-0 w-1/2`}>
+          <button type="button" aria-label={t.next} onClick={() => step(1)} className={`${pad} inset-y-0 right-0 w-1/2`}>
             <ChevronRight className="ml-auto size-4 opacity-70" />
           </button>
         </span>

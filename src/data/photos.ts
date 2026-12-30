@@ -22,6 +22,7 @@ const covers: Record<string, [number, number]> = {
   tactiq: [1600, 778],
   "fersya-bakery": [1600, 800],
   "student-life": [1600, 851],
+  "planet-delivery": [1280, 720],
   "charles-leclerc": [1600, 850],
   "stock-prediction": [1024, 542],
   "street-rush": [1380, 776],
@@ -48,6 +49,12 @@ const more: Record<string, Omit<Photo, "src" | "slug">[]> = {
     { ...wide, caption: { en: "Going through the tapes", id: "Melihat-lihat kasetnya" } },
     { ...wide, caption: { en: "Each tape has its own colour", id: "Tiap kaset punya warnanya sendiri" } },
     { ...tall, caption: { en: "The tapes on a phone", id: "Kasetnya di HP" } },
+  ],
+  "planet-delivery": [
+    { w: 1280, h: 720, caption: { en: "Bram, who runs the station on Verdant", id: "Bram, penjaga stasiun di Verdant" } },
+    { w: 1280, h: 720, caption: { en: "Glacia, where everything is slippery", id: "Glacia, semuanya licin" } },
+    { w: 1280, h: 720, caption: { en: "Vortex, where the neighbours live upside down", id: "Vortex, tetangganya tinggal terbalik" } },
+    { w: 1280, h: 720, caption: { en: "The route past the five planets", id: "Rute melewati kelima planet" } },
   ],
   "charles-leclerc": [
     { ...wide, caption: { en: "The car and the numbers", id: "Mobil dan angka-angkanya" } },
