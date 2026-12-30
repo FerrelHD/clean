@@ -14,7 +14,7 @@ import { slotRect, useBox, useSkipped, type Box } from "@/lib/use-box";
 import { springs, useCue } from "@/lib/use-cue";
 import { useWide } from "@/lib/use-wide";
 import { Spidey, useOpenCard } from "./spidey";
-import { FlyingTile, readCards, readWindow, TILES, waitFor, type Slot, type Tile } from "./flying-tiles";
+import { FlyingTile, LightTile, readCards, readWindow, TILES, waitFor, type Slot, type Tile } from "./flying-tiles";
 import { cardsFree, folderAt, FolderArt, FolderFront, FRONT, packed } from "./folder";
 import { TrafficLights } from "./icons";
 import { useOS } from "./os-provider";
@@ -93,10 +93,10 @@ const lean = [-16, 11, -7, 14, -12, 9];
 /** Seconds between one project picture setting off and the next. */
 const STEP = 0.025;
 /** On small screens the cards stay up until the window stands below them, and then drop in one by one. */
-const HANG = 0.42;
-const DROP = 0.1;
-/** As many pictures as a phone shows at once. */
-const PHONE_TILES = 8;
+const HANG = 0.3;
+const DROP = 0.07;
+/** As many pictures as there are cards on a phone. */
+const PHONE_TILES = 4;
 
 /** Into the folder it slows down to a stop. A spring would still be past its place when the real one
     takes over, which then looks like it slips sideways. */
@@ -124,6 +124,7 @@ export function WindowMorph({ beat, folderBeat }: { beat: MotionValue<number>; f
   const opacity = useMotionValue(0);
   const contentVisibility = useSkipped(opacity);
   const wide = useWide();
+  const Picture = wide ? FlyingTile : LightTile;
   // The front leans as the real one does, and closes as the folder grows. Leaning, a
   // window-sized front would look bent.
   const open = useCue(folderBeat, cues.open, { delay: 0.1, duration: springs.bounce.visualDuration, bounce: springs.bounce.bounce });
@@ -155,7 +156,7 @@ export function WindowMorph({ beat, folderBeat }: { beat: MotionValue<number>; f
   const origin = useRef<number | null>(null);
   useEffect(() => {
     const follow = () => {
-      if (origin.current === null || !(opacity.get() || tiles.current.some((tile) => tile?.busy()))) return;
+      if (origin.current === null || !(flying.current || opacity.get() || tiles.current.some((tile) => tile?.busy()))) return;
       drift.set(real("window")!.getBoundingClientRect().top - origin.current);
     };
     window.addEventListener("scroll", follow, { passive: true });
@@ -206,7 +207,9 @@ export function WindowMorph({ beat, folderBeat }: { beat: MotionValue<number>; f
     });
     // One that is in the air already goes on at once. Waiting its turn, it would hang there.
     const turn = (i: number, moving: boolean, step = STEP) => (moving ? i * 0.02 : delay + i * step);
-    const spring = (wait: number) => ({ ...springs.move, bounce: 0.18, delay: wait }) as const;
+    // A spring goes on for a second after it looks still. On small screens the list may scroll by then.
+    const spring = (wait: number) =>
+      wide ? ({ ...springs.move, bounce: 0.18, delay: wait } as const) : ({ duration: 0.5, ease: [0.3, 0.9, 0.3, 1], delay: wait } as const);
 
     if (to === "window") {
       showCards(false);
@@ -474,7 +477,7 @@ export function WindowMorph({ beat, folderBeat }: { beat: MotionValue<number>; f
         </span>
       </motion.div>
       {Array.from({ length: wide ? TILES : PHONE_TILES }, (_, i) => (
-        <FlyingTile
+        <Picture
           key={i}
           drift={drift}
           ref={(tile) => {

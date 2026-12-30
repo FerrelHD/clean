@@ -91,6 +91,68 @@ export function FlyingTile({ ref, drift }: { ref: React.Ref<Tile>; drift?: Motio
   );
 }
 
+/**
+ * The same for phones, between shapes twice as wide as they are high. It is laid out once, at the
+ * largest size of the flight, and then only moved, scaled and faded, which the graphics card does alone.
+ */
+export function LightTile({ ref, drift }: { ref: React.Ref<Tile>; drift: MotionValue<number> }) {
+  const at = useBox();
+  const { x: left, y: top, width: w, height: h, rotate, borderRadius: r } = at.style;
+  const full = useMotionValue(1); // the width it is laid out at
+  const x = useTransform(() => left.get() + (w.get() - full.get()) / 2);
+  const y = useTransform(() => top.get() + drift.get() + (h.get() - full.get() / 2) / 2);
+  const height = useTransform(full, (f) => f / 2);
+  const scale = useTransform(() => w.get() / full.get());
+  const radius = useTransform(() => r.get() / scale.get());
+  const opacity = useMotionValue(0);
+  const visibility = useSkipped(opacity);
+  const lift = useMotionValue(0); // the white border and the shadow of a loose card
+  // Drawn once for each flight, so that they have the size of the real card's as it sets off.
+  const loose = useMotionValue("none");
+  const img = useRef<HTMLImageElement>(null);
+  useImperativeHandle(
+    ref,
+    () => ({
+      busy: () => opacity.get() > 0,
+      jump: (to) => {
+        at.jump(to);
+        full.jump(to.w);
+        opacity.jump(to.opacity);
+        lift.jump(to.edge ? 1 : 0);
+      },
+      settle: () => top.jump(top.get() + drift.get()),
+      fly: (to, spring, fade = { duration: 0.12 }) => {
+        full.jump(Math.max(w.get(), to.w));
+        const px = full.get() / Math.min(w.get(), to.w);
+        loose.jump(`inset 0 0 0 ${4 * px}px #fff, 0 ${10 * px}px ${20 * px}px ${-6 * px}px rgb(0 0 0 / 0.2)`);
+        return [
+          ...at.fly(to, spring),
+          animate(lift, to.edge ? 1 : 0, { duration: 0.3, delay: spring.delay }),
+          animate(opacity, to.opacity, fade),
+        ];
+      },
+      show: (src) => {
+        if (img.current && src && img.current.src !== src) img.current.src = src;
+      },
+      hide: (seconds) => {
+        if (seconds) animate(opacity, 0, { duration: seconds });
+        else opacity.jump(0);
+      },
+    }),
+    [at, top, w, drift, full, opacity, lift, loose],
+  );
+  return (
+    <motion.span
+      style={{ x, y, width: full, height, scale, rotate, opacity, visibility, borderRadius: radius }}
+      className="absolute top-0 left-0 block will-change-transform"
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element -- a copy of an image already on the page */}
+      <img ref={img} alt="" decoding="sync" className="size-full rounded-[inherit] object-cover" />
+      <motion.span style={{ opacity: lift, boxShadow: loose }} className="absolute inset-0 rounded-[inherit] will-change-[opacity]" />
+    </motion.span>
+  );
+}
+
 /** A picture lying flat at `at`, seen from the top left corner of `o`. */
 export const slotPose = (at: DOMRect, o: DOMRect, r = RADIUS.slot): Pose => ({
   x: at.x - o.x,
