@@ -1,6 +1,10 @@
+import { animate } from "motion/react";
+
 /** How far the glass bends what is behind it, and how wide the rim is where it does, in pixels. */
 const BEND = 90;
 const RIM = 20;
+/** The blur in pixels without the bend, as in globals.css, and with it. */
+const [FROST, CLEAR] = [12, 5];
 const SVG = "http://www.w3.org/2000/svg";
 
 let defs: SVGSVGElement | undefined;
@@ -58,6 +62,12 @@ export function lens(el: HTMLElement | null) {
   let wait: ReturnType<typeof setTimeout>;
   let made = "";
   let gone = false;
+  let bending: ReturnType<typeof animate> | undefined;
+  /** From 0, where it looks just like the glass without it, to 1. */
+  const bend = (by: number) => {
+    filter.querySelector("feDisplacementMap")?.setAttribute("scale", `${BEND * by}`);
+    el.style.setProperty("--frost", `${FROST + (CLEAR - FROST) * by}px`);
+  };
   const make = async () => {
     const [w, h] = [el.offsetWidth, el.offsetHeight];
     if (!w || h > 100) return; // the open music card is solid
@@ -72,11 +82,14 @@ export function lens(el: HTMLElement | null) {
       const area = `x="0" y="0" width="${w}" height="${h}"`;
       for (const [name, value] of [["x", 0], ["y", 0], ["width", w], ["height", h]] as const)
         filter.setAttribute(name, `${value}`);
-      filter.innerHTML = `<feImage href="${map.src}" ${area} result="bend"/><feDisplacementMap in="SourceGraphic" in2="bend" scale="${BEND}" xChannelSelector="R" yChannelSelector="G"/>`;
+      filter.innerHTML = `<feImage href="${map.src}" ${area} result="bend"/><feDisplacementMap in="SourceGraphic" in2="bend" scale="0" xChannelSelector="R" yChannelSelector="G"/>`;
     }
+    bend(0);
     el.style.setProperty("--lens", `url(#${filter.id})`);
+    bending = animate(0, 1, { duration: 0.45, ease: "easeInOut", onUpdate: bend });
   };
   const watch = new ResizeObserver(() => {
+    bending?.stop();
     el.style.removeProperty("--lens");
     clearTimeout(wait);
     wait = setTimeout(make, 160);
@@ -86,6 +99,7 @@ export function lens(el: HTMLElement | null) {
     gone = true;
     watch.disconnect();
     clearTimeout(wait);
+    bending?.stop();
     filter.remove();
   };
 }

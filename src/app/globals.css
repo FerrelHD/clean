@@ -94,7 +94,7 @@
 /*
  * Glass, for what floats over the wallpaper: the bars, the dock, the notification, small labels.
  * `--solid` is how much of the tint covers what is behind. lens.ts adds `--lens`, which bends
- * the backdrop at the rim, and with that it needs less blur.
+ * the backdrop at the rim, and with that it needs less blur, which is `--frost`.
  */
 .glass {
   background: linear-gradient(rgb(var(--tint) / calc(var(--solid, 0.6) + 0.12)), rgb(var(--tint) / var(--solid, 0.6)));
@@ -108,7 +108,7 @@
     var(--drop, 0 6px 20px -8px rgb(0 0 0 / 0.28));
 }
 .glass[style*="--lens"] {
-  backdrop-filter: blur(5px) saturate(1.7) var(--lens);
+  backdrop-filter: blur(var(--frost)) saturate(1.7) var(--lens);
 }
 
 /*
