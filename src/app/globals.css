@@ -211,6 +211,74 @@
   transform: scaleX(-1);
 }
 
+/*
+ * One of a list to pick from, in Chat and in the Work folder. It gives way under the finger, and its
+ * highlight opens up right where it is while the last one fades where it was. Nothing slides across.
+ */
+.pick {
+  transition:
+    scale 0.25s cubic-bezier(0.3, 1.5, 0.5, 1),
+    color 0.14s,
+    background-color 0.14s;
+}
+/* The words inside have colours of their own, and change them along with the highlight. */
+.pick-soft {
+  transition: color 0.12s;
+}
+.pick:active {
+  scale: 0.97;
+  transition-duration: 0.08s, 0.14s, 0.14s;
+}
+.pick::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--accent);
+  opacity: 0;
+  scale: 0.86 0.72;
+  /* It only gets small again once it is out of sight. */
+  transition:
+    opacity 0.2s ease-out,
+    scale 0s 0.2s;
+}
+.pick:is([aria-pressed="true"], [aria-current])::before {
+  opacity: 1;
+  scale: 1;
+  transition:
+    opacity 0.1s ease-out,
+    scale 0.38s cubic-bezier(0.3, 1.45, 0.5, 1);
+}
+.pick:is([aria-pressed="true"], [aria-current]) .pick-icon {
+  animation: pick-icon 0.42s ease-out;
+}
+@keyframes pick-icon {
+  0% {
+    scale: 0.8;
+  }
+  45% {
+    scale: 1.12;
+  }
+  75% {
+    scale: 0.98;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pick,
+  .pick-soft,
+  .pick::before,
+  .pick:is([aria-pressed="true"], [aria-current])::before {
+    transition: none;
+  }
+  .pick:active {
+    scale: none;
+  }
+  .pick:is([aria-pressed="true"], [aria-current]) .pick-icon {
+    animation: none;
+  }
+}
+
 /* The Messages app. */
 .messages .bubble {
   max-width: min(100%, 27rem);

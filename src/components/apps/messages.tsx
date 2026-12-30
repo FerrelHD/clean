@@ -207,30 +207,21 @@ export function Messages() {
                     type="button"
                     aria-current={on || undefined}
                     onClick={() => pick(r.id)}
-                    className={`group/row relative isolate flex w-full items-center gap-2.5 rounded-xl px-2 py-2.5 text-left transition-colors duration-200 ${on ? "lg:text-white" : "hover:bg-ink/5"}`}
+                    className={`pick max-lg:before:hidden relative isolate flex w-full items-center gap-2.5 rounded-xl px-2 py-2.5 text-left ${on ? "lg:text-white" : "hover:bg-ink/5"}`}
                   >
-                    {on && (
-                      <motion.span
-                        layoutId="picked"
-                        layoutDependency={`${thread} ${order} ${q}`}
-                        transition={calm ? none : glide}
-                        style={{ borderRadius: 12 }}
-                        className="absolute inset-0 -z-1 bg-accent max-lg:hidden"
-                      />
-                    )}
                     {i < rows.length - 1 && (
                       <span
                         aria-hidden
                         className={`absolute right-2 bottom-0 left-15.5 h-px lg:left-14.5 bg-line ${on || rows[i + 1].id === thread ? "lg:hidden" : ""}`}
                       />
                     )}
-                    <Face id={r.id} className="size-11 lg:size-10" />
+                    <Face id={r.id} className="pick-icon size-11 lg:size-10" />
                     <span className="min-w-0 flex-1">
                       <span className="flex items-baseline justify-between gap-2">
                         <span className="truncate text-[15px] font-semibold lg:text-[13px]">{r.title}</span>
-                        <span className={`shrink-0 text-xs lg:text-[11px] ${on ? "text-soft lg:text-white/85" : "text-soft"}`}>{r.when}</span>
+                        <span className={`pick-soft shrink-0 text-xs lg:text-[11px] ${on ? "text-soft lg:text-white/85" : "text-soft"}`}>{r.when}</span>
                       </span>
-                      <span className={`line-clamp-2 text-sm leading-snug lg:text-xs ${on ? "text-soft lg:text-white/90" : "text-soft"}`}>
+                      <span className={`pick-soft line-clamp-2 text-sm leading-snug lg:text-xs ${on ? "text-soft lg:text-white/90" : "text-soft"}`}>
                         {typing.includes(r.id) ? "…" : r.line}
                       </span>
                     </span>
@@ -253,10 +244,10 @@ export function Messages() {
         >
           <motion.div
             key={thread}
-            initial={calm ? false : { opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3, ease: [0.2, 0.8, 0.2, 1] }}
-            className="relative flex min-h-full flex-col justify-end"
+            initial={calm ? false : { opacity: 0, scale: 0.97 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.28, ease: [0.2, 0.8, 0.2, 1] }}
+            className="relative flex min-h-full origin-bottom flex-col justify-end"
           >
             <p className="pb-3 text-center text-xs text-soft">{t.now}</p>
             {entries.map((entry, i) => {

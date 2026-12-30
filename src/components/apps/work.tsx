@@ -96,7 +96,7 @@ export function Work() {
           />
         </div>
         <h2 className="px-4 pt-4 text-2xl font-semibold lg:hidden">{t.folder}</h2>
-        <motion.div ref={row} layoutScroll className="flex gap-1 overflow-x-auto p-3 [scrollbar-width:none] lg:flex-col lg:p-0">
+        <div ref={row} className="flex gap-1 overflow-x-auto p-3 [scrollbar-width:none] lg:flex-col lg:p-0">
           {(["all", ...kinds] as const).map((k) => {
             const Icon = icons[k];
             const count = k === "all" ? projects.length : projects.filter((p) => p.kind === k).length;
@@ -108,22 +108,15 @@ export function Work() {
                 type="button"
                 aria-pressed={active}
                 onClick={() => selectKind(k)}
-                className="relative isolate flex h-10 shrink-0 items-center gap-2.5 rounded-xl px-3 text-left text-sm font-medium transition-colors hover:bg-ink/5 aria-pressed:text-white lg:h-9"
+                className="pick relative isolate flex h-10 shrink-0 items-center gap-2.5 rounded-xl px-3 text-left text-sm font-medium hover:bg-ink/5 aria-pressed:text-white lg:h-9"
               >
-                {active && (
-                  <motion.span
-                    layoutId="work-kind-pill"
-                    transition={calm ? { duration: 0 } : { type: "spring", stiffness: 440, damping: 34 }}
-                    className="absolute inset-0 -z-1 rounded-xl bg-accent"
-                  />
-                )}
-                <Icon className={`size-4 ${active ? "" : "text-accent-ink"}`} />
+                <Icon className={`pick-icon pick-soft size-4 ${active ? "text-white" : "text-accent-ink"}`} />
                 {label(k)}
                 <span className="ml-auto text-xs tabular-nums opacity-75">{count}</span>
               </button>
             );
           })}
-        </motion.div>
+        </div>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
