@@ -55,10 +55,13 @@ function useFly(root: React.RefObject<HTMLElement | null>, on: boolean, locked: 
     let words = 0;
     const ready = lines.map(() => 0); // when each line can be read
     const count = { word: 0, key: 0, extra: 0, sticker: 0 };
-    el.querySelectorAll<HTMLElement>("[data-fly]").forEach((node) => {
+    const nodes = [...el.querySelectorAll<HTMLElement>("[data-fly]")];
+    // All measured before the first one moves, or the browser would lay out the page again for each.
+    const centres = new Map(nodes.map((node) => [node, centre(node, el)]));
+    nodes.forEach((node) => {
       const kind = node.dataset.fly as Kind;
       const i = count[kind]++;
-      const [cx, cy] = centre(node, el);
+      const [cx, cy] = centres.get(node)!;
       const away = { x: px - cx, y: py - cy };
       if (calm) {
         animate(node, { x: 0, y: 0, scale: 1, opacity: on ? 1 : 0 }, { duration: 0 });
@@ -105,7 +108,7 @@ function useFly(root: React.RefObject<HTMLElement | null>, on: boolean, locked: 
       el.querySelectorAll<HTMLElement>("[data-fly=key]").forEach((node, i) => {
         const line = lines.findIndex((l) => l.contains(node));
         const delay = ready[line] + (lines[line].querySelector("[data-fly=key]") === node ? 0 : 0.14);
-        const [, cy] = centre(node, el);
+        const [, cy] = centres.get(node)!;
         animate(node, { y: [-cy - 160, 0], rotate: [i % 2 ? 70 : -70, 0] }, { type: "spring", duration: 0.8, bounce: 0.34, delay });
         animate(node, { opacity: 1 }, { duration: 0.05, delay });
       });
