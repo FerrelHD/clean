@@ -117,7 +117,10 @@ export const bootWait = (boot: HTMLElement) => {
 export const bootLeft = () => {
   const boot = document.querySelector<HTMLElement>(".boot");
   const at = boot?.getAnimations()[0]?.currentTime;
-  return boot && typeof at === "number" ? Math.max(0, bootWait(boot) + BOOT - at / 1000) : 0;
+  if (!boot || typeof at !== "number") return 0;
+  // An animation only knows the time of the last frame, which is long ago while the page gets going.
+  const late = performance.now() - Number(document.timeline.currentTime ?? performance.now());
+  return Math.max(0, bootWait(boot) + BOOT - (at + late) / 1000);
 };
 
 /** Does heavy work `seconds` after the loading screen let go, or at once if that was long ago. */
