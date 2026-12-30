@@ -21,6 +21,8 @@ type Options = {
   linger?: number;
   /** Seconds the way back takes. */
   back?: number;
+  /** Passing `to`, it stays as it is, and is only gone after these seconds, once something covers it. */
+  covered?: number;
   /** Moves at one pace instead of springing, for scenes that do their own easing. */
   even?: boolean;
 };
@@ -32,7 +34,7 @@ type Options = {
 export function useCue(
   beat: MotionValue<number>,
   from: number,
-  { to = Infinity, delay = 0, duration = 0.52, bounce = 0.24, linger = 0, back = 0.42, even }: Options = {},
+  { to = Infinity, delay = 0, duration = 0.52, bounce = 0.24, linger = 0, back = 0.42, covered, even }: Options = {},
 ) {
   const value = useMotionValue(from <= 0 ? 1 : 0);
   const calm = useReducedMotionConfig();
@@ -43,6 +45,7 @@ export function useCue(
       if (next === on) return;
       on = next;
       if (calm) value.jump(on ? 1 : 0);
+      else if (!on && b >= to && covered !== undefined) animate(value, 0, { duration: 0, delay: covered });
       else
         animate(
           value,
@@ -56,6 +59,6 @@ export function useCue(
     };
     check(beat.get());
     return beat.on("change", check);
-  }, [beat, value, calm, from, to, delay, duration, bounce, linger, back, even]);
+  }, [beat, value, calm, from, to, delay, duration, bounce, linger, back, covered, even]);
   return value;
 }

@@ -193,6 +193,7 @@ function useArrival(beat: MotionValue<number>, order: number) {
     to: cues.chat,
     delay: AFTER_WINDOW + order * 0.08,
     bounce: 0.28,
+    covered: 0.6, // the closing chat fades in over all of it
   });
   return { "--arrive": p } as React.CSSProperties;
 }
