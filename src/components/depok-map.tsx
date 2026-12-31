@@ -4,7 +4,7 @@ import { LocateFixed, X } from "lucide-react";
 import type { LayerSpecification, Map as MapLibreMap, StyleSpecification } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import Image from "next/image";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { site } from "@/data/site";
 import { afterBoot } from "@/lib/timeline";
 import { useWide } from "@/lib/use-wide";
@@ -134,18 +134,59 @@ function createBluePin() {
 const STILL_HEIGHT = 1000;
 const fullStill = (theme: string) => `/map-full-${theme}.webp`;
 
-/**
- * A picture of the same map, taken without its pin, in both themes. The widget on small screens is
- * only this: starting the real map holds up the page just as the first scenes play. In the window
- * it fills the time until the real one has loaded, or that would open empty and get its map later.
- */
-function MapStill({ mode }: { mode: "widget" | "full" }) {
+/** The pin, in the middle of what it lies in. */
+function Pin() {
   const pin = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const dot = createBluePin();
     pin.current!.replaceChildren(dot);
     return () => dot.remove();
   }, []);
+  return <div ref={pin} className="pointer-events-none absolute inset-0 grid place-items-center" />;
+}
+
+/** Puts the pin in the middle of the window. */
+const toMiddle = (el: HTMLElement, behavior: ScrollBehavior) =>
+  el.scrollTo({ left: (el.scrollWidth - el.clientWidth) / 2, top: (el.scrollHeight - el.clientHeight) / 2, behavior });
+
+/**
+ * The window on small screens: only the picture, larger than the window, to drag around. The real
+ * map takes so much memory that Safari on a phone reloads the page, so it never starts there.
+ */
+function MapPan({ ref }: { ref: React.RefObject<HTMLDivElement | null> }) {
+  useLayoutEffect(() => toMiddle(ref.current!, "instant"), [ref]);
+  return (
+    <div
+      ref={ref}
+      tabIndex={0}
+      role="group"
+      aria-label={PERMATA_DEPOK.name}
+      className="absolute inset-0 overflow-auto overscroll-contain [scrollbar-width:none]"
+    >
+      <div className="relative h-[max(100%,1000px)] w-[max(100%,1896px)]">
+        {["light", "dark"].map((theme) => (
+          <Image
+            key={theme}
+            src={fullStill(theme)}
+            alt=""
+            fill
+            unoptimized
+            draggable={false}
+            className={`object-cover ${theme === "dark" ? "hidden dark:block" : "dark:hidden"}`}
+          />
+        ))}
+        <Pin />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * A picture of the same map, taken without its pin, in both themes. The widget on small screens is
+ * only this: starting the real map holds up the page just as the first scenes play. In the window
+ * it fills the time until the real one has loaded, or that would open empty and get its map later.
+ */
+function MapStill({ mode }: { mode: "widget" | "full" }) {
   // The camera of the map stands 1.5 times the height of the window away. In a shorter window it is
   // closer, and the ground runs away faster. This tilts the picture the same, so nothing shifts
   // when the real map takes over.
@@ -175,7 +216,7 @@ function MapStill({ mode }: { mode: "widget" | "full" }) {
           />
         );
       })}
-      <div ref={pin} className="absolute inset-0 grid place-items-center" />
+      <Pin />
     </>
   );
 }
@@ -196,7 +237,8 @@ export function MapCanvas({
   const darkRef = useRef(dark);
   const [failed, setFailed] = useState(false);
   const [ready, setReady] = useState(false);
-  const still = !useWide() && mode === "widget";
+  const pan = useRef<HTMLDivElement>(null);
+  const still = !useWide();
 
   useEffect(() => {
     darkRef.current = dark;
@@ -274,6 +316,7 @@ export function MapCanvas({
   }, []);
 
   const recenter = useCallback(() => {
+    if (pan.current) toMiddle(pan.current, matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth");
     mapRef.current?.flyTo({
       center: PERMATA_DEPOK.coords,
       zoom: PERMATA_DEPOK.fullZoom,
@@ -307,14 +350,16 @@ export function MapCanvas({
       data-lenis-prevent={mode === "full" ? "" : undefined}
       onPointerDown={mode === "full" ? (e) => e.stopPropagation() : undefined}
       className={`relative size-full overflow-hidden bg-[#f6f2ea] dark:bg-[#22252c] ${
-        mode === "full" ? "cursor-grab active:cursor-grabbing" : ""
+        mode === "full" && !still ? "cursor-grab active:cursor-grabbing" : ""
       }`}
     >
-      {(still || mode === "full") && <MapStill mode={mode} />}
-      <div
-        ref={container}
-        className={`size-full transition-opacity duration-300 ${mode === "full" && !ready ? "opacity-0" : ""} [&_.maplibregl-ctrl-attrib]:text-[9px] [&_.maplibregl-ctrl-attrib]:opacity-65`}
-      />
+      {still && mode === "full" ? <MapPan ref={pan} /> : (still || mode === "full") && <MapStill mode={mode} />}
+      {!still && (
+        <div
+          ref={container}
+          className={`size-full transition-opacity duration-300 ${mode === "full" && !ready ? "opacity-0" : ""} [&_.maplibregl-ctrl-attrib]:text-[9px] [&_.maplibregl-ctrl-attrib]:opacity-65`}
+        />
+      )}
 
       {/* Top-left floating glass location pill */}
       <h2
@@ -353,25 +398,39 @@ export function MapCanvas({
               <X className="size-5" />
             </button>
           )}
-          <div className="absolute right-4 bottom-8 z-10 flex flex-col gap-3">
-            <button
-              type="button"
-              onClick={resetNorth}
-              aria-label={t.resetNorth}
-              title={t.resetNorth}
-              className={toolBtn}
+          {/* The real map brings its own. */}
+          {still && (
+            <a
+              href="https://www.openstreetmap.org/copyright"
+              target="_blank"
+              rel="noopener"
+              className="absolute bottom-3 left-4 z-10 rounded-full bg-panel/70 px-2 py-1 text-[9px] text-soft"
             >
-              <svg
-                ref={needle}
-                viewBox="0 0 24 24"
-                aria-hidden
-                className="size-6 transition-transform duration-75"
+              OpenFreeMap © OpenMapTiles © OpenStreetMap
+            </a>
+          )}
+          <div className="absolute right-4 bottom-8 z-10 flex flex-col gap-3">
+            {/* A picture always has north in the same place. */}
+            {!still && (
+              <button
+                type="button"
+                onClick={resetNorth}
+                aria-label={t.resetNorth}
+                title={t.resetNorth}
+                className={toolBtn}
               >
-                <polygon points="12,3 15,12 9,12" fill="#ff3b30" />
-                <polygon points="12,21 15,12 9,12" fill="currentColor" opacity="0.45" />
-                <circle cx="12" cy="12" r="1.4" fill="currentColor" />
-              </svg>
-            </button>
+                <svg
+                  ref={needle}
+                  viewBox="0 0 24 24"
+                  aria-hidden
+                  className="size-6 transition-transform duration-75"
+                >
+                  <polygon points="12,3 15,12 9,12" fill="#ff3b30" />
+                  <polygon points="12,21 15,12 9,12" fill="currentColor" opacity="0.45" />
+                  <circle cx="12" cy="12" r="1.4" fill="currentColor" />
+                </svg>
+              </button>
+            )}
             <button
               type="button"
               onClick={recenter}
