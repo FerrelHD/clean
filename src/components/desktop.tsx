@@ -13,14 +13,11 @@ import {
 } from "motion/react";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { logos, type LogoId } from "@/data/logos";
-import { projects, uses } from "@/data/projects";
+import { logos } from "@/data/logos";
 import { experience, stack } from "@/data/site";
 import { useGenie } from "@/lib/genie";
 import { lens } from "@/lib/lens";
 import { tracks } from "@/lib/music";
-import { isWide } from "@/lib/is-wide";
-import { scrollPage } from "@/lib/smooth-scroll";
 import { cues, fitDesk, returning } from "@/lib/timeline";
 import { slotRect } from "@/lib/use-box";
 import { useCue } from "@/lib/use-cue";
@@ -30,6 +27,7 @@ import { Messages } from "./apps/messages";
 import { Music } from "./apps/music";
 import { Notes } from "./apps/notes";
 import { Photos } from "./apps/photos";
+import { Stack } from "./apps/stack";
 import { Terminal } from "./apps/terminal";
 import { Zoom } from "./apps/window";
 import { Work } from "./apps/work";
@@ -37,12 +35,13 @@ import { MapCanvas } from "./depok-map";
 import { AppIcon, LogoTile, type AppIconId } from "./icons";
 import { useOS, type AppId } from "./os-provider";
 
-const apps = { chat: Messages, notes: Notes, music: Music, terminal: Terminal, photos: Photos, maps: Maps, experience: Experience };
+const apps = { chat: Messages, notes: Notes, music: Music, terminal: Terminal, photos: Photos, maps: Maps, experience: Experience, stack: Stack };
 const appIds = Object.keys(apps) as (keyof typeof apps)[];
 /** The apps that a widget grows into, with that widget. They go back into it, instead of into the dock. */
 const widgets: Partial<Record<AppId, string>> = {
   maps: "[data-map-widget]",
   experience: "[data-widget=experience]",
+  stack: "[data-widget=stack]",
 };
 
 /**
@@ -146,7 +145,7 @@ export function Desktop({ beat }: { beat: MotionValue<number> }) {
               <ExperienceCard />
             </Arrive>
             <Arrive beat={beat} order={2} className="from-left grid">
-              <Stack />
+              <StackCard />
             </Arrive>
           </div>
           <div
@@ -316,59 +315,33 @@ function ExperienceCard() {
   );
 }
 
-/** What I work with. Pressing one narrows the Work folder down to the projects that use it. */
-function Stack() {
-  const { t, lang, app, tech, setTech, openApp } = useOS();
-  const pick = (id: LogoId) => {
-    setTech(tech === id && app === "work" ? null : id); // behind another window it only comes back
-    openApp("work");
-    // On small screens the folder is further down. Its top goes right below the menu.
-    const folder = document.querySelector("[data-slot=window]")!.getBoundingClientRect().top;
-    if (!isWide()) scrollPage(scrollY + folder - 64, true);
-  };
+/** The first of what I work with. The rest is in the window. */
+function StackCard() {
+  const { t, lang } = useOS();
   return (
-    <section className={`${card} flex flex-col`}>
-      <h2 className="flex justify-between p-4 pb-1.5 text-xs font-medium text-soft">
+    <section data-widget="stack" className={`${card} flex flex-col`}>
+      <OpenWidget id="stack" label={t.stack} />
+      <h2 className="flex shrink-0 justify-between p-4 pb-1.5 text-xs font-medium text-soft">
         {t.stack} <span>{stack.length}</span>
       </h2>
-      <ul
-        tabIndex={0}
-        aria-label={t.stack}
-        className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-3 [scrollbar-width:none]"
-      >
-        {stack.map((s, i) => {
-          const count = projects.filter((p) => uses(p, s.id)).length;
-          const inside = (
-            <>
-              <LogoTile id={s.id} className="size-7" />
-              <span className="min-w-0 flex-1 text-[13px] leading-tight font-semibold">
-                {logos[s.id].name}
-                <span className="block text-xs font-normal text-soft">{s.use[lang]}</span>
-              </span>
-            </>
-          );
-          return (
+      <div className={`${fade} px-4`}>
+        <ul>
+          {stack.map((s, i) => (
             // Further down they are out of sight, and all come in together.
-            <li key={s.id} style={{ "--i": Math.min(i, 6) + 2 } as React.CSSProperties} className="row-in border-b border-line last:border-0">
-              {count ? (
-                <button
-                  type="button"
-                  aria-pressed={tech === s.id}
-                  aria-label={`${logos[s.id].name}, ${t.usedIn(count)}`}
-                  data-cursor={t.cursor.view}
-                  onClick={() => pick(s.id)}
-                  className="group/tech relative isolate flex w-full items-center gap-2.5 py-2 text-left transition-[scale] duration-300 before:absolute before:-inset-x-2 before:inset-y-0.5 before:-z-1 before:rounded-xl before:transition-colors hover:before:bg-ink/5 active:scale-97 aria-pressed:before:bg-accent/12"
-                >
-                  {inside}
-                  <span className="text-xs text-soft tabular-nums group-aria-pressed/tech:font-semibold group-aria-pressed/tech:text-accent-ink">{count}</span>
-                </button>
-              ) : (
-                <span className="flex items-center gap-2.5 py-2">{inside}</span>
-              )}
+            <li
+              key={s.id}
+              style={{ "--i": Math.min(i, 6) + 2 } as React.CSSProperties}
+              className="row-in flex items-center gap-2.5 border-b border-line py-1.5 last:border-0 lg:py-2"
+            >
+              <LogoTile id={s.id} className="size-6 lg:size-7" />
+              <span className="min-w-0 flex-1 truncate text-[13px] leading-tight font-semibold">
+                {logos[s.id].name}
+                <span className="hidden truncate text-xs font-normal text-soft lg:block">{s.use[lang]}</span>
+              </span>
             </li>
-          );
-        })}
-      </ul>
+          ))}
+        </ul>
+      </div>
     </section>
   );
 }

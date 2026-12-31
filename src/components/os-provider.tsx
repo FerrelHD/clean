@@ -17,7 +17,7 @@ import * as player from "@/lib/music";
 import { keepPlace, scrollPage, startSmoothScroll } from "@/lib/smooth-scroll";
 import { beatSize, scenes, scrollAt } from "@/lib/timeline";
 
-export type AppId = "work" | "chat" | "notes" | "music" | "terminal" | "photos" | "maps" | "experience";
+export type AppId = "work" | "chat" | "notes" | "music" | "terminal" | "photos" | "maps" | "experience" | "stack";
 export type Place = "top" | "about" | "work" | "chat";
 /**
  * Every visit starts with the lock screen and the chat, before the page can scroll. "recall" is
