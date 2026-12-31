@@ -65,7 +65,7 @@ const more: Record<string, Omit<Photo, "src" | "slug">[]> = {
     { ...tall, caption: { en: "The dashboard on a phone", id: "Dashboard-nya di HP" } },
   ],
   "fersya-bakery": [
-    { ...wide, caption: { en: "A box picked by mood", id: "Kotak pilihan sesuai mood" } },
+    { ...wide, caption: { en: "Five breads picked for you", id: "Lima roti yang dipilihkan" } },
     { ...tall, caption: { en: "The shop on a phone", id: "Tokonya di HP" } },
   ],
   "street-rush": [
