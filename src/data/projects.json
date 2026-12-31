@@ -167,6 +167,20 @@
     "live": "https://leclerc-redline.vercel.app/"
   },
   {
+    "slug": "gunung-gede",
+    "title": "Gunung Gede Simulation",
+    "year": "2025",
+    "kind": "games",
+    "description": "Realistic environmental simulation replicating the Mount Gede hiking trail via Gunung Putri route.",
+    "tech": [
+      "Luau",
+      "Roblox Studio",
+      "Terrain Sculpting",
+      "Atmospheric Lighting"
+    ],
+    "live": "https://www.roblox.com/games/125712163693709/Mount-Gede-Via-Gunung-Putri"
+  },
+  {
     "slug": "street-rush",
     "title": "Street Rush",
     "year": "2024",
@@ -179,19 +193,5 @@
       "Mobile Optimization"
     ],
     "github": "https://github.com/FerrelHD/Street-Rush-Unity"
-  },
-  {
-    "slug": "gunung-gede",
-    "title": "Gunung Gede Simulation",
-    "year": "2024",
-    "kind": "games",
-    "description": "Realistic environmental simulation replicating the Mount Gede hiking trail via Gunung Putri route.",
-    "tech": [
-      "Luau",
-      "Roblox Studio",
-      "Terrain Sculpting",
-      "Atmospheric Lighting"
-    ],
-    "live": "https://www.roblox.com/games/125712163693709/Mount-Gede-Via-Gunung-Putri"
   }
 ]
