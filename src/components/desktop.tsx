@@ -15,7 +15,7 @@ import Link from "next/link";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { logos, type LogoId } from "@/data/logos";
 import { projects, uses } from "@/data/projects";
-import { journey, stack } from "@/data/site";
+import { experience, stack } from "@/data/site";
 import { useGenie } from "@/lib/genie";
 import { lens } from "@/lib/lens";
 import { tracks } from "@/lib/music";
@@ -24,6 +24,7 @@ import { scrollPage } from "@/lib/smooth-scroll";
 import { cues, fitDesk, returning } from "@/lib/timeline";
 import { slotRect } from "@/lib/use-box";
 import { useCue } from "@/lib/use-cue";
+import { Experience, WorkingNow } from "./apps/experience";
 import { Maps } from "./apps/maps";
 import { Messages } from "./apps/messages";
 import { Music } from "./apps/music";
@@ -36,8 +37,13 @@ import { MapCanvas } from "./depok-map";
 import { AppIcon, LogoTile, type AppIconId } from "./icons";
 import { useOS, type AppId } from "./os-provider";
 
-const apps = { chat: Messages, notes: Notes, music: Music, terminal: Terminal, photos: Photos, maps: Maps };
+const apps = { chat: Messages, notes: Notes, music: Music, terminal: Terminal, photos: Photos, maps: Maps, experience: Experience };
 const appIds = Object.keys(apps) as (keyof typeof apps)[];
+/** The apps that a widget grows into, with that widget. They go back into it, instead of into the dock. */
+const widgets: Partial<Record<AppId, string>> = {
+  maps: "[data-map-widget]",
+  experience: "[data-widget=experience]",
+};
 
 /**
  * One running app. It stays mounted until it is closed, so a minimized chat or terminal is still
@@ -46,32 +52,34 @@ const appIds = Object.keys(apps) as (keyof typeof apps)[];
 function AppFrame({ id, instant }: { id: keyof typeof apps; instant: boolean }) {
   const { app, open, minimized } = useOS();
   const App = apps[id];
-  const map = id === "maps";
+  const widget = widgets[id];
   const ref = useRef<HTMLDivElement>(null);
   const isMinimized = minimized.includes(id);
   useGenie(ref, {
-    target: map ? "[data-map-widget]" : `[data-dock-id="${id}"]`,
+    target: widget ?? `[data-dock-id="${id}"]`,
     minimized: isMinimized,
     instant,
-    morph: map,
+    morph: Boolean(widget),
   });
   const gone = { opacity: 0, scale: 0.94, y: 14 };
   const [zoomed, setZoomed] = useState(false);
   const zoom = useMemo(() => ({ zoomed, toggle: () => setZoomed((z) => !z) }), [zoomed]);
   return (
     <motion.div
-      initial={map ? false : { opacity: 0, scale: 0.92, y: 28 }}
+      initial={widget ? false : { opacity: 0, scale: 0.92, y: 28 }}
       animate={{ opacity: 1, scale: 1, y: 0 }}
       exit={{ ...gone, transition: { duration: 0.18, ease: [0.4, 0, 1, 1] } }}
       transition={{ type: "spring", bounce: 0.18, duration: 0.4 }}
       data-zoomed={(zoomed && app === id) || undefined}
-      style={{ zIndex: (map ? 60 : 40) + open.indexOf(id) }}
+      style={{ zIndex: (widget ? 60 : 40) + open.indexOf(id) }}
       inert={app !== id}
       className={`app-frame fixed top-18 ${
         // On small screens Work scrolls with the page, and what is behind it would stick out.
         isMinimized ? "pointer-events-none" : app === id ? "" : "max-lg:invisible"
       } ${
-        map ? "inset-x-3 bottom-3 lg:absolute" : zoomed ? "app-zoomed" : "inset-x-3 bottom-26 lg:absolute lg:inset-0"
+        widget
+          ? `inset-x-3 bottom-3 lg:absolute ${id === "maps" ? "" : "lg:mx-auto lg:max-h-184 lg:max-w-4xl"}`
+          : zoomed ? "app-zoomed" : "inset-x-3 bottom-26 lg:absolute lg:inset-0"
       }`}
     >
       {/* Only the window in front casts a shadow, or they would add up. */}
@@ -114,7 +122,7 @@ export function Desktop({ beat }: { beat: MotionValue<number> }) {
     if (!overlayApp || !atHome) return;
     const close = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
-      if (overlayApp === "maps") minimizeApp("maps");
+      if (widgets[overlayApp]) minimizeApp(overlayApp);
       else closeApp();
     };
     window.addEventListener("keydown", close);
@@ -135,7 +143,7 @@ export function Desktop({ beat }: { beat: MotionValue<number> }) {
         <div className="mx-auto grid w-full max-w-[1760px] grid-cols-1 gap-3 [--side:clamp(13rem,14.6vw,17.5rem)] lg:min-h-0 lg:flex-1 lg:grid-rows-[minmax(0,1fr)] lg:grid-cols-[var(--side)_minmax(0,1fr)_var(--side)] lg:gap-6">
           <div className="grid grid-cols-2 gap-3 lg:min-h-0 lg:grid-cols-1 lg:grid-rows-2 lg:gap-5 lg:[&>*]:min-h-0">
             <Arrive beat={beat} order={0} className="from-left grid">
-              <Journey />
+              <ExperienceCard />
             </Arrive>
             <Arrive beat={beat} order={2} className="from-left grid">
               <Stack />
@@ -155,7 +163,7 @@ export function Desktop({ beat }: { beat: MotionValue<number> }) {
               <Work />
             </div>
             <AnimatePresence>
-              {overlayApp && overlayApp !== "maps" && (
+              {overlayApp && !widgets[overlayApp] && (
                 <motion.div
                   key="backdrop"
                   initial={{ opacity: 0 }}
@@ -169,7 +177,7 @@ export function Desktop({ beat }: { beat: MotionValue<number> }) {
                 />
               )}
               {appIds.map(
-                (id) => id !== "maps" && open.includes(id) && <AppFrame key={id} id={id} instant={!on} />,
+                (id) => !widgets[id] && open.includes(id) && <AppFrame key={id} id={id} instant={!on} />,
               )}
             </AnimatePresence>
           </div>
@@ -183,9 +191,9 @@ export function Desktop({ beat }: { beat: MotionValue<number> }) {
           </div>
         </div>
         <Dock beat={beat} />
-        {/* Outside the window's place, because the map goes over the dock and the widgets. */}
+        {/* Outside the window's place, because these go over the dock and the widgets. */}
         <AnimatePresence>
-          {open.includes("maps") && <AppFrame key="maps" id="maps" instant={!on} />}
+          {appIds.map((id) => widgets[id] && open.includes(id) && <AppFrame key={id} id={id} instant={!on} />)}
         </AnimatePresence>
       </section>
     </div>
@@ -261,41 +269,45 @@ function Arrive({
 
 const card = "relative h-48 overflow-hidden rounded-3xl bg-panel shadow-window lg:h-auto";
 
-function Journey() {
-  const { t, lang } = useOS();
+/** Fades out what the widget has no room for. */
+const fade = "min-h-0 flex-1 overflow-hidden [mask-image:linear-gradient(#000_calc(100%-2.75rem),transparent)]";
+
+/** Lies over all of a widget and opens its window. */
+function OpenWidget({ id, label }: { id: AppId; label: string }) {
+  const { t, openApp } = useOS();
   return (
-    <section className={`${card} flex flex-col`}>
-      <h2 className="shrink-0 p-4 pb-2 text-xs font-medium text-soft">{t.journey}</h2>
-      <div
-        tabIndex={0}
-        aria-label={t.journey}
-        className="grid min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-0.5 pb-4 [scrollbar-width:none]"
-      >
-        {/* Spread over the height of the widget when there is room to spare. */}
-        <ol className="relative flex flex-col justify-between gap-2.5 pl-5 text-[13px] leading-tight min-[1800px]:text-sm">
+    <button
+      type="button"
+      onClick={() => openApp(id)}
+      aria-label={t.replies.open(label)}
+      data-cursor={t.cursor.open}
+      className="absolute inset-0 z-10 rounded-[inherit] focus-visible:-outline-offset-2"
+    />
+  );
+}
+
+/** Where I work now, and one line for each step before it. */
+function ExperienceCard() {
+  const { t, lang } = useOS();
+  const [now, ...before] = experience;
+  return (
+    <section data-widget="experience" className={`${card} flex flex-col`}>
+      <OpenWidget id="experience" label={t.experience} />
+      <h2 className="shrink-0 p-4 pb-2 text-xs font-medium text-soft">{t.experience}</h2>
+      <div className={`${fade} px-4 pt-0.5`}>
+        <ol className="relative flex flex-col gap-2 pl-5 text-[13px] leading-tight lg:gap-3 min-[1800px]:text-sm">
           <span className="line-in absolute top-1.5 bottom-2 left-[5px] w-px bg-linear-to-b from-accent via-line to-transparent" />
           <li className="row-in relative">
             <span className="absolute top-0.5 -left-5 size-[11px] rounded-full bg-accent ring-3 ring-accent/20" />
-            <p className="font-semibold">Exzellenz</p>
-            <p className="mt-0.5 text-xs text-soft">Fullstack Developer</p>
+            <p className="font-semibold">{now.title[lang]}</p>
+            <p className="mt-0.5 mb-1.5 text-xs text-soft">{now.role[lang]}</p>
+            <WorkingNow />
           </li>
-          <li style={{ "--i": 1 } as React.CSSProperties} className="row-in relative">
-            <span className="absolute top-1 -left-[17px] size-[5px] rounded-full bg-ghost" />
-            Universitas Gunadarma
-            <span className="block text-xs text-soft">{t.degree}</span>
-          </li>
-          {journey.map((j, i) => (
-            <li key={j.slug} style={{ "--i": i + 2 } as React.CSSProperties} className="row-in relative">
+          {before.map((step, i) => (
+            <li key={step.title.en} style={{ "--i": i + 1 } as React.CSSProperties} className="row-in relative">
               <span className="absolute top-1 -left-[17px] size-[5px] rounded-full bg-ghost" />
-              <Link
-                href={`/${lang}/work/${j.slug}`}
-                scroll={false}
-                data-cursor={t.cursor.view}
-                className="block after:absolute after:-inset-1 hover:text-accent-ink"
-              >
-                {j.title}
-                <span className="block text-xs text-soft">{j.role[lang]}</span>
-              </Link>
+              <span className="block truncate">{step.title[lang]}</span>
+              <span className="mt-0.5 hidden truncate text-xs text-soft lg:block">{step.role[lang]}</span>
             </li>
           ))}
         </ol>

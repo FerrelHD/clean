@@ -20,7 +20,7 @@ npm run dev
 
 | What | File |
 | --- | --- |
-| Name, links, journey, stack, notes | `src/data/site.ts` |
+| Name, links, experience, stack, notes | `src/data/site.ts` |
 | Projects | `src/data/projects.json` |
 | Case studies, by project slug | `src/data/case-studies.json` |
 | One-line project descriptions (EN/ID) | `src/data/projects.ts` |

@@ -17,11 +17,154 @@ export const site = {
     : "http://localhost:3000",
 };
 
-export const journey: { slug: string; title: string; role: Record<Lang, string> }[] = [
-  { slug: "notchflow", title: "NotchFlow", role: { en: "macOS engineer", id: "Engineer macOS" } },
-  { slug: "chemicvll", title: "chemicvll", role: { en: "Full-stack developer", id: "Developer full-stack" } },
-  { slug: "tactiq", title: "TactIQ", role: { en: "Front-end lead", id: "Front-end lead" } },
-  { slug: "street-rush", title: "Street Rush", role: { en: "Game developer", id: "Developer game" } },
+type Text = Record<Lang, string>;
+export type Step = {
+  /** Its name on the widget and in the row of years, where there is little room. */
+  title: Text;
+  place: string;
+  year: string;
+  when: Text;
+  role: Text;
+  points: Record<Lang, string[]>;
+  photos: { src: string; w: number; h: number; alt: Text }[];
+  /** The project that came out of it. */
+  project?: string;
+};
+
+/** Newest first. The first one is the job I have now. */
+export const experience: Step[] = [
+  {
+    title: { en: "Exzellenz", id: "Exzellenz" },
+    place: "Exzellenz Institut",
+    year: "2026",
+    when: { en: "Since November 2026", id: "Sejak November 2026" },
+    role: { en: "Fullstack Developer", id: "Fullstack Developer" },
+    points: {
+      en: [
+        "Building ExGo, a learning platform for people who want to study abroad",
+        "The student side: lessons, practice questions, mock exams and live classes",
+        "The admin side, where the team looks after the content, the students and the payments",
+        "Made with Laravel, React, TypeScript and PostgreSQL",
+      ],
+      id: [
+        "Mengembangkan ExGo, platform belajar untuk persiapan studi ke luar negeri",
+        "Sisi siswa: materi, latihan soal, simulasi ujian, dan live class",
+        "Sisi admin, tempat tim mengelola konten, siswa, dan pembayaran",
+        "Dibuat dengan Laravel, React, TypeScript, dan PostgreSQL",
+      ],
+    },
+    photos: [],
+  },
+  {
+    title: { en: "Graduated", id: "Lulus kuliah" },
+    place: "Universitas Gunadarma",
+    year: "2026",
+    when: { en: "GPA 3.69", id: "IPK 3,69" },
+    role: { en: "Bachelor of Information Systems", id: "Sarjana Sistem Informasi" },
+    points: {
+      en: [
+        "Thesis: sentiment analysis of Roblox reviews, SVM against IndoBERT",
+        "The fine-tuned IndoBERT got up to 87.61% of the reviews right",
+      ],
+      id: [
+        "Skripsi: analisis sentimen ulasan Roblox, SVM vs IndoBERT",
+        "Akurasi klasifikasi sampai 87,61% dengan fine-tuned IndoBERT",
+      ],
+    },
+    photos: [
+      {
+        src: "/experience/graduated.webp",
+        w: 720,
+        h: 410,
+        alt: { en: "Ferrel with a graduation sash and flowers", id: "Ferrel dengan selempang kelulusan dan bunga" },
+      },
+    ],
+  },
+  {
+    title: { en: "Six Monkeys Studio", id: "Six Monkeys Studio" },
+    place: "Six Monkeys Studio",
+    year: "2025",
+    when: { en: "Freelance · June to September 2025", id: "Freelance · Juni sampai September 2025" },
+    role: { en: "Game & 3D Environment Developer", id: "Game & 3D Environment Developer" },
+    points: {
+      en: [
+        "Designed and optimised the Mount Gede trail via Gunung Putri in Roblox Studio",
+        "Terrain and plants that follow the real mountain",
+        "More than 4,000,000 visits, all organic",
+      ],
+      id: [
+        "Merancang dan mengoptimalkan jalur Gunung Gede via Gunung Putri di Roblox Studio",
+        "Topografi medan dan vegetasi yang mengikuti gunung aslinya",
+        "Lebih dari 4.000.000 kunjungan secara organik",
+      ],
+    },
+    project: "gunung-gede",
+    photos: [
+      {
+        src: "/projects/gunung-gede.webp",
+        w: 1532,
+        h: 842,
+        alt: { en: "The Mount Gede trail in Roblox", id: "Jalur Gunung Gede di Roblox" },
+      },
+      {
+        src: "/experience/six-monkeys.webp",
+        w: 720,
+        h: 540,
+        alt: { en: "A waterfall on the trail, open in Roblox Studio", id: "Air terjun di jalur itu, dibuka di Roblox Studio" },
+      },
+    ],
+  },
+  {
+    title: { en: "Lab assistant", id: "Asisten lab" },
+    place: "Universitas Gunadarma",
+    year: "2025",
+    when: { en: "February 2025 to October 2026", id: "Februari 2025 sampai Oktober 2026" },
+    role: { en: "Assistant, Advanced Management Laboratory", id: "Asisten Laboratorium Manajemen Lanjut" },
+    points: {
+      en: [
+        "Guided weekly practical classes for students",
+        "Taught databases, programming logic and flowcharts of business processes",
+      ],
+      id: [
+        "Membimbing praktikum mingguan mahasiswa",
+        "Mengajar basis data, logika pemrograman, dan flowchart proses bisnis",
+      ],
+    },
+    photos: [
+      {
+        src: "/experience/lab.webp",
+        w: 636,
+        h: 477,
+        alt: { en: "Four lab assistants in front of the whiteboard", id: "Empat asisten lab di depan papan tulis" },
+      },
+      {
+        src: "/experience/lab-2.webp",
+        w: 720,
+        h: 480,
+        alt: { en: "Four lab assistants posing in a classroom", id: "Empat asisten lab berpose di kelas" },
+      },
+    ],
+  },
+  {
+    title: { en: "Started college", id: "Mulai kuliah" },
+    place: "Universitas Gunadarma",
+    year: "2022",
+    when: { en: "2022 to 2026", id: "2022 sampai 2026" },
+    role: { en: "Information Systems student", id: "Mahasiswa Sistem Informasi" },
+    points: {
+      en: ["Made games alongside my classes, such as Street Rush in Unity"],
+      id: ["Membuat game di sela kuliah, seperti Street Rush di Unity"],
+    },
+    project: "street-rush",
+    photos: [
+      {
+        src: "/experience/college.webp",
+        w: 720,
+        h: 540,
+        alt: { en: "Street Rush open in Unity on a laptop", id: "Street Rush dibuka di Unity di laptop" },
+      },
+    ],
+  },
 ];
 
 export const stack: { id: LogoId; use: Record<Lang, string> }[] = [
