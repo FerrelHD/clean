@@ -53,7 +53,14 @@ export const experience: Step[] = [
         "Dibuat dengan Laravel, React, TypeScript, dan PostgreSQL",
       ],
     },
-    photos: [],
+    photos: [
+      {
+        src: "/experience/exzellenz.webp",
+        w: 800,
+        h: 600,
+        alt: { en: "Presenting ExGo to the team at Exzellenz", id: "Mempresentasikan ExGo ke tim di Exzellenz" },
+      },
+    ],
   },
   {
     title: { en: "Graduated", id: "Lulus kuliah" },
