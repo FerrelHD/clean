@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { PersonJsonLd } from "@/components/json-ld";
+import { isLang } from "@/lib/i18n";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]">): Promise<Metadata> {
   const { lang } = await params;
@@ -8,6 +10,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]">): Promis
 }
 
 // The desktop lives in the layout, so it stays put while projects open on top of it.
-export default function Page() {
-  return null;
+export default async function Page({ params }: PageProps<"/[lang]">) {
+  const { lang } = await params;
+  return isLang(lang) ? <PersonJsonLd lang={lang} /> : null;
 }

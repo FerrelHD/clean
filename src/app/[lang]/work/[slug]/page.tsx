@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ProjectJsonLd } from "@/components/json-ld";
 import { ProjectChat } from "@/components/project-chat";
 import { ProjectWindow } from "@/components/project-window";
 import { caseStudies } from "@/data/case-studies";
@@ -117,6 +118,7 @@ export default async function Page({ params }: Props) {
 
   return (
     <ProjectWindow slug={p.slug} title={p.title}>
+      <ProjectJsonLd project={project} lang={lang} />
       <div className="mx-auto max-w-5xl px-4 py-4 sm:px-8 sm:py-8">
         <div data-picture className="relative aspect-[16/9] overflow-hidden rounded-2xl bg-side shadow-[0_0_0_1px_var(--line)] sm:aspect-[2/1] sm:rounded-3xl">
           <Image
