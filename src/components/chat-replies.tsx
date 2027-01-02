@@ -1,15 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { site } from "@/data/site";
-import { isFresh, loadActivity, toWeeks, WEEKS, type Activity } from "@/lib/activity";
+import { ActivityGraph, useActivity } from "./activity-graph";
 import { Avatar } from "./avatar";
 import { brands } from "./icons";
 import { useOS, type AppId } from "./os-provider";
 
 /** Where a button below an answer leads. */
-export type Then = "work" | "mail" | "leclerc" | "music" | "maps" | "photos" | "notes";
+export type Then = "work" | "mail" | "leclerc" | "music" | "maps" | "photos" | "notes" | "stack";
 export type Reply =
   | { kind: "text"; text: string; then?: Then; asked?: string }
   | { kind: "mail" }
@@ -44,7 +44,11 @@ export function ReplyBubble({ reply }: { reply: Reply }) {
           {r.open("Charles Leclerc")}
         </Link>
       )}
-      {(reply.then === "music" || reply.then === "maps" || reply.then === "photos" || reply.then === "notes") && (
+      {(reply.then === "music" ||
+        reply.then === "maps" ||
+        reply.then === "photos" ||
+        reply.then === "notes" ||
+        reply.then === "stack") && (
         <button type="button" onClick={() => openApp(reply.then as AppId)} className={pill}>
           {r.open(t[reply.then])}
         </button>
@@ -85,49 +89,26 @@ function MailReply() {
   );
 }
 
-const greens = ["#161b22", "#0e4429", "#006d32", "#26a641", "#39d353"];
-const STEP = 17.4; // from one square to the next
-
-/** The handle and what was going on there lately, a square a day, the way the profile shows it. */
+/** The handle and what was going on there lately. It is as dark as GitHub's own night theme. */
 function GithubPicture() {
-  const { t, lang } = useOS();
-  const [activity, setActivity] = useState<Activity | null>(null);
-  useEffect(() => {
-    let current = true;
-    loadActivity().then((loaded) => current && setActivity(loaded));
-    return () => void (current = false);
-  }, []);
-  const { weeks, until, total } = t.replies.activity;
-  const date = (day: string) =>
-    new Intl.DateTimeFormat(lang, { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(day));
+  const { t } = useOS();
+  const activity = useActivity();
   return (
-    <span className="block bg-[#0d1117] px-5 pt-4 pb-3.5 text-[#e6edf3]">
+    <span className="days-dark block bg-[#0d1117] px-5 pt-4 pb-3.5 text-[#e6edf3]">
       <span className="flex items-center gap-2.5 text-lg font-semibold">
         <svg viewBox="0 0 24 24" className="size-6" fill="currentColor" aria-hidden>
           <path d={brands.github} />
         </svg>
         {site.github.split("/").pop()}
       </span>
-      <svg viewBox={`0 0 ${WEEKS * STEP - 3} ${16 + 7 * STEP - 3}`} className="mt-2.5 block w-full" aria-hidden>
-        {activity &&
-          toWeeks(activity, lang).map(({ days, month }, w) => (
-            <g key={w} className="week" style={{ "--w": w } as React.CSSProperties}>
-              <text x={w * STEP} y="9" fontSize="10.5" fill="#9198a1">
-                {month}
-              </text>
-              {[...days].map((level, d) => (
-                <rect key={d} x={w * STEP} y={16 + d * STEP} width="14.4" height="14.4" rx="3.2" fill={greens[+level]} />
-              ))}
-            </g>
-          ))}
-      </svg>
+      <ActivityGraph activity={activity} className="mt-2.5 block w-full text-[#9198a1]" />
       <span className="mt-2.5 flex min-h-5 justify-between gap-3 text-[13px]">
         {activity && (
           <>
             <span className="font-semibold">
-              {activity.total.toLocaleString(lang)} {total}
+              {activity.total} {t.replies.activity.total}
             </span>
-            <span className="text-[#9198a1]">{isFresh(activity) ? weeks : `${until} ${date(activity.until)}`}</span>
+            <span className="text-[#9198a1]">{activity.when}</span>
           </>
         )}
       </span>

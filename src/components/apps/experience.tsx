@@ -22,7 +22,7 @@ export function WorkingNow() {
 
 /** One step at a time, newest first, below a row of years to pick from. */
 export function Experience() {
-  const { t, lang } = useOS();
+  const { t, lang, openApp } = useOS();
   const [{ at, by }, setAt] = useState({ at: 0, by: 0 });
   const years = useRef<HTMLOListElement>(null);
   const step = experience[at];
@@ -101,6 +101,16 @@ export function Experience() {
             <li key={point}>{point}</li>
           ))}
         </ul>
+        {!at && (
+          <button
+            type="button"
+            onClick={() => openApp("stack")}
+            className="mt-3 inline-flex h-9 items-center gap-1 text-[15px] font-medium text-accent-ink hover:underline"
+          >
+            {t.seeStack}
+            <ChevronRight className="size-4" />
+          </button>
+        )}
         {step.project && (
           <Link
             href={`/${lang}/work/${step.project}`}

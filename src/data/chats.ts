@@ -42,7 +42,7 @@ export const chats: Chat[] = [
       },
       {
         ask: { en: "what do you use?", id: "pakai apa aja?" },
-        reply: ({ t }) => ({ kind: "text", text: t.replies.stack }),
+        reply: ({ t }) => ({ kind: "text", text: t.replies.stack, then: "stack" }),
       },
     ],
   },

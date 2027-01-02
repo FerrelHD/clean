@@ -42,4 +42,10 @@ export function toWeeks({ until, levels }: Activity, lang: string) {
   }));
 }
 
+/** On how many of the days there was something, and the most of those in a row. */
+export const rhythm = (levels: string) => {
+  const runs = levels.split("0").map((run) => run.length);
+  return { all: levels.length, active: runs.reduce((a, b) => a + b, 0), longest: Math.max(...runs) };
+};
+
 export const isFresh = ({ until }: Activity) => Date.now() - new Date(until).getTime() < 3 * DAY;

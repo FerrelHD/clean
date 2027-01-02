@@ -1443,6 +1443,24 @@
     opacity: 1;
   }
 }
+/* How much there was to do on a day, from nothing to a lot. */
+.days {
+  --day-0: rgb(0 0 0 / 0.07);
+  --day-1: #9be9a8;
+  --day-2: #40c463;
+  --day-3: #30a14e;
+  --day-4: #216e39;
+}
+:is(.dark, .days-dark) .days {
+  --day-0: rgb(255 255 255 / 0.09);
+  --day-1: #0e4429;
+  --day-2: #006d32;
+  --day-3: #26a641;
+  --day-4: #39d353;
+}
+.days-dark .days {
+  --day-0: #161b22;
+}
 /* The weeks of the GitHub activity light up one after another. */
 .week {
   animation: week 0.35s calc(var(--w) * 0.028s + 0.12s) both;

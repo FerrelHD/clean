@@ -13,15 +13,16 @@ import {
 } from "motion/react";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { logos } from "@/data/logos";
-import { experience, stack } from "@/data/site";
+import { experience } from "@/data/site";
 import { useGenie } from "@/lib/genie";
 import { lens } from "@/lib/lens";
 import { tracks } from "@/lib/music";
 import { cues, fitDesk, returning } from "@/lib/timeline";
 import { slotRect } from "@/lib/use-box";
 import { useCue } from "@/lib/use-cue";
+import { ActivityGraph, useActivity } from "./activity-graph";
 import { Experience, WorkingNow } from "./apps/experience";
+import { Github } from "./apps/github";
 import { Maps } from "./apps/maps";
 import { Messages } from "./apps/messages";
 import { Music } from "./apps/music";
@@ -32,17 +33,19 @@ import { Terminal } from "./apps/terminal";
 import { Zoom } from "./apps/window";
 import { Work } from "./apps/work";
 import { MapCanvas } from "./depok-map";
-import { AppIcon, LogoTile, type AppIconId } from "./icons";
+import { AppIcon, brands, type AppIconId } from "./icons";
 import { useOS, type AppId } from "./os-provider";
 
-const apps = { chat: Messages, notes: Notes, music: Music, terminal: Terminal, photos: Photos, maps: Maps, experience: Experience, stack: Stack };
+const apps = { chat: Messages, notes: Notes, music: Music, terminal: Terminal, photos: Photos, maps: Maps, experience: Experience, github: Github, stack: Stack };
 const appIds = Object.keys(apps) as (keyof typeof apps)[];
 /** The apps that a widget grows into, with that widget. They go back into it, instead of into the dock. */
 const widgets: Partial<Record<AppId, string>> = {
   maps: "[data-map-widget]",
   experience: "[data-widget=experience]",
-  stack: "[data-widget=stack]",
+  github: "[data-widget=github]",
 };
+/** These lie over the dock and the widgets. Nothing on the desktop grows into the stack: it is opened from others. */
+const isPanel = (id: AppId) => id in widgets || id === "stack";
 
 /**
  * One running app. It stays mounted until it is closed, so a minimized chat or terminal is still
@@ -70,13 +73,14 @@ function AppFrame({ id, instant }: { id: keyof typeof apps; instant: boolean }) 
       exit={{ ...gone, transition: { duration: 0.18, ease: [0.4, 0, 1, 1] } }}
       transition={{ type: "spring", bounce: 0.18, duration: 0.4 }}
       data-zoomed={(zoomed && app === id) || undefined}
-      style={{ zIndex: (widget ? 60 : 40) + open.indexOf(id) }}
+      style={{ zIndex: (isPanel(id) ? 60 : 40) + open.indexOf(id) }}
       inert={app !== id}
       className={`app-frame fixed top-18 ${
         // On small screens Work scrolls with the page, and what is behind it would stick out.
-        isMinimized ? "pointer-events-none" : app === id ? "" : "max-lg:invisible"
+        // The stack covers everything it is opened from.
+        isMinimized ? "pointer-events-none" : app === id || app === "stack" ? "" : "max-lg:invisible"
       } ${
-        widget
+        isPanel(id)
           ? `inset-x-3 bottom-3 lg:absolute ${id === "maps" ? "" : "lg:mx-auto lg:max-h-184 lg:max-w-4xl"}`
           : zoomed ? "app-zoomed" : "inset-x-3 bottom-26 lg:absolute lg:inset-0"
       }`}
@@ -145,7 +149,7 @@ export function Desktop({ beat }: { beat: MotionValue<number> }) {
               <ExperienceCard />
             </Arrive>
             <Arrive beat={beat} order={2} className="from-left grid">
-              <StackCard />
+              <GithubCard />
             </Arrive>
           </div>
           <div
@@ -162,7 +166,7 @@ export function Desktop({ beat }: { beat: MotionValue<number> }) {
               <Work />
             </div>
             <AnimatePresence>
-              {overlayApp && !widgets[overlayApp] && (
+              {overlayApp && !isPanel(overlayApp) && (
                 <motion.div
                   key="backdrop"
                   initial={{ opacity: 0 }}
@@ -176,7 +180,7 @@ export function Desktop({ beat }: { beat: MotionValue<number> }) {
                 />
               )}
               {appIds.map(
-                (id) => !widgets[id] && open.includes(id) && <AppFrame key={id} id={id} instant={!on} />,
+                (id) => !isPanel(id) && open.includes(id) && <AppFrame key={id} id={id} instant={!on} />,
               )}
             </AnimatePresence>
           </div>
@@ -192,7 +196,7 @@ export function Desktop({ beat }: { beat: MotionValue<number> }) {
         <Dock beat={beat} />
         {/* Outside the window's place, because these go over the dock and the widgets. */}
         <AnimatePresence>
-          {appIds.map((id) => widgets[id] && open.includes(id) && <AppFrame key={id} id={id} instant={!on} />)}
+          {appIds.map((id) => isPanel(id) && open.includes(id) && <AppFrame key={id} id={id} instant={!on} />)}
         </AnimatePresence>
       </section>
     </div>
@@ -315,32 +319,31 @@ function ExperienceCard() {
   );
 }
 
-/** The first of what I work with. The rest is in the window. */
-function StackCard() {
-  const { t, lang } = useOS();
+/** The last weeks on GitHub. As many of them show as there is room for, the newest always. */
+function GithubCard() {
+  const { t } = useOS();
+  const activity = useActivity();
   return (
-    <section data-widget="stack" className={`${card} flex flex-col`}>
-      <OpenWidget id="stack" label={t.stack} />
-      <h2 className="flex shrink-0 justify-between p-4 pb-1.5 text-xs font-medium text-soft">
-        {t.stack} <span>{stack.length}</span>
+    <section data-widget="github" className={`${card} flex flex-col p-4`}>
+      <OpenWidget id="github" label="GitHub" />
+      <h2 className="flex shrink-0 items-center justify-between text-xs font-medium text-soft">
+        GitHub
+        <svg viewBox="0 0 24 24" className="size-4" fill="currentColor" aria-hidden>
+          <path d={brands.github} />
+        </svg>
       </h2>
-      <div className={`${fade} px-4`}>
-        <ul>
-          {stack.map((s, i) => (
-            // Further down they are out of sight, and all come in together.
-            <li
-              key={s.id}
-              style={{ "--i": Math.min(i, 6) + 2 } as React.CSSProperties}
-              className="row-in flex items-center gap-2.5 border-b border-line py-1.5 last:border-0 lg:py-2"
-            >
-              <LogoTile id={s.id} className="size-6 lg:size-7" />
-              <span className="min-w-0 flex-1 truncate text-[13px] leading-tight font-semibold">
-                {logos[s.id].name}
-                <span className="hidden truncate text-xs font-normal text-soft lg:block">{s.use[lang]}</span>
-              </span>
-            </li>
-          ))}
-        </ul>
+      <p style={{ "--i": 2 } as React.CSSProperties} className="row-in mt-1.5 mb-2 shrink-0 lg:my-3">
+        <b className="block min-h-8 text-2xl font-semibold tracking-tight tabular-nums lg:min-h-9 lg:text-3xl">{activity?.total}</b>
+        <span className="block text-xs text-soft">
+          {t.replies.activity.total}
+          <span className="hidden lg:block">{activity?.when}</span>
+        </span>
+      </p>
+      <div
+        style={{ "--i": 4 } as React.CSSProperties}
+        className="row-in mt-auto flex max-h-21 min-h-0 flex-1 justify-end overflow-hidden [mask-image:linear-gradient(to_right,transparent,#000_30%)] lg:max-h-42"
+      >
+        <ActivityGraph activity={activity} months={false} className="mr-auto h-full shrink-0" />
       </div>
     </section>
   );

@@ -5,18 +5,21 @@ import { useEffect, useRef } from "react";
 import { useOS, type AppId } from "../os-provider";
 
 /**
- * The window a widget grows into, see useGenie. What is in it only shows once the window has some
+ * The window a widget grows into, see useGenie, or one that looks like it and just closes. What is in it only shows once the window has some
  * size, because the widget itself holds something shorter.
  */
 export function WidgetWindow({
   id,
   title,
   footer,
+  onClose,
   children,
 }: {
   id: AppId;
   title: string;
   footer?: React.ReactNode;
+  /** Instead of going back into its widget. */
+  onClose?: () => void;
   children: React.ReactNode;
 }) {
   const { t, app, minimizeApp } = useOS();
@@ -45,7 +48,7 @@ export function WidgetWindow({
           <h2 className="text-3xl font-bold tracking-tight">{title}</h2>
           <button
             type="button"
-            onClick={() => minimizeApp(id)}
+            onClick={onClose ?? (() => minimizeApp(id))}
             aria-label={`${t.close} ${title}`}
             className="grid size-11 place-items-center rounded-full bg-chip transition-transform active:scale-95"
           >

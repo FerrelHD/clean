@@ -12,17 +12,18 @@ import { WidgetWindow } from "./widget-window";
 
 /** All I work with. Pressing one narrows the Work folder down to the projects that use it. */
 export function Stack() {
-  const { t, lang, tech, setTech, openApp, minimizeApp } = useOS();
+  const { t, lang, tech, setTech, openApp, minimizeApp, closeApp } = useOS();
   const pick = (id: LogoId) => {
     setTech(tech === id ? null : id);
-    minimizeApp("stack");
+    closeApp();
+    minimizeApp("experience"); // it may have been opened from there
     openApp("work");
     // On small screens the folder is further down. Its top goes right below the menu.
     const folder = document.querySelector("[data-slot=window]")!.getBoundingClientRect().top;
     if (!isWide()) scrollPage(scrollY + folder - 64, true);
   };
   return (
-    <WidgetWindow id="stack" title={t.stack}>
+    <WidgetWindow id="stack" title={t.stack} onClose={closeApp}>
       <ul className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-4 [scrollbar-width:none] lg:grid lg:auto-rows-min lg:grid-cols-2 lg:gap-x-4 lg:px-6">
         {stack.map((s) => {
           const count = projects.filter((p) => uses(p, s.id)).length;
