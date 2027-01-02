@@ -3,9 +3,9 @@ export type Lang = (typeof langs)[number];
 export const isLang = (v: string): v is Lang => (langs as readonly string[]).includes(v);
 
 const en = {
-  metaTitle: "Ferrel Rashad | Full-Stack & Creative Developer",
+  metaTitle: "Ferrel Rashad Akeyla | Full-Stack & Creative Developer",
   metaDescription:
-    "Hi, I'm Ferrel. I build fast websites, native Mac apps and small 3D worlds from Depok, Indonesia.",
+    "I'm Ferrel Rashad, a full-stack developer from Depok, Indonesia. I build fast websites, native Mac apps and small 3D worlds.",
   heading: "Ferrel Rashad Akeyla, full-stack and creative developer",
   nav: { about: "About", work: "Work", chat: "Chat" },
   home: "Back to the start",
@@ -144,9 +144,9 @@ const en = {
 };
 
 const id: typeof en = {
-  metaTitle: "Ferrel Rashad | Full-Stack & Creative Developer",
+  metaTitle: "Ferrel Rashad Akeyla | Full-Stack & Creative Developer",
   metaDescription:
-    "Hai, aku Ferrel. Aku bikin website yang cepat, aplikasi Mac native, dan dunia 3D kecil dari Depok.",
+    "Aku Ferrel Rashad, full-stack developer dari Depok. Aku bikin website yang cepat, aplikasi Mac native, dan dunia 3D kecil.",
   heading: "Ferrel Rashad Akeyla, full-stack dan creative developer",
   nav: { about: "Tentang", work: "Karya", chat: "Chat" },
   home: "Kembali ke awal",

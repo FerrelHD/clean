@@ -7,6 +7,7 @@ import { ProjectChat } from "@/components/project-chat";
 import { ProjectWindow } from "@/components/project-window";
 import { caseStudies } from "@/data/case-studies";
 import { getProject, projectLine, projects } from "@/data/projects";
+import { site } from "@/data/site";
 import { dict, isLang } from "@/lib/i18n";
 
 type Props = PageProps<"/[lang]/work/[slug]">;
@@ -31,7 +32,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       canonical: `/${lang}${path}`,
       languages: { en: `/en${path}`, id: `/id${path}`, "x-default": `/en${path}` },
     },
-    openGraph: { images: `/projects/${project.slug}.webp` },
+    // This replaces all of what the layout says here, not only the picture.
+    openGraph: { siteName: site.fullName, type: "article", images: `/projects/${project.slug}.webp` },
   };
 }
 

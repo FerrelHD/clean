@@ -24,7 +24,7 @@ export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Prom
   const t = dict[lang];
   return {
     metadataBase: new URL(site.url),
-    title: { default: t.metaTitle, template: `%s | ${site.name}` },
+    title: { default: t.metaTitle, template: `%s | ${site.knownAs}` },
     description: t.metaDescription,
     openGraph: { siteName: site.fullName, type: "website", images: "/og.jpg" },
     twitter: { card: "summary_large_image" },
