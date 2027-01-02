@@ -13,9 +13,9 @@ import { useOS } from "./os-provider";
 const PERMATA_DEPOK = {
   name: "Permata Depok Regency",
   coords: [106.815, -6.425] as [number, number],
-  // About log2(window / widget) apart, so the map keeps its scale as the widget grows into the window.
-  widgetZoom: 15.6,
   fullZoom: 17,
+  /** Of the pictures in the widget on small screens, which are 192px high there. */
+  stillZoom: 15.6,
   pitch: 50,
   bearing: -18,
 };
@@ -130,9 +130,30 @@ function createBluePin() {
   return wrap;
 }
 
+/** The space the window leaves above and below itself, see AppFrame. */
+const WINDOW_GAP = 84;
+/** The zoom at which a widget this high shows the same as its window does once that has shrunk onto it. */
+const widgetZoom = (height: number) =>
+  PERMATA_DEPOK.fullZoom + Math.log2(height / (document.getElementById("desk")!.offsetHeight - WINDOW_GAP));
+
+/** Fades the names on the map out, or back in. */
+const showNames = (map: MapLibreMap, shown: boolean) =>
+  map.getStyle()?.layers.forEach(({ id, type }) => {
+    if (type !== "symbol") return;
+    map.setPaintProperty(id, "text-opacity-transition", { duration: 200 });
+    map.setPaintProperty(id, "text-opacity", shown ? 1 : 0);
+  });
+
 /** How tall the window was when its picture was taken. */
 const STILL_HEIGHT = 1000;
 const fullStill = (theme: string) => `/map-full-${theme}.webp`;
+/**
+ * The camera of the map stands 1.5 times the height of the window away. In a shorter window it is
+ * closer, and the ground runs away faster. This is how much so, per pixel from the middle, for a
+ * picture drawn `scale` times as large in a window `height` high.
+ */
+const runaway = (height: number, scale = 1) =>
+  (Math.tan((PERMATA_DEPOK.pitch * Math.PI) / 180) / 1.5) * (scale / height - 1 / STILL_HEIGHT);
 
 /** The pin, in the middle of what it lies in. */
 function Pin() {
@@ -153,7 +174,20 @@ const toMiddle = (el: HTMLElement, behavior: ScrollBehavior) =>
  * The window on small screens: only the picture, larger than the window, to drag around. The real
  * map takes so much memory that Safari on a phone reloads the page, so it never starts there.
  */
-function MapPan({ ref }: { ref: React.RefObject<HTMLDivElement | null> }) {
+function MapPan({ ref, leaving }: { ref: React.RefObject<HTMLDivElement | null>; leaving: boolean }) {
+  const ground = useRef<HTMLDivElement>(null);
+  // On its way to the widget and back the picture turns into the one there: to its scale, as far as
+  // the shrinking doesn't see to that, and to its tilt.
+  useLayoutEffect(() => {
+    const win = ref.current!;
+    const { offsetWidth: w, offsetHeight: h } = document.querySelector<HTMLElement>("[data-map-widget]")!;
+    const shrunk = Math.max(w / win.clientWidth, h / win.clientHeight);
+    const scale = 2 ** (PERMATA_DEPOK.stillZoom - PERMATA_DEPOK.fullZoom);
+    const covering = Math.max(1, w / (h * 2.25)); // the picture is 1080 by 480
+    const size = `calc(1 + var(--shut, 0) * ${(scale * covering) / shrunk - 1})`;
+    const tilt = `calc(var(--shut, 0) * ${-runaway(h, scale)})`;
+    ground.current!.style.setProperty("--fit", `matrix3d(${size},0,0,0, 0,${size},0,${tilt}, 0,0,1,0, 0,0,0,1)`);
+  }, [ref, leaving]);
   useLayoutEffect(() => {
     // Newer browsers return a promise here, which must not become the cleanup of the effect.
     toMiddle(ref.current!, "instant");
@@ -166,18 +200,22 @@ function MapPan({ ref }: { ref: React.RefObject<HTMLDivElement | null> }) {
       aria-label={PERMATA_DEPOK.name}
       className="absolute inset-0 overflow-auto overscroll-contain [scrollbar-width:none]"
     >
-      <div className="relative h-[max(100%,1000px)] w-[max(100%,1896px)]">
-        {["light", "dark"].map((theme) => (
-          <Image
-            key={theme}
-            src={fullStill(theme)}
-            alt=""
-            fill
-            unoptimized
-            draggable={false}
-            className={`object-cover ${theme === "dark" ? "hidden dark:block" : "dark:hidden"}`}
-          />
-        ))}
+      {/* Clipped, or the picture makes the way to scroll longer while it is turned. */}
+      <div className="relative h-[max(100%,1000px)] w-[max(100%,1896px)] overflow-clip">
+        {/* Only while it moves: a layer of its own this large takes a lot of memory. */}
+        <div ref={ground} className="absolute inset-0 in-data-morphing:[transform:var(--fit)]">
+          {["light", "dark"].map((theme) => (
+            <Image
+              key={theme}
+              src={fullStill(theme)}
+              alt=""
+              fill
+              unoptimized
+              draggable={false}
+              className={`object-cover ${theme === "dark" ? "hidden dark:block" : "dark:hidden"}`}
+            />
+          ))}
+        </div>
         <Pin />
       </div>
     </div>
@@ -190,14 +228,11 @@ function MapPan({ ref }: { ref: React.RefObject<HTMLDivElement | null> }) {
  * it fills the time until the real one has loaded, or that would open empty and get its map later.
  */
 function MapStill({ mode }: { mode: "widget" | "full" }) {
-  // The camera of the map stands 1.5 times the height of the window away. In a shorter window it is
-  // closer, and the ground runs away faster. This tilts the picture the same, so nothing shifts
-  // when the real map takes over.
+  // Tilts the picture as far as the map in this window, so nothing shifts when that takes over.
   const tilt = useCallback((img: HTMLImageElement | null) => {
     const height = img?.parentElement?.offsetHeight;
     if (!height) return;
-    const k = (Math.tan((PERMATA_DEPOK.pitch * Math.PI) / 180) / 1.5) * (1 / height - 1 / STILL_HEIGHT);
-    img.style.transform = `matrix3d(1,0,0,0, 0,1,0,${-k}, 0,0,1,0, 0,0,0,1)`;
+    img.style.transform = `matrix3d(1,0,0,0, 0,1,0,${-runaway(height)}, 0,0,1,0, 0,0,0,1)`;
   }, []);
   return (
     <>
@@ -233,7 +268,8 @@ export function MapCanvas({
   onExpand?: () => void;
   onClose?: () => void;
 }) {
-  const { t, dark } = useOS();
+  const { t, dark, minimized } = useOS();
+  const leaving = mode === "full" && minimized.includes("maps");
   const container = useRef<HTMLDivElement>(null);
   const needle = useRef<SVGSVGElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
@@ -266,7 +302,7 @@ export function MapCanvas({
           const map = new maplibregl.Map({
             container: container.current,
             center: PERMATA_DEPOK.coords,
-            zoom: mode === "widget" ? PERMATA_DEPOK.widgetZoom : PERMATA_DEPOK.fullZoom,
+            zoom: mode === "widget" ? widgetZoom(container.current.offsetHeight) : PERMATA_DEPOK.fullZoom,
             pitch: PERMATA_DEPOK.pitch,
             bearing: PERMATA_DEPOK.bearing,
             interactive: mode === "full",
@@ -289,7 +325,10 @@ export function MapCanvas({
 
           new maplibregl.Marker({ element: createBluePin() }).setLngLat(PERMATA_DEPOK.coords).addTo(map);
 
-          observer = new ResizeObserver(() => map.resize());
+          observer = new ResizeObserver(([{ contentRect }]) => {
+            map.resize();
+            if (mode === "widget" && contentRect.height) map.setZoom(widgetZoom(contentRect.height));
+          });
           observer.observe(container.current);
         })
         .catch(() => {
@@ -313,6 +352,25 @@ export function MapCanvas({
     prevDark.current = dark;
     if (mapRef.current) applyStyle(mapRef.current, dark);
   }, [dark]);
+
+  // On its way back into the widget the map returns to what that shows. The names on it are smaller
+  // than there, so they go, and those in the widget come up with it.
+  useEffect(() => {
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (leaving && pan.current) toMiddle(pan.current, calm ? "instant" : "smooth");
+    const map = mapRef.current;
+    if (!map || mode === "widget" || !ready) return;
+    showNames(map, !leaving);
+    if (!leaving) return;
+    map.easeTo({
+      center: PERMATA_DEPOK.coords,
+      zoom: PERMATA_DEPOK.fullZoom,
+      pitch: PERMATA_DEPOK.pitch,
+      bearing: PERMATA_DEPOK.bearing,
+      duration: 400,
+      easing: (p) => 1 - (1 - p) ** 3,
+    });
+  }, [leaving, mode, ready]);
 
   const resetNorth = useCallback(() => {
     mapRef.current?.easeTo({ bearing: 0, pitch: PERMATA_DEPOK.pitch, duration: 500 });
@@ -356,7 +414,7 @@ export function MapCanvas({
         mode === "full" && !still ? "cursor-grab active:cursor-grabbing" : ""
       }`}
     >
-      {still && mode === "full" ? <MapPan ref={pan} /> : (still || mode === "full") && <MapStill mode={mode} />}
+      {still && mode === "full" ? <MapPan ref={pan} leaving={leaving} /> : (still || mode === "full") && <MapStill mode={mode} />}
       {!still && (
         <div
           ref={container}
@@ -364,10 +422,10 @@ export function MapCanvas({
         />
       )}
 
-      {/* Top-left floating glass location pill */}
+      {/* Top-left floating glass location pill. In the window it is larger, and shrinks along to this size. */}
       <h2
         className={`glass pointer-events-none absolute z-10 rounded-full font-semibold text-ink ${
-          mode === "widget" ? "top-3 left-3 px-3 py-1 text-xs" : "top-4 left-4 origin-[-1rem_-1rem] translate-x-(--cut-x,0px) translate-y-(--cut-y,0px) scale-(--unscale,1) px-4 py-2 text-sm"
+          mode === "widget" ? "top-3 left-3 px-3 py-1 text-xs" : "top-(--in) left-(--in) origin-[calc(-1*var(--in))_calc(-1*var(--in))] translate-x-(--cut-x,0px) translate-y-(--cut-y,0px) scale-(--unscale,1) px-(--in) py-[calc(0.5rem-0.25rem*var(--shut,0))] text-[length:calc(0.875rem-0.125rem*var(--shut,0))] leading-[calc(1.25rem-0.25rem*var(--shut,0))] [--in:calc(1rem-0.25rem*var(--shut,0))]"
         }`}
       >
         {site.city}
