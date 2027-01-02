@@ -154,7 +154,10 @@ const toMiddle = (el: HTMLElement, behavior: ScrollBehavior) =>
  * map takes so much memory that Safari on a phone reloads the page, so it never starts there.
  */
 function MapPan({ ref }: { ref: React.RefObject<HTMLDivElement | null> }) {
-  useLayoutEffect(() => toMiddle(ref.current!, "instant"), [ref]);
+  useLayoutEffect(() => {
+    // Newer browsers return a promise here, which must not become the cleanup of the effect.
+    toMiddle(ref.current!, "instant");
+  }, [ref]);
   return (
     <div
       ref={ref}
