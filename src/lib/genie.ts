@@ -131,9 +131,21 @@ export function useGenie(
     if (morph || win.h > innerHeight * 1.2) {
       el.style.transformOrigin = "50% 50%";
       el.style.visibility = "";
+      // What the widget shows lies over the window, in its corner and at its own size. It comes up
+      // while the window still shrinks, so what arrives is the widget and not an empty card. A copy
+      // of the map would be blank, but the window shows a map itself.
+      const face = morph && icon.matches("[data-widget]") ? (icon.cloneNode(true) as HTMLElement) : null;
+      if (face) {
+        delete face.dataset.widget;
+        face.inert = true;
+        face.ariaHidden = "true";
+        face.style.cssText = `position:absolute;inset:0 auto auto 0;width:${end.w}px;height:${end.h}px;transform-origin:0 0;box-shadow:none`;
+        el.append(face);
+        clear = () => face.remove();
+      }
       draw = (p) => {
-        // Back in its place it doesn't go past it, but is squeezed a little and springs back. That
-        // way it bounces as much on every screen, however far it came.
+        // Back in its place it doesn't go past it, but is squeezed by a hair and springs back. That
+        // way it gives as much on every screen, however far it came.
         const t = morph ? Math.min(p, 1) : smooth(p);
         const squeeze = morph ? 1 - Math.max(p - 1, 0) * 1.2 : 1;
         const w = mix(win.w, end.w, t);
@@ -149,6 +161,10 @@ export function useGenie(
         el.style.opacity = morph ? "1" : String(1 - clamp((p - 0.8) / 0.2));
         if (!morph) return;
         icon.style.opacity = "0";
+        if (face) {
+          face.style.transform = `translate(${cutX}px, ${cutY}px) scale(${1 / s})`;
+          face.style.opacity = String(smooth(clamp((t - 0.5) / 0.3)));
+        }
         el.style.setProperty("--unscale", String(1 / s));
         el.style.setProperty("--cut-x", `${cutX}px`);
         el.style.setProperty("--cut-y", `${cutY}px`);
@@ -172,7 +188,7 @@ export function useGenie(
       let current = true;
       const run = animate(from, to, {
         ...(morph
-          ? { type: "spring", ...(minimized ? { visualDuration: 0.45, bounce: 0.4 } : { visualDuration: SECONDS, bounce: 0.2 }) }
+          ? { type: "spring", ...(minimized ? { visualDuration: 0.48, bounce: 0.12 } : { visualDuration: SECONDS, bounce: 0.2 }) }
           : // The easing is in how each row moves.
             { duration: SECONDS * Math.max(0.35, Math.abs(to - from)), ease: "linear" }),
         onUpdate: (p) => {
@@ -191,9 +207,15 @@ export function useGenie(
       };
       run.then(() => {
         if (!current || !morph || !minimized) return finish();
-        // The map may have been moved, so it dissolves into its target instead of just turning into it.
-        icon.style.opacity = "";
-        const fade = animate(1, 0, { duration: 0.15, onUpdate: (o) => (el.style.opacity = String(o)) });
+        // The widget comes back below the window, which brings its shadow in softly. Then the window
+        // dissolves, as the map in it may have been moved and not match the widget.
+        const fade = animate(0, 1, {
+          duration: 0.3,
+          onUpdate: (o) => {
+            icon.style.opacity = String(Math.min(1, o * 2));
+            el.style.opacity = String(Math.min(1, 2 - o * 2));
+          },
+        });
         stop = () => {
           current = false;
           fade.stop();
